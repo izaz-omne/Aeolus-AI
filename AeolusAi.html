@@ -10,6 +10,11 @@
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
 <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<!-- AI chat replies: Markdown + LaTeX -->
+<link href="https://unpkg.com/katex@0.16.22/dist/katex.min.css" rel="stylesheet" />
+<script src="https://unpkg.com/katex@0.16.22/dist/katex.min.js"></script>
+<script src="https://unpkg.com/marked@12.0.2/marked.min.js"></script>
+<script src="https://unpkg.com/dompurify@3.2.6/dist/purify.min.js"></script>
 <script type="importmap">
 { "imports": {
   "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
@@ -417,7 +422,21 @@ body.left-collapsed .map-legend,body.left-collapsed .map-readout,body.left-colla
 .ai-login-error{font-size:11.5px;color:var(--danger)}
 .ai-login .btn{justify-content:center}
 .ai-auth[hidden],.ai-login[hidden],.ai-login-error[hidden],.ai-context[hidden]{display:none}
-.ai-bubble.llm{white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-bubble.llm{min-width:0;overflow-wrap:anywhere}
+.ai-bubble.llm>:first-child{margin-top:0}
+.ai-bubble.llm>:last-child{margin-bottom:0}
+.ai-bubble.llm :is(p,ul,ol,pre,table,blockquote){margin:7px 0}
+.ai-bubble.llm :is(h1,h2,h3,h4,h5,h6){margin:10px 0 6px;font-size:13px;font-weight:600;line-height:1.35;color:var(--text)}
+.ai-bubble.llm :is(ul,ol){padding-left:18px}
+.ai-bubble.llm hr{margin:10px 0;border:0;border-top:1px solid var(--line2)}
+.ai-bubble.llm a{color:var(--accent)}
+.ai-bubble.llm table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;font-size:11.5px;overflow-wrap:normal}
+.ai-bubble.llm :is(th,td){padding:4px 7px;border:1px solid var(--line2);text-align:left;vertical-align:top}
+.ai-bubble.llm pre{overflow-x:auto;padding:7px;border:1px solid var(--line);border-radius:6px}
+.ai-bubble.llm code{font-family:'IBM Plex Mono',monospace;font-size:11.5px}
+.ai-bubble.llm .katex{font-size:1.05em}
+.ai-bubble.llm .katex-display{margin:8px 0;padding:2px 0;overflow-x:auto;overflow-y:hidden}
+.ai-bubble.llm :is(table,pre,.katex-display){scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
 .ai-form .btn:disabled{opacity:.45;cursor:default}
 #rightPanel .ai-form .btn.primary{background:var(--accent);border-color:var(--accent)} /* beats the transparent .panel .btn */
 
@@ -1085,7 +1104,7 @@ body.left-collapsed .map-legend,body.left-collapsed .map-readout,body.left-colla
         <section class="psec analysis-tab-panel ai-panel" id="assistantSec" role="tabpanel" aria-labelledby="assistantTab" tabindex="0" hidden>
           <header class="ai-h"><span class="ai-av"><img class="ai-logo" src="/Resources/aeolus-mark.svg" alt="" aria-hidden="true" /></span><div><b>AEOLUS Assistant</b><span id="aiSubtitle">Site inputs, radius &amp; sizing</span></div><button class="icon-btn" id="aiClose" aria-label="Close assistant" title="Close assistant"><i data-lucide="x"></i></button></header>
           <div class="ai-auth" id="aiAuth" hidden><span id="aiAuthText"></span><button type="button" class="btn sm" id="aiAuthBtn" aria-controls="aiLogin"></button></div>
-          <form class="ai-login" id="aiLogin" aria-label="Sign in for AI chat" hidden>
+          <form class="ai-login" id="aiLogin" aria-label="Sign in" hidden>
             <input class="input" id="aiEmail" type="email" placeholder="Email" aria-label="Email" autocomplete="username" maxlength="254" required>
             <input class="input" id="aiPassword" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" maxlength="128" required>
             <div class="ai-login-error" id="aiLoginError" role="alert" hidden></div>
@@ -2770,10 +2789,171 @@ function proceduralGround() {
 }
 
 /* ============================================================
-   Backend API — used only by the signed-in AI chat.
+   Backend API — sign-in, saved sites and the AI chat.
+   Tokens live in sessionStorage. The access token expires after
+   30 minutes and is renewed with the single-use refresh token.
    ============================================================ */
 const HOSTED_API_BASE = ''; // set to the deployed backend, e.g. https://host/api/v1
 const API_BASE = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8000/api/v1' : HOSTED_API_BASE;
+
+const Api = (() => {
+  const KEY = 'aeolusSession';
+  const listeners = [];
+  let session = null, refreshing = null; // session = { accessToken, refreshToken }
+  try { session = API_BASE ? JSON.parse(sessionStorage.getItem(KEY)) : null; } catch { /* storage blocked */ }
+  const save = value => {
+    session = value;
+    try { value ? sessionStorage.setItem(KEY, JSON.stringify(value)) : sessionStorage.removeItem(KEY); } catch { /* storage blocked */ }
+  };
+  const changed = expired => listeners.forEach(fn => fn(!!session, expired));
+  const end = expired => { if (session) { save(null); changed(expired); } };
+  const post = (path, body, headers = {}) => fetch(`${API_BASE}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
+  const errorMessage = async res => {
+    const body = await res.json().catch(() => null);
+    const field = body?.error?.details?.fields?.[0];
+    return field ? `${field.field}: ${field.message}` : body?.error?.message || `Request failed (${res.status}).`;
+  };
+  // A refresh token works only once, so requests that expire together must share one refresh.
+  const refresh = () => refreshing ||= (async () => {
+    const used = session;
+    const res = await post('/auth/refresh', { refreshToken: used.refreshToken });
+    if (session !== used) return;
+    if (res.ok) save(await res.json());
+    else if (res.status === 401) end(true);
+  })().finally(() => { refreshing = null; });
+
+  return {
+    errorMessage,
+    get signedIn() { return !!session; },
+    onChange(fn) { listeners.push(fn); },
+    async login(email, password) { // resolves to an error message, or '' when signed in
+      const res = await post('/auth/login', { email, password });
+      if (!res.ok) return errorMessage(res);
+      save(await res.json()); changed(false);
+      return '';
+    },
+    logout() {
+      const old = session;
+      end(false);
+      if (old) post('/auth/logout', { refreshToken: old.refreshToken }, { Authorization: `Bearer ${old.accessToken}` }).catch(() => {});
+    },
+    async fetch(path, options = {}) {
+      const used = session;
+      const send = () => fetch(`${API_BASE}${path}`, { ...options, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.accessToken}` } });
+      let res = await send();
+      if (res.status !== 401 || !used) return res;
+      if (session === used) await refresh();
+      if (session && session !== used) {
+        res = await send();
+        if (res.status === 401) end(true);
+      }
+      return res;
+    },
+  };
+})();
+
+/* ============================================================
+   Saved sites. Signed out, the store holds the browser-only demo
+   sites. Signed in, it holds the account's sites and every change
+   is written back; the browser's layout is what gets saved.
+   ============================================================ */
+const SiteSync = (() => {
+  const records = new Map(); // local site id -> { remoteId, timer, running, queue }
+  let store, demoSites = null, generation = 0; // demoSites is set while account sites are shown
+
+  const record = remoteId => ({ remoteId, timer: null, running: 0, queue: Promise.resolve() });
+  const call = async (method, path, body) => {
+    const res = await Api.fetch(path, { method, body: body && JSON.stringify(body) });
+    if (!res.ok) throw new Error(await Api.errorMessage(res));
+    return res.status === 204 ? null : res.json();
+  };
+  const fields = s => ({ name: s.name.slice(0, 48), lat: s.lat, lon: s.lon, radius: Math.round(s.radius), count: s.count, model: s.model, layoutDir: Math.round(s.layoutDir) % 360 });
+  const enqueue = (rec, what, task) => {
+    rec.running++;
+    rec.queue = rec.queue.then(() => Api.signedIn && task())
+      .catch(e => { console.error(e); if (Api.signedIn) toast(`Couldn’t ${what}: ${e.message}`, 'err', 8000); })
+      .finally(() => { rec.running--; });
+  };
+  const push = (id, rec) => {
+    clearTimeout(rec.timer); rec.timer = null;
+    enqueue(rec, 'save the site', async () => {
+      const s = store.sites.find(x => x.id === id);
+      if (!s) return;
+      if (!rec.remoteId) rec.remoteId = (await call('POST', '/sites', fields(s))).id;
+      await call('PATCH', `/sites/${rec.remoteId}`, { ...fields(s), layoutAligned: !!s.layoutAligned, color: s.color });
+      await call('PUT', `/sites/${rec.remoteId}/turbines`, s.turbines.map(({ id, lat, lon, manual }) => ({ id, lat, lon, manual })));
+    });
+  };
+  const schedule = id => { // sliders fire continuously: save once they settle
+    if (!records.has(id)) records.set(id, record(null));
+    const rec = records.get(id);
+    clearTimeout(rec.timer);
+    rec.timer = setTimeout(() => push(id, rec), 600);
+  };
+  const remove = id => {
+    const rec = records.get(id);
+    if (!rec) return;
+    clearTimeout(rec.timer); rec.timer = null;
+    // the record stays until the delete is done, so flush() and the unload warning wait for it
+    enqueue(rec, 'delete the site', async () => {
+      if (rec.remoteId) await call('DELETE', `/sites/${rec.remoteId}`);
+      records.delete(id);
+    });
+  };
+  const show = sites => {
+    store.selectSite(null);
+    store.sites = sites;
+    store.emit('sites', { reason: 'load' });
+  };
+  const load = async () => {
+    const turn = ++generation;
+    toast('Loading your saved sites…');
+    try {
+      const [classes, saved] = await Promise.all([call('GET', '/turbine-classes'), call('GET', '/sites')]);
+      if (turn !== generation) return;
+      classes.forEach(c => { MODELS[c.id] = c; });
+      const sites = saved.map(({ id, name, lat, lon, radius, count, model, layoutDir, layoutAligned, color, turbines, layoutInfo }) =>
+        ({ id, name, lat, lon, radius, count, model, layoutDir, layoutAligned, color, turbines, layoutInfo, wind: { status: 'idle', hour: 0, override: null, data: null } }));
+      records.clear();
+      sites.forEach(s => records.set(s.id, record(s.id)));
+      demoSites ||= store.sites;
+      show(sites);
+      sites.forEach(s => fetchWind(store, s));
+    } catch (e) {
+      console.error(e);
+      if (turn === generation && Api.signedIn) toast(`Couldn’t load your saved sites: ${e.message}. Showing demo sites; changes are not saved. Reload to retry.`, 'err', 10000);
+    }
+  };
+  const unload = () => {
+    generation++;
+    records.forEach(rec => clearTimeout(rec.timer)); records.clear();
+    if (!demoSites) return;
+    const sites = demoSites; demoSites = null;
+    show(sites);
+  };
+
+  return {
+    start(appStore) {
+      store = appStore;
+      store.on('sites', ({ siteId, reason }) => {
+        if (!demoSites || reason === 'load') return;
+        if (reason === 'remove') remove(siteId); else schedule(siteId);
+      });
+      store.on('turbine:moved', ({ siteId, final }) => { if (demoSites && final) schedule(siteId); });
+      Api.onChange((signedIn, expired) => {
+        if (signedIn) { load(); return; }
+        unload();
+        if (expired) toast('Your session has expired. Sign in again in the Assistant tab.', 'warn', 8000);
+      });
+      addEventListener('beforeunload', e => { if ([...records.values()].some(r => r.timer || r.running)) e.preventDefault(); });
+      if (Api.signedIn) load();
+    },
+    async flush() { // send waiting changes now (used before signing out)
+      records.forEach((rec, id) => { if (rec.timer) push(id, rec); });
+      await Promise.all([...records.values()].map(rec => rec.queue));
+    },
+  };
+})();
 
 /* ============================================================
    AEOLUS Assistant — two modes.
@@ -2990,37 +3170,54 @@ const Assistant = (() => {
     };
 
     /* ---------- AI chat (signed in) ---------- */
-    const TOKEN_KEY = 'aeolusAccessToken';
-    const MAX_MESSAGES = 50, MAX_CHARS = 8000; // backend limits
-    let token = '', busy = null; // busy = AbortController of the reply in progress
-    const chatHistory = []; // the server stores nothing, so every request carries the conversation
-    try { token = (API_BASE && sessionStorage.getItem(TOKEN_KEY)) || ''; } catch { /* storage blocked */ }
-    const setToken = value => {
-      token = value;
-      try { value ? sessionStorage.setItem(TOKEN_KEY, value) : sessionStorage.removeItem(TOKEN_KEY); } catch { /* storage blocked */ }
+    // Replies are Markdown with LaTeX: \[…\] and $$…$$ (display), \(…\) (inline). Single $ is left as text.
+    // Math is cut out by Markdown extensions (otherwise Markdown eats the backslashes) and typeset after sanitizing.
+    const mathExtension = (level, pattern) => ({
+      name: `${level}Math`, level,
+      start: src => src.match(/\\\[|\\\(|\$\$/)?.index,
+      tokenizer(src) {
+        const m = pattern.exec(src);
+        if (m) return { type: `${level}Math`, raw: m[0], tex: m[1] ?? m[2] ?? m[3], display: m[3] === undefined };
+      },
+      renderer: t => `<span class="ai-math" data-display="${t.display}">${esc(t.tex)}</span>`,
+    });
+    window.marked?.use({ breaks: true, extensions: [
+      mathExtension('block', /^ {0,3}(?:\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$)[ \t]*(?:\n|$)/),
+      mathExtension('inline', /^(?:\\\[([\s\S]+?)\\\]|\$\$([\s\S]+?)\$\$|\\\(([\s\S]+?)\\\))/),
+    ] });
+    const renderReply = (el, text) => {
+      if (!window.marked || !window.DOMPurify) { // libraries blocked or offline: show plain text
+        el.style.whiteSpace = 'pre-wrap';
+        el.textContent = text;
+        return;
+      }
+      el.innerHTML = DOMPurify.sanitize(marked.parse(text), { FORBID_TAGS: ['img', 'style', 'form', 'input'] });
+      el.querySelectorAll('a').forEach(a => { a.target = '_blank'; a.rel = 'noopener noreferrer'; });
+      if (window.katex) el.querySelectorAll('.ai-math').forEach(m =>
+        katex.render(m.textContent, m, { displayMode: m.dataset.display === 'true', throwOnError: false }));
     };
+    const MAX_MESSAGES = 50, MAX_CHARS = 8000; // backend limits
+    let busy = null; // busy = AbortController of the reply in progress
+    const chatHistory = []; // the server stores nothing, so every request carries the conversation
     const loginForm = $('#aiLogin'), loginError = $('#aiLoginError'), input = $('#aiIn'), sendButton = $('#aiForm button');
     const showLogin = (open, message = '') => {
       loginForm.hidden = !open;
       loginError.textContent = message;
       loginError.hidden = !message;
       $('#aiAuthBtn').setAttribute('aria-expanded', String(open));
-      $('#aiAuthBtn').textContent = token ? 'Sign out' : open ? 'Cancel' : 'Sign in for AI chat';
+      $('#aiAuthBtn').textContent = Api.signedIn ? 'Sign out' : open ? 'Cancel' : 'Sign in';
     };
     const renderAuth = () => {
+      const signedIn = Api.signedIn;
       $('#aiAuth').hidden = !API_BASE;
-      $('#aiAuthText').textContent = token ? 'Signed in' : 'Built-in guide';
-      $('#aiSubtitle').textContent = token ? 'AI chat' : 'Site inputs, radius & sizing';
-      $('#aiContext').hidden = !!token;
-      input.placeholder = token ? 'Ask the AI assistant…' : 'Ask e.g. “what radius for 15 turbines?”';
-      input.maxLength = token ? MAX_CHARS : 300;
+      $('#aiAuthText').textContent = signedIn ? 'Signed in · sites are saved' : 'Built-in guide';
+      $('#aiSubtitle').textContent = signedIn ? 'AI chat' : 'Site inputs, radius & sizing';
+      $('#aiContext').hidden = signedIn;
+      input.placeholder = signedIn ? 'Ask the AI assistant…' : 'Ask e.g. “what radius for 15 turbines?”';
+      input.maxLength = signedIn ? MAX_CHARS : 300;
       showLogin(false);
     };
-    const welcome = () => add('bot', token ? { text: 'Hi, I’m the AEOLUS AI assistant. Ask me about wind energy, turbines or site selection. I can’t see your sites or results yet.' } : greet());
-    const apiError = async res => {
-      const body = await res.json().catch(() => null);
-      return body?.error?.message || `Request failed (${res.status}).`;
-    };
+    const welcome = () => add('bot', Api.signedIn ? { text: 'Hi, I’m the AEOLUS AI assistant. Ask me about wind energy, turbines or site selection. I can’t see your sites or results yet.' } : greet());
     const sendAi = async text => {
       const controller = busy = new AbortController();
       sendButton.disabled = true;
@@ -3033,25 +3230,22 @@ const Assistant = (() => {
       let reply = '';
       const show = note => {
         const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-        bubble.innerHTML = esc([reply, note].filter(Boolean).join('\n\n')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+        renderReply(bubble, [reply, note].filter(Boolean).join('\n\n'));
         if (atBottom) log.scrollTop = log.scrollHeight;
       };
       try {
-        const res = await fetch(`${API_BASE}/chat`, {
+        const res = await Api.fetch('/chat', {
           method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
           body: JSON.stringify({ messages: [...chatHistory, question].slice(-MAX_MESSAGES) }),
           signal: controller.signal,
         });
-        if (res.status === 401) {
-          // expired or invalid token: keep the conversation, give the question back
+        if (res.status === 401 && !Api.signedIn) {
+          // session expired: keep the conversation, give the question back
           userEl.remove(); botEl.remove();
           if (!input.value) input.value = text;
-          setToken(''); renderAuth();
-          showLogin(true, 'Your session has expired. Sign in again to continue.');
           return;
         }
-        if (!res.ok) { show(await apiError(res)); return; }
+        if (!res.ok) { show(await Api.errorMessage(res)); return; }
         const reader = res.body.getReader(), decoder = new TextDecoder();
         for (;;) {
           const { done, value } = await reader.read();
@@ -3069,33 +3263,37 @@ const Assistant = (() => {
         if (busy === controller) { busy = null; sendButton.disabled = false; }
       }
     };
-    $('#aiAuthBtn').onclick = () => {
-      if (!token) {
+    $('#aiAuthBtn').onclick = async () => {
+      if (!Api.signedIn) {
         showLogin(loginForm.hidden);
         if (!loginForm.hidden) $('#aiEmail').focus();
         return;
       }
       busy?.abort();
-      setToken(''); chatHistory.length = 0; log.replaceChildren(); input.value = '';
-      renderAuth(); welcome();
+      $('#aiAuthBtn').disabled = true;
+      await SiteSync.flush();
+      $('#aiAuthBtn').disabled = false;
+      Api.logout();
     };
+    Api.onChange((signedIn, expired) => {
+      if (!signedIn && expired) {
+        renderAuth();
+        showLogin(true, 'Your session has expired. Sign in again to continue.');
+        return;
+      }
+      if (!signedIn) { busy?.abort(); chatHistory.length = 0; input.value = ''; }
+      renderAuth();
+      if (!chatHistory.length) { log.replaceChildren(); welcome(); }
+    });
     loginForm.onsubmit = async e => {
       e.preventDefault();
       const submit = $('#aiLoginSubmit');
       submit.disabled = true;
       loginError.hidden = true;
       try {
-        const res = await fetch(`${API_BASE}/auth/login`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ email: $('#aiEmail').value.trim(), password: $('#aiPassword').value }),
-        });
-        if (!res.ok) { showLogin(true, await apiError(res)); return; }
-        const { accessToken } = await res.json();
-        setToken(accessToken);
+        const problem = await Api.login($('#aiEmail').value.trim(), $('#aiPassword').value);
+        if (problem) { showLogin(true, problem); return; }
         loginForm.reset();
-        renderAuth();
-        if (!chatHistory.length) { log.replaceChildren(); welcome(); }
         input.focus();
       } catch (err) {
         console.error(err);
@@ -3108,7 +3306,7 @@ const Assistant = (() => {
 
     const ask = q => {
       if (!q.trim() || busy) return;
-      if (token) { sendAi(q); return; }
+      if (Api.signedIn) { sendAi(q); return; }
       add('user', q); let r; try { r = answer(q, [...selectedSiteIds]); } catch (e) { console.error(e); r = { text: 'Sorry, I could not work that out. Try rephrasing, e.g. “radius for 12 turbines”.' }; } setTimeout(() => add('bot', r), 180);
     };
     $('#aiForm').onsubmit = e => { e.preventDefault(); const q = input.value; if (busy || !q.trim()) return; input.value = ''; ask(q); };
@@ -4745,6 +4943,7 @@ function boot() {
       lastAnalysisTab.focus();
     },
   });
+  SiteSync.start(store);
   const dashboardTour = $('#dashboardTour');
   const dashboardTourTitle = $('#dashboardTourTitle');
   const dashboardTourDescription = $('#dashboardTourDescription');

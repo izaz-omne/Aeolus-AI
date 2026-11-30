@@ -2793,7 +2793,7 @@ function proceduralGround() {
    Tokens live in sessionStorage. The access token expires after
    30 minutes and is renewed with the single-use refresh token.
    ============================================================ */
-const HOSTED_API_BASE = ''; // set to the deployed backend, e.g. https://host/api/v1
+const HOSTED_API_BASE = 'https://aeolus-api.onrender.com/api/v1'; // the deployed backend (Render)
 const API_BASE = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8000/api/v1' : HOSTED_API_BASE;
 
 const Api = (() => {

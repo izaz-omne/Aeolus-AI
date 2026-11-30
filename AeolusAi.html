@@ -412,6 +412,14 @@ body.left-collapsed .map-legend,body.left-collapsed .map-readout,body.left-colla
 .ai-chips button:hover{border-color:var(--accent);color:var(--text)}
 .ai-form{display:flex;flex:0 0 auto;gap:6px;padding:10px;border-top:1px solid var(--line)}
 .ai-form .input{flex:1}
+.ai-auth{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--muted)}
+.ai-login{display:flex;flex:0 0 auto;flex-direction:column;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
+.ai-login-error{font-size:11.5px;color:var(--danger)}
+.ai-login .btn{justify-content:center}
+.ai-auth[hidden],.ai-login[hidden],.ai-login-error[hidden],.ai-context[hidden]{display:none}
+.ai-bubble.llm{white-space:pre-wrap;overflow-wrap:anywhere}
+.ai-form .btn:disabled{opacity:.45;cursor:default}
+#rightPanel .ai-form .btn.primary{background:var(--accent);border-color:var(--accent)} /* beats the transparent .panel .btn */
 
 /* Side-panel visual refresh; the map, 3D stage, and top bar remain unchanged. */
 .panel.left,.panel.right{
@@ -1075,8 +1083,15 @@ body.left-collapsed .map-legend,body.left-collapsed .map-readout,body.left-colla
           <section class="psec" id="tableSec"></section>
         </div>
         <section class="psec analysis-tab-panel ai-panel" id="assistantSec" role="tabpanel" aria-labelledby="assistantTab" tabindex="0" hidden>
-          <header class="ai-h"><span class="ai-av"><img class="ai-logo" src="/Resources/aeolus-mark.svg" alt="" aria-hidden="true" /></span><div><b>AEOLUS Assistant</b><span>Site inputs, radius &amp; sizing</span></div><button class="icon-btn" id="aiClose" aria-label="Close assistant" title="Close assistant"><i data-lucide="x"></i></button></header>
-          <section class="ai-context" aria-label="Sites for assistant">
+          <header class="ai-h"><span class="ai-av"><img class="ai-logo" src="/Resources/aeolus-mark.svg" alt="" aria-hidden="true" /></span><div><b>AEOLUS Assistant</b><span id="aiSubtitle">Site inputs, radius &amp; sizing</span></div><button class="icon-btn" id="aiClose" aria-label="Close assistant" title="Close assistant"><i data-lucide="x"></i></button></header>
+          <div class="ai-auth" id="aiAuth" hidden><span id="aiAuthText"></span><button type="button" class="btn sm" id="aiAuthBtn" aria-controls="aiLogin"></button></div>
+          <form class="ai-login" id="aiLogin" aria-label="Sign in for AI chat" hidden>
+            <input class="input" id="aiEmail" type="email" placeholder="Email" aria-label="Email" autocomplete="username" maxlength="254" required>
+            <input class="input" id="aiPassword" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" maxlength="128" required>
+            <div class="ai-login-error" id="aiLoginError" role="alert" hidden></div>
+            <button class="btn sm" id="aiLoginSubmit">Sign in</button>
+          </form>
+          <section class="ai-context" id="aiContext" aria-label="Sites for assistant">
             <div class="ai-context-head"><div class="ai-context-title"><strong>Sites in chat</strong><small id="aiSiteCount">0 selected</small></div><div class="ai-context-actions"><button type="button" class="btn sm ghost" id="aiSitePickerToggle" aria-expanded="false" aria-controls="aiSitePicker">Choose sites</button><button type="button" class="btn sm" id="aiCreateSite" title="Add a site using the map">Add site</button></div></div>
             <div class="ai-site-chips" id="aiSiteChips" aria-live="polite"></div>
             <div class="ai-site-picker" id="aiSitePicker" aria-label="Choose sites for assistant" hidden></div>
@@ -2755,10 +2770,19 @@ function proceduralGround() {
 }
 
 /* ============================================================
-   AEOLUS Assistant — built-in planning guide (rule-based, runs in
-   the browser, no external AI service). It answers questions about
-   inputs, radius, turbine count and capacity using the SAME layout
-   generator and site data the map and 3D view use.
+   Backend API — used only by the signed-in AI chat.
+   ============================================================ */
+const HOSTED_API_BASE = ''; // set to the deployed backend, e.g. https://host/api/v1
+const API_BASE = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8000/api/v1' : HOSTED_API_BASE;
+
+/* ============================================================
+   AEOLUS Assistant — two modes.
+   Signed out: built-in planning guide (rule-based, runs in the
+   browser). It answers questions about inputs, radius, turbine
+   count and capacity using the SAME layout generator and site data
+   the map and 3D view use.
+   Signed in: messages go to POST /chat and the reply is streamed.
+   The server keeps no history and sees no site data.
    ============================================================ */
 const Assistant = (() => {
   const STD = [4, 7], TIGHT = [3, 5];
@@ -2964,8 +2988,130 @@ const Assistant = (() => {
       }
       log.appendChild(el); log.scrollTop = log.scrollHeight; icons();
     };
-    const ask = q => { if (!q.trim()) return; add('user', q); let r; try { r = answer(q, [...selectedSiteIds]); } catch (e) { console.error(e); r = { text: 'Sorry, I could not work that out. Try rephrasing, e.g. “radius for 12 turbines”.' }; } setTimeout(() => add('bot', r), 180); };
-    $('#aiForm').onsubmit = e => { e.preventDefault(); const i = $('#aiIn'); ask(i.value); i.value = ''; };
+
+    /* ---------- AI chat (signed in) ---------- */
+    const TOKEN_KEY = 'aeolusAccessToken';
+    const MAX_MESSAGES = 50, MAX_CHARS = 8000; // backend limits
+    let token = '', busy = null; // busy = AbortController of the reply in progress
+    const chatHistory = []; // the server stores nothing, so every request carries the conversation
+    try { token = (API_BASE && sessionStorage.getItem(TOKEN_KEY)) || ''; } catch { /* storage blocked */ }
+    const setToken = value => {
+      token = value;
+      try { value ? sessionStorage.setItem(TOKEN_KEY, value) : sessionStorage.removeItem(TOKEN_KEY); } catch { /* storage blocked */ }
+    };
+    const loginForm = $('#aiLogin'), loginError = $('#aiLoginError'), input = $('#aiIn'), sendButton = $('#aiForm button');
+    const showLogin = (open, message = '') => {
+      loginForm.hidden = !open;
+      loginError.textContent = message;
+      loginError.hidden = !message;
+      $('#aiAuthBtn').setAttribute('aria-expanded', String(open));
+      $('#aiAuthBtn').textContent = token ? 'Sign out' : open ? 'Cancel' : 'Sign in for AI chat';
+    };
+    const renderAuth = () => {
+      $('#aiAuth').hidden = !API_BASE;
+      $('#aiAuthText').textContent = token ? 'Signed in' : 'Built-in guide';
+      $('#aiSubtitle').textContent = token ? 'AI chat' : 'Site inputs, radius & sizing';
+      $('#aiContext').hidden = !!token;
+      input.placeholder = token ? 'Ask the AI assistant…' : 'Ask e.g. “what radius for 15 turbines?”';
+      input.maxLength = token ? MAX_CHARS : 300;
+      showLogin(false);
+    };
+    const welcome = () => add('bot', token ? { text: 'Hi, I’m the AEOLUS AI assistant. Ask me about wind energy, turbines or site selection. I can’t see your sites or results yet.' } : greet());
+    const apiError = async res => {
+      const body = await res.json().catch(() => null);
+      return body?.error?.message || `Request failed (${res.status}).`;
+    };
+    const sendAi = async text => {
+      const controller = busy = new AbortController();
+      sendButton.disabled = true;
+      add('user', text);
+      const userEl = log.lastElementChild;
+      add('bot', { text: '…' });
+      const botEl = log.lastElementChild, bubble = botEl.firstElementChild;
+      bubble.classList.add('llm');
+      const question = { role: 'user', content: text.slice(0, MAX_CHARS) };
+      let reply = '';
+      const show = note => {
+        const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
+        bubble.innerHTML = esc([reply, note].filter(Boolean).join('\n\n')).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+        if (atBottom) log.scrollTop = log.scrollHeight;
+      };
+      try {
+        const res = await fetch(`${API_BASE}/chat`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ messages: [...chatHistory, question].slice(-MAX_MESSAGES) }),
+          signal: controller.signal,
+        });
+        if (res.status === 401) {
+          // expired or invalid token: keep the conversation, give the question back
+          userEl.remove(); botEl.remove();
+          if (!input.value) input.value = text;
+          setToken(''); renderAuth();
+          showLogin(true, 'Your session has expired. Sign in again to continue.');
+          return;
+        }
+        if (!res.ok) { show(await apiError(res)); return; }
+        const reader = res.body.getReader(), decoder = new TextDecoder();
+        for (;;) {
+          const { done, value } = await reader.read();
+          reply += done ? decoder.decode() : decoder.decode(value, { stream: true });
+          if (reply) show();
+          if (done) break;
+        }
+        if (reply) chatHistory.push(question, { role: 'assistant', content: reply.slice(0, MAX_CHARS) });
+        else show('The assistant sent an empty reply. Try again.');
+      } catch (e) {
+        if (controller.signal.aborted) return;
+        console.error(e);
+        show(reply ? '(The reply was cut off. Try again.)' : 'Can’t reach the AI server. Check that the backend is running.');
+      } finally {
+        if (busy === controller) { busy = null; sendButton.disabled = false; }
+      }
+    };
+    $('#aiAuthBtn').onclick = () => {
+      if (!token) {
+        showLogin(loginForm.hidden);
+        if (!loginForm.hidden) $('#aiEmail').focus();
+        return;
+      }
+      busy?.abort();
+      setToken(''); chatHistory.length = 0; log.replaceChildren(); input.value = '';
+      renderAuth(); welcome();
+    };
+    loginForm.onsubmit = async e => {
+      e.preventDefault();
+      const submit = $('#aiLoginSubmit');
+      submit.disabled = true;
+      loginError.hidden = true;
+      try {
+        const res = await fetch(`${API_BASE}/auth/login`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email: $('#aiEmail').value.trim(), password: $('#aiPassword').value }),
+        });
+        if (!res.ok) { showLogin(true, await apiError(res)); return; }
+        const { accessToken } = await res.json();
+        setToken(accessToken);
+        loginForm.reset();
+        renderAuth();
+        if (!chatHistory.length) { log.replaceChildren(); welcome(); }
+        input.focus();
+      } catch (err) {
+        console.error(err);
+        showLogin(true, 'Can’t reach the server. Check that the backend is running.');
+      } finally {
+        submit.disabled = false;
+      }
+    };
+    renderAuth();
+
+    const ask = q => {
+      if (!q.trim() || busy) return;
+      if (token) { sendAi(q); return; }
+      add('user', q); let r; try { r = answer(q, [...selectedSiteIds]); } catch (e) { console.error(e); r = { text: 'Sorry, I could not work that out. Try rephrasing, e.g. “radius for 12 turbines”.' }; } setTimeout(() => add('bot', r), 180);
+    };
+    $('#aiForm').onsubmit = e => { e.preventDefault(); const q = input.value; if (busy || !q.trim()) return; input.value = ''; ask(q); };
     syncActive = (active, focusInput) => {
       fab.classList.toggle('on', active);
       fab.hidden = active;
@@ -2974,7 +3120,7 @@ const Assistant = (() => {
         selectedSiteIds.add(store.site().id);
         renderSiteContext(true);
       }
-      if (active && !log.children.length) add('bot', greet());
+      if (active && !log.children.length) welcome();
       if (active && focusInput) {
         requestAnimationFrame(() => $('#aiIn').focus());
       }

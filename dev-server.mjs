@@ -4,7 +4,8 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT_DIR = path.dirname(fileURLToPath(import.meta.url));
-const DEFAULT_PORT = Number.parseInt(process.env.PORT ?? '3000', 10);
+// 5500 is an origin the backend allows (CORS_ORIGINS); on other ports the AI sign-in is blocked.
+const DEFAULT_PORT = Number.parseInt(process.env.PORT ?? '5500', 10);
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',

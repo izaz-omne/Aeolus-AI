@@ -73,6 +73,16 @@ svg.lucide{width:15px;height:15px;stroke-width:1.75;flex:none}
 .icon-btn{display:grid;place-items:center;width:31px;height:31px;border-radius:7px;border:1px solid var(--line);background:var(--bg2);cursor:pointer;color:var(--text2)}
 .icon-btn:hover{color:var(--text);border-color:var(--line2)}
 
+/* Settings menu (top right): theme and account */
+.settings-menu{position:fixed;inset:52px 8px auto auto;width:260px;max-width:calc(100vw - 16px);margin:0;padding:12px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
+.settings-menu:popover-open{display:flex;flex-direction:column;gap:12px}
+.account{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
+.account-text{font-size:11.5px;color:var(--muted)}
+.login{display:flex;flex-direction:column;gap:6px}
+.login .btn{justify-content:center}
+.login-error{font-size:11.5px;color:var(--danger)}
+.account[hidden],.login[hidden],.login-error[hidden],#signOutBtn[hidden]{display:none}
+
 .workspace{display:grid;grid-template-columns:var(--lw) minmax(0,1fr) var(--rw);min-height:0;transition:grid-template-columns .28s var(--ease)}
 body.left-collapsed .workspace{--lw:0px}
 body.right-collapsed .workspace{--rw:0px}
@@ -417,11 +427,7 @@ body.left-collapsed .map-legend,body.left-collapsed .map-readout,body.left-colla
 .ai-chips button:hover{border-color:var(--accent);color:var(--text)}
 .ai-form{display:flex;flex:0 0 auto;gap:6px;padding:10px;border-top:1px solid var(--line)}
 .ai-form .input{flex:1}
-.ai-auth{display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border-bottom:1px solid var(--line);font-size:11.5px;color:var(--muted)}
-.ai-login{display:flex;flex:0 0 auto;flex-direction:column;gap:6px;padding:10px 12px;border-bottom:1px solid var(--line)}
-.ai-login-error{font-size:11.5px;color:var(--danger)}
-.ai-login .btn{justify-content:center}
-.ai-auth[hidden],.ai-login[hidden],.ai-login-error[hidden],.ai-context[hidden]{display:none}
+.ai-context[hidden]{display:none}
 .ai-bubble.llm{min-width:0;overflow-wrap:anywhere}
 .ai-bubble.llm>:first-child{margin-top:0}
 .ai-bubble.llm>:last-child{margin-bottom:0}
@@ -1012,7 +1018,20 @@ body.left-collapsed .map-legend,body.left-collapsed .map-readout,body.left-colla
           <option value="auto">Auto</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
         </select>
       </label>
-      <button class="icon-btn" id="themeBtn" title="Toggle light / dark theme" aria-label="Toggle theme"><i data-lucide="sun-moon"></i></button>
+      <button type="button" class="icon-btn" id="settingsBtn" popovertarget="settingsMenu" title="Settings" aria-label="Settings"><i data-lucide="settings"></i></button>
+      <div class="settings-menu" id="settingsMenu" popover aria-label="Settings">
+        <label class="switch"><input type="checkbox" id="themeToggle">Dark mode</label>
+        <section class="account" id="account" hidden>
+          <div class="account-text" id="accountText"></div>
+          <form class="login" id="loginForm" aria-label="Sign in">
+            <input class="input" id="loginEmail" type="email" placeholder="Email" aria-label="Email" autocomplete="username" maxlength="254" required>
+            <input class="input" id="loginPassword" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" maxlength="128" required>
+            <div class="login-error" id="loginError" role="alert" hidden></div>
+            <button class="btn sm" id="loginSubmit">Sign in</button>
+          </form>
+          <button type="button" class="btn sm block" id="signOutBtn">Sign out</button>
+        </section>
+      </div>
     </div>
   </header>
 
@@ -1103,13 +1122,6 @@ body.left-collapsed .map-legend,body.left-collapsed .map-readout,body.left-colla
         </div>
         <section class="psec analysis-tab-panel ai-panel" id="assistantSec" role="tabpanel" aria-labelledby="assistantTab" tabindex="0" hidden>
           <header class="ai-h"><span class="ai-av"><img class="ai-logo" src="/Resources/aeolus-mark.svg" alt="" aria-hidden="true" /></span><div><b>AEOLUS Assistant</b><span id="aiSubtitle">Site inputs, radius &amp; sizing</span></div><button class="icon-btn" id="aiClose" aria-label="Close assistant" title="Close assistant"><i data-lucide="x"></i></button></header>
-          <div class="ai-auth" id="aiAuth" hidden><span id="aiAuthText"></span><button type="button" class="btn sm" id="aiAuthBtn" aria-controls="aiLogin"></button></div>
-          <form class="ai-login" id="aiLogin" aria-label="Sign in" hidden>
-            <input class="input" id="aiEmail" type="email" placeholder="Email" aria-label="Email" autocomplete="username" maxlength="254" required>
-            <input class="input" id="aiPassword" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" maxlength="128" required>
-            <div class="ai-login-error" id="aiLoginError" role="alert" hidden></div>
-            <button class="btn sm" id="aiLoginSubmit">Sign in</button>
-          </form>
           <section class="ai-context" id="aiContext" aria-label="Sites for assistant">
             <div class="ai-context-head"><div class="ai-context-title"><strong>Sites in chat</strong><small id="aiSiteCount">0 selected</small></div><div class="ai-context-actions"><button type="button" class="btn sm ghost" id="aiSitePickerToggle" aria-expanded="false" aria-controls="aiSitePicker">Choose sites</button><button type="button" class="btn sm" id="aiCreateSite" title="Add a site using the map">Add site</button></div></div>
             <div class="ai-site-chips" id="aiSiteChips" aria-live="polite"></div>
@@ -2857,6 +2869,13 @@ const Api = (() => {
    sites. Signed in, it holds the account's sites and every change
    is written back; the browser's layout is what gets saved.
    ============================================================ */
+const DEFAULT_SITES = [ // default sites for everyone; signed in, any missing one (by name) is created in the account
+  { name: 'Kutubdia Coast (study)', lat: 21.8150, lon: 91.8600, radius: 1600, count: 10, model: 'g62', layoutDir: 200 },
+  { name: 'Bay of Bengal Offshore (study)', lat: 21.1500, lon: 91.5500, radius: 3000, count: 16, model: 'g62', layoutDir: 200 },
+  { name: 'Rangpur Plains (study)', lat: 25.7500, lon: 89.2500, radius: 2000, count: 12, model: 'g45', layoutDir: 200 },
+  { name: 'Kuakata Coast (study)', lat: 21.8300, lon: 90.1400, radius: 1800, count: 12, model: 'g45', layoutDir: 200 },
+  { name: 'Sonagazi, Feni (study)', lat: 22.8000, lon: 91.3800, radius: 1600, count: 10, model: 'g45', layoutDir: 200 },
+];
 const SiteSync = (() => {
   const records = new Map(); // local site id -> { remoteId, timer, running, queue }
   let store, demoSites = null, generation = 0; // demoSites is set while account sites are shown
@@ -2919,6 +2938,9 @@ const SiteSync = (() => {
       demoSites ||= store.sites;
       show(sites);
       sites.forEach(s => fetchWind(store, s));
+      // add any missing default site through the normal save path (the 'add' event schedules the POST)
+      const have = new Set(sites.map(s => s.name));
+      DEFAULT_SITES.filter(o => !have.has(o.name)).forEach(o => store.addSite(o));
     } catch (e) {
       console.error(e);
       if (turn === generation && Api.signedIn) toast(`Couldn’t load your saved sites: ${e.message}. Showing demo sites; changes are not saved. Reload to retry.`, 'err', 10000);
@@ -2943,7 +2965,7 @@ const SiteSync = (() => {
       Api.onChange((signedIn, expired) => {
         if (signedIn) { load(); return; }
         unload();
-        if (expired) toast('Your session has expired. Sign in again in the Assistant tab.', 'warn', 8000);
+        if (expired) toast('Your session has expired. Sign in again in Settings.', 'warn', 8000);
       });
       addEventListener('beforeunload', e => { if ([...records.values()].some(r => r.timer || r.running)) e.preventDefault(); });
       if (Api.signedIn) load();
@@ -3020,6 +3042,211 @@ const Assistant = (() => {
     };
   }
 
+  /* ---------- wind direction + coordinates + turbine count -> layout & capacity ----------
+     All numbers come from the layout generator and MODELS below, never from the LLM.
+     Direction = where the wind blows FROM (270° = westerly), same as layoutDir. */
+  const POINT_KEYS = ['north', 'northnortheast', 'northeast', 'eastnortheast', 'east', 'eastsoutheast', 'southeast', 'southsoutheast', 'south', 'southsouthwest', 'southwest', 'westsouthwest', 'west', 'westnorthwest', 'northwest', 'northnorthwest'];
+  const POINT_WORD = new RegExp('\\b(' + POINT_KEYS.filter(n => n.length > 5).sort((a, b) => b.length - a.length)
+    .map(n => n.replace(/(north|south|east|west)(?=north|south|east|west)/g, '$1[-\\s]?')).join('|') + ')(?:erly|ern)?\\b');
+  const POINT_ABBR = /\b(nne|ene|ese|sse|ssw|wsw|wnw|nnw|ne|se|sw|nw)\b/;
+  const POINT_CTX = /\b(?:from|direction|dir|wind|facing|bearing)\s+(?:the\s+)?(north|south|east|west|n|s|e|w)\b/;
+  const POINT_ERLY = /\b(north|south|east|west)erly\b/;
+  const pointDeg = k => { // "sw", "s", "southwest", "south-west" -> degrees the wind blows from
+    const key = k.replace(/[-\s]/g, '').toLowerCase();
+    let i = COMPASS16.findIndex(c => c.toLowerCase() === key); if (i < 0) i = POINT_KEYS.indexOf(key);
+    return i < 0 ? null : i * 22.5;
+  };
+  const LAYOUT_MAX = 6000, LAYOUT_MIN = 500;   // site radius slider limits
+  let draft = null;                            // values collected while asking for the missing ones
+
+  function parseLayoutQuery(raw) {
+    let q = ' ' + raw.toLowerCase().replace(/[º˚]/g, '°').replace(/\s+/g, ' ') + ' ';
+    const f = {}, num = parseFloat;
+    const cut = (re, fn) => { const m = re.exec(q); if (!m) return false; fn(m); q = q.slice(0, m.index) + ' ' + q.slice(m.index + m[0].length); return true; };
+    q = q.replace(/\blat(?:itude)?\s*(?:\/|,|&|and)\s*lon(?:g|gitude)?\b/g, ' coordinates ');
+    cut(/\b(3\.6|4\.5|6\.2)\s*-?\s*mw\b/, m => { f.model = { '3.6': 'g36', '4.5': 'g45', '6.2': 'g62' }[m[1]]; });
+    cut(/(\d+(?:\.\d+)?)\s*(?:x\s*)?(?:turbines?|wtgs?|units?)\b/, m => { f.count = num(m[1]); })
+      || cut(/\b(?:turbines?|turbine count|count)\s*(?:of|is|=|:)\s*(\d+(?:\.\d+)?)\b/, m => { f.count = num(m[1]); });
+    cut(/(\d+(?:\.\d+)?)\s*°?\s*([ns])\b/, m => { f.lat = (m[2] === 's' ? -1 : 1) * num(m[1]); });
+    cut(/(\d+(?:\.\d+)?)\s*°?\s*([ew])\b/, m => { f.lon = (m[2] === 'w' ? -1 : 1) * num(m[1]); });
+    cut(/\blat(?:itude)?\s*(?:is|=|:)?\s*(-?\d+(?:\.\d+)?)/, m => { f.lat ??= num(m[1]); });
+    cut(/\b(?:lon(?:gitude)?|lng)\s*(?:is|=|:)?\s*(-?\d+(?:\.\d+)?)/, m => { f.lon ??= num(m[1]); });
+    if (f.lat == null && f.lon == null) cut(/(-?\d+\.\d+)\s*°?\s*[,;\/\s]\s*(-?\d+\.\d+)\s*°?/, m => { f.lat = num(m[1]); f.lon = num(m[2]); });
+    if (!cut(/(-?\d+(?:\.\d+)?)\s*(?:°|deg(?:rees?)?\b)/, m => { f.dir = num(m[1]); })
+      && !cut(/\b(?:direction|dir|bearing|azimuth|from|facing)\s*(?:of|is|=|:|at)?\s*(-?\d+(?:\.\d+)?)\b/, m => { f.dir = num(m[1]); })) {
+      for (const re of [POINT_WORD, POINT_ABBR, POINT_CTX, POINT_ERLY]) if (cut(re, m => { f.dir = pointDeg(m[1]); })) break;
+    }
+    return f;
+  }
+
+  function checkLayoutFields(f) {
+    const err = [], R = REGION;
+    if (f.dir != null && !(f.dir >= 0 && f.dir <= 360)) { err.push(`Wind direction must be 0–360° (the direction the wind blows from), not ${f.dir}.`); delete f.dir; }
+    if (f.lat >= R.west && f.lat <= R.east && f.lon >= R.south && f.lon <= R.north) { err.push('Latitude and longitude look swapped. Give latitude first (about 15.5–23), then longitude (about 89–93).'); delete f.lat; delete f.lon; }
+    if (f.lat != null && !(f.lat >= R.south && f.lat <= R.north)) { err.push(`Latitude ${f.lat} is outside the study region (${R.south}–${R.north}°N).`); delete f.lat; }
+    if (f.lon != null && !(f.lon >= R.west && f.lon <= R.east)) { err.push(`Longitude ${f.lon} is outside the study region (${R.west}–${R.east}°E).`); delete f.lon; }
+    if (f.count != null && !(Number.isInteger(f.count) && f.count >= 1 && f.count <= 80)) { err.push(`Turbine count must be a whole number from 1 to 80, not ${f.count}.`); delete f.count; }
+    return err;
+  }
+
+  function layoutIntent(raw) {
+    const f = parseLayoutQuery(raw);
+    const have = [f.dir != null, f.lat != null || f.lon != null, f.count != null].filter(Boolean).length;
+    const question = /\?|^\s*(what|why|how|which|explain|can|could|is|are|does|do)\b/i.test(raw);
+    if (question && have < 2) { draft = null; return null; }   // a plain question is not a layout request
+    // "performance at 21.5, 91.0 with 12 turbines" asks about wind/output; a layout request always has a direction
+    if (f.dir == null && /\b(speed|performance|capacity factor|cf|output|production|energy|power)\b/i.test(raw)) { draft = null; return null; }
+    if (!draft) {
+      // one value alone starts a request only as a short statement, or when the message says "layout"/"calculate"
+      const wantsLayout = /\b(layout|lay out|calculate|compute|design)\b/i.test(raw) || raw.trim().split(/\s+/).length <= 6;
+      if (have < 2 && !(have === 1 && wantsLayout)) return null;
+    } else if (!have && !f.model) {
+      // a bare reply ("12", "270", "SW") fills the one value still missing
+      const missing = ['dir', 'lat', 'lon', 'count'].filter(k => draft[k] == null);
+      const bare = raw.trim().toLowerCase(), n = /^-?\d+(?:\.\d+)?$/.test(bare) ? parseFloat(bare) : null;
+      const pt = pointDeg(bare);
+      if (missing.length === 1 && (n != null || (missing[0] === 'dir' && pt != null))) f[missing[0]] = n ?? pt;
+      else { draft = null; return null; }
+    }
+    const all = { ...draft };
+    for (const k of Object.keys(f)) if (f[k] != null) all[k] = f[k];
+    const errors = checkLayoutFields(all);
+    draft = all;
+    const need = [];
+    if (all.dir == null) need.push('**wind direction** (where the wind blows from, e.g. 270° or SW)');
+    if (all.lat == null && all.lon == null) need.push(`**latitude and longitude** (inside ${REGION.south}–${REGION.north}°N, ${REGION.west}–${REGION.east}°E, e.g. 21.815, 91.86)`);
+    else if (all.lat == null) need.push('**latitude**');
+    else if (all.lon == null) need.push('**longitude**');
+    if (all.count == null) need.push('**turbine count** (1–80)');
+    if (need.length) {
+      const got = [all.dir != null && `wind from ${Math.round(all.dir) % 360}° ${compassName(all.dir)}`, all.lat != null && `lat ${all.lat}`, all.lon != null && `lon ${all.lon}`, all.count != null && `${all.count} turbines`].filter(Boolean);
+      return { text: `${errors.length ? errors.join('\n') + '\n' : ''}${got.length ? `Got so far: ${got.join(', ')}.\n` : ''}I still need: ${need.join('; ')}.\nExample: “wind from 270°, 21.815, 91.86, 12 turbines”.` };
+    }
+    draft = null;
+    return { ...layoutAnswer(all), computed: true };
+  }
+
+  function layoutAnswer(f) {
+    const { lat, lon, count: N } = f, dir = Math.round(f.dir) % 360, axis = (dir + 90) % 360;
+    const probe = (model, radius) => { const s = { lat, lon, radius, count: N, model, layoutDir: dir, turbines: [], layoutInfo: null }; generateLayout(s, false); return s; };
+    const results = Object.values(MODELS).map(m => {
+      // smallest radius (50 m steps) where the standard spacing really fits all N turbines in the generated layout
+      let r = radiusFor({ model: m.id }, N, STD);
+      if (r != null) { r = Math.max(r, LAYOUT_MIN); while (r <= 15000) { const p = probe(m.id, r); if (p.layoutInfo.spacing[0] === STD[0] && p.layoutInfo.spacing[1] === STD[1] && p.layoutInfo.placed >= N) break; r += 50; } if (r > 15000) r = null; }
+      const applied = r == null ? LAYOUT_MAX : Math.min(Math.max(r, LAYOUT_MIN), LAYOUT_MAX);
+      const p = probe(m.id, applied);
+      return { m, r, applied, p, mw: N * m.rated / 1000 };
+    });
+    const chosen = results.find(x => x.m.id === (f.model || 'g45'));
+    const lines = results.map(({ m, r, applied, p, mw }) => {
+      const [a, b] = p.layoutInfo.spacing;
+      const rad = r == null ? 'more than 15 km needed' : r > LAYOUT_MAX ? `needs ${km(r)} for 4D × 7D, above the 6 km site limit; at 6.00 km the spacing tightens` : `radius **${km(r)}** (${area(r)} km²)`;
+      return `• **${m.name}** (rotor ${m.D} m): **${fmt(mw, 1)} MW** (${N} × ${fmt(m.rated / 1000, 1)}) · spacing ${a}D × ${b}D (${Math.round(a * m.D)} × ${Math.round(b * m.D)} m) · ${rad}${p.layoutInfo.placed < N ? ` · ⚠ only ${p.layoutInfo.placed} fit` : ''}`;
+    });
+    const sc = store.scene, tw = sc?.waterAt ? chosen.p.turbines.map(t => sc.waterAt(t.lat, t.lon)).filter(v => v !== null) : [];
+    const water = tw.length ? `${tw.filter(v => v === false).length} of ${tw.length} turbine positions on land, ${tw.filter(v => v === true).length} in water (${chosen.m.name} layout). This is a surface label, not a suitability check.` : 'not available here until a site exists at this location with the map loaded.';
+    const near = store.sites.find(s => Geo.distance(s.lat, s.lon, lat, lon) <= 1000), w = near ? siteWind(near) : { available: false };
+    const wind = w.available ? `forecast already loaded for **${near.name}**: ${fmt(w.hub, 1)} m/s at ${MODELS[near.model].H} m hub height, from ${Math.round(w.dir)}° ${compassName(w.dir)} (${w.source === 'manual' ? 'manual override' : 'Open-Meteo, next 48 h'}). Not a long-term resource.` : 'not available (no forecast loaded for this location). No energy figure is given.';
+    const text = `**${N} turbines at ${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E**, wind from **${dir}° ${compassName(dir)}**\n• Rows run **${compassName(axis)}–${compassName(axis + 180)}** (${axis}° / ${(axis + 180) % 360}°), crosswind to the wind. Turbines sit along each row, rows are one behind another along the wind.\n${lines.join('\n')}\n• Land/water: ${water}\n• Wind and energy: ${wind}\n_Installed capacity only, not annual energy. Creating the site shows this same layout on the map and in 3D._`;
+
+    const make = x => ({ lat, lon, radius: x.applied, count: N, model: x.m.id, layoutDir: dir });
+    const actions = (f.model ? [chosen] : results).map(x => ({
+      label: `Create Site ${store.sites.length + 1} · ${x.m.name} · ${km(x.applied)}`,
+      run: () => {
+        const s = store.addSite({ name: `Site ${store.sites.length + 1}`, ...make(x) }); store.selectSite(s.id);
+        toast(`Created ${s.name} at ${lat.toFixed(5)}°, ${lon.toFixed(5)}°`);
+      },
+    }));
+    const sel = store.site();
+    if (sel) {
+      const x = results.find(y => y.m.id === (f.model || sel.model));
+      actions.push({ label: `Update ${sel.name} · ${x.m.name} · ${km(x.applied)}`, run: () => { store.updateSite(sel.id, make(x)); UI.config(false); } });
+    }
+    return { text, actions };
+  }
+
+  /* ---------- questions about wind and performance at a site or coordinate ----------
+     Existing sites use the 48 h forecast they already loaded. A bare coordinate fetches the same
+     Open-Meteo forecast once (cached 10 min). Everything is computed here, never by the LLM. */
+  function forecastStats(d, m) {
+    const k = Math.pow(m.H / 100, SHEAR), v = d.s100.map(x => x * k).filter(Number.isFinite);
+    if (!v.length) return null;
+    return { n: v.length, mean: v.reduce((a, b) => a + b, 0) / v.length, min: Math.min(...v), max: Math.max(...v), cf: v.reduce((a, x) => a + powerKW(m, x), 0) / v.length / m.rated };
+  }
+  const forecastCache = new Map();
+  async function fetchForecast(lat, lon) {
+    const key = `${lat.toFixed(2)},${lon.toFixed(2)}`, hit = forecastCache.get(key);
+    if (hit && Date.now() - hit.at < 600000) return hit.data;
+    const r = await fetchWithTimeout(PROVIDERS.wind.url(lat, lon), 12000);
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const j = await r.json(), T = j.hourly.time.map(x => Date.parse(x + 'Z'));
+    let i0 = T.findIndex(t => t > Date.now()) - 1; if (i0 < 0) i0 = 0;
+    const sl = a => a.slice(i0, i0 + 48);
+    const data = { time: sl(T), s100: sl(j.hourly.wind_speed_100m), d100: sl(j.hourly.wind_direction_100m) };
+    forecastCache.set(key, { at: Date.now(), data });
+    return data;
+  }
+  const normName = s => s.toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9]+/g, ' ').trim();
+  const NAME_STOP = new Set(['coast', 'plains', 'site', 'study', 'bay', 'of', 'the']);
+  function findSitesByName(q) {
+    const nq = ` ${normName(q)} `;
+    const exact = store.sites.filter(s => nq.includes(` ${normName(s.name)} `));   // "site 1" does not match "site 12"
+    if (exact.length) return exact;
+    return store.sites.filter(s => normName(s.name).split(' ').some(w => w.length >= 4 && !NAME_STOP.has(w) && nq.includes(` ${w} `)));
+  }
+  const FOOT = '_Short 48 h Open-Meteo forecast scaled to hub height (shear 0.143), generic power curve, before wake and electrical losses. Not an annual energy estimate._';
+
+  function siteMetrics(s, wantWind, wantPerf) {
+    const m = MODELS[s.model], N = s.turbines.length;
+    if (s.wind.status === 'loading' || s.wind.status === 'idle') return `**${s.name}**: the forecast is still loading. Ask again in a moment.`;
+    const st = s.wind.status === 'ok' ? forecastStats(s.wind.data, m) : null;
+    if (!st) return `**${s.name}**: wind data is not available${s.wind.error ? ` (${s.wind.error})` : ''}.`;
+    const w = siteWind(s), lines = [`**${s.name}** · ${N} × ${m.name} · forecast from ${fmtUTC(s.wind.data.time[0])}, ${st.n} h`];
+    if (wantWind) {
+      lines.push(`• Wind at hub height (${m.H} m): mean **${fmt(st.mean, 1)} m/s**, range ${fmt(st.min, 1)}–${fmt(st.max, 1)} m/s${w.available ? `; selected hour ${fmt(w.hub, 1)} m/s from ${Math.round(w.dir)}° ${compassName(w.dir)}${w.source === 'manual' ? ' (manual override)' : ''}` : ''}`);
+      const pd = prevailingDir(s); if (pd != null) lines.push(`• Energy-weighted wind direction: ${Math.round(pd)}° ${compassName(pd)}`);
+    }
+    if (wantPerf) lines.push(`• Gross capacity factor (48 h): **${fmt(st.cf * 100, 1)}%** → mean output ${fmt(st.cf * N * m.rated / 1000, 1)} MW of ${fmt(N * m.rated / 1000, 1)} MW installed`);
+    return lines.join('\n');
+  }
+
+  async function coordMetrics(lat, lon, f, wantWind, wantPerf) {
+    let d;
+    try { d = await fetchForecast(lat, lon); }
+    catch (e) { return { text: `I couldn’t get the forecast for ${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E (${e.name === 'AbortError' ? 'timed out' : e.message}). Try again in a moment.` }; }
+    const lines = [`**Forecast at ${lat.toFixed(4)}°N, ${lon.toFixed(4)}°E** (no site here) · from ${fmtUTC(d.time[0])}, 48 h`];
+    if (wantWind) {
+      const v = d.s100.filter(Number.isFinite);
+      if (v.length) lines.push(`• Wind at 100 m: mean **${fmt(v.reduce((a, b) => a + b, 0) / v.length, 1)} m/s**, range ${fmt(Math.min(...v), 1)}–${fmt(Math.max(...v), 1)} m/s`);
+      const pd = prevailingDir({ wind: { data: d } }); if (pd != null) lines.push(`• Energy-weighted wind direction: ${Math.round(pd)}° ${compassName(pd)}`);
+    }
+    if (wantPerf) for (const m of (f.model ? [MODELS[f.model]] : Object.values(MODELS))) {
+      const st = forecastStats(d, m); if (!st) continue;
+      lines.push(`• ${m.name}: gross capacity factor **${fmt(st.cf * 100, 1)}%** (hub wind ${fmt(st.mean, 1)} m/s)${f.count ? ` → mean output ${fmt(st.cf * f.count * m.rated / 1000, 1)} MW of ${fmt(f.count * m.rated / 1000, 1)} MW installed` : ''}`);
+    }
+    return { text: `${lines.join('\n')}\n${FOOT}`, computed: true };
+  }
+
+  function siteQueryIntent(raw) {
+    const q = raw.toLowerCase();
+    const wantWind = /\b(wind|speed|m\/s)\b/.test(q), wantPerf = /\b(performance|capacity factor|cf|output|production|generat\w*|energy|power)\b/.test(q);
+    if (!wantWind && !wantPerf) return null;
+    const f = parseLayoutQuery(raw);
+    let sites = findSitesByName(q);
+    if (!sites.length && /\b(all|each|every)\s+sites?\b/.test(q)) sites = store.sites.slice();
+    if (!sites.length && /\b(this|selected|current)\s+site\b/.test(q) && store.site()) sites = [store.site()];
+    if (!sites.length && (f.lat != null || f.lon != null)) {
+      const errs = checkLayoutFields({ lat: f.lat, lon: f.lon });
+      if (f.lat == null || f.lon == null) return { text: `I need both latitude and longitude (inside ${REGION.south}–${REGION.north}°N, ${REGION.west}–${REGION.east}°E), e.g. “wind speed at 21.8, 91.86”.` };
+      if (errs.length) return { text: errs.join('\n') };
+      const near = store.sites.find(s => Geo.distance(s.lat, s.lon, f.lat, f.lon) <= 1000);
+      if (!near) return coordMetrics(f.lat, f.lon, f, wantWind, wantPerf);
+      sites = [near];
+    }
+    if (!sites.length) return null;   // no site or coordinate named: leave it to the normal chat
+    return { text: `${sites.slice(0, 6).map(s => siteMetrics(s, wantWind, wantPerf)).join('\n\n')}\n${FOOT}`, computed: true };
+  }
+
   const TOPICS = [
     { k: ['input', 'what do i need', 'what i need', 'parameter', 'fields', 'required', 'start', 'how to use', 'how do i use'], a: () => ({ text: `To plan a site you need these inputs:\n1. **Location** — click *Add site* then click the map, or type latitude/longitude (WGS84) in *Site configuration*.\n2. **Site radius** — the circular boundary around the centre (0.5–6 km). Ask me “what radius for 20 turbines?”\n3. **Turbine count** — 1–80. The layout is generated automatically inside the boundary.\n4. **Turbine class** — 3.6, 4.5 or 6.2 MW (sets rotor diameter, hub height and spacing).\n5. **Row orientation** — the wind direction rows face. Use *Align to forecast* once wind data loads.\nWind data is fetched automatically; you can override it manually.` }) },
     { k: ['coordinate', 'latitude', 'longitude', 'lat', 'lon', 'location', 'where'], a: () => ({ text: `Use decimal degrees (WGS84): **latitude** first, e.g. 21.8150, then **longitude**, e.g. 91.8600. The AEOLUS study region is 15.5–23°N, 89–93°E. Type values in *Site configuration*, or use *Pick on map*.` }) },
@@ -3046,6 +3273,7 @@ const Assistant = (() => {
   }
 
   function answer(raw, siteIds = null) {
+    const layout = layoutIntent(raw) || siteQueryIntent(raw); if (layout) return layout;
     const q = raw.toLowerCase().trim();
     const ids = siteIds ?? (store.site() ? [store.site().id] : []);
     const sites = ids.map(id => store.site(id)).filter(Boolean);
@@ -3199,25 +3427,15 @@ const Assistant = (() => {
     const MAX_MESSAGES = 50, MAX_CHARS = 8000; // backend limits
     let busy = null; // busy = AbortController of the reply in progress
     const chatHistory = []; // the server stores nothing, so every request carries the conversation
-    const loginForm = $('#aiLogin'), loginError = $('#aiLoginError'), input = $('#aiIn'), sendButton = $('#aiForm button');
-    const showLogin = (open, message = '') => {
-      loginForm.hidden = !open;
-      loginError.textContent = message;
-      loginError.hidden = !message;
-      $('#aiAuthBtn').setAttribute('aria-expanded', String(open));
-      $('#aiAuthBtn').textContent = Api.signedIn ? 'Sign out' : open ? 'Cancel' : 'Sign in';
-    };
-    const renderAuth = () => {
+    const input = $('#aiIn'), sendButton = $('#aiForm button');
+    const renderMode = () => { // signed in: AI chat; signed out: built-in guide
       const signedIn = Api.signedIn;
-      $('#aiAuth').hidden = !API_BASE;
-      $('#aiAuthText').textContent = signedIn ? 'Signed in · sites are saved' : 'Built-in guide';
       $('#aiSubtitle').textContent = signedIn ? 'AI chat' : 'Site inputs, radius & sizing';
       $('#aiContext').hidden = signedIn;
       input.placeholder = signedIn ? 'Ask the AI assistant…' : 'Ask e.g. “what radius for 15 turbines?”';
       input.maxLength = signedIn ? MAX_CHARS : 300;
-      showLogin(false);
     };
-    const welcome = () => add('bot', Api.signedIn ? { text: 'Hi, I’m the AEOLUS AI assistant. Ask me about wind energy, turbines or site selection. I can’t see your sites or results yet.' } : greet());
+    const welcome = () => add('bot', Api.signedIn ? { text: 'Hi, I’m the AEOLUS AI assistant. Ask me about wind energy, turbines or site selection. I can also work out a layout (give wind direction, lat/lon and turbine count) and answer wind speed or performance for a site or coordinate, e.g. “wind speed at Kutubdia Coast”.' } : greet());
     const sendAi = async text => {
       const controller = busy = new AbortController();
       sendButton.disabled = true;
@@ -3263,51 +3481,40 @@ const Assistant = (() => {
         if (busy === controller) { busy = null; sendButton.disabled = false; }
       }
     };
-    $('#aiAuthBtn').onclick = async () => {
-      if (!Api.signedIn) {
-        showLogin(loginForm.hidden);
-        if (!loginForm.hidden) $('#aiEmail').focus();
-        return;
-      }
-      busy?.abort();
-      $('#aiAuthBtn').disabled = true;
-      await SiteSync.flush();
-      $('#aiAuthBtn').disabled = false;
-      Api.logout();
-    };
     Api.onChange((signedIn, expired) => {
-      if (!signedIn && expired) {
-        renderAuth();
-        showLogin(true, 'Your session has expired. Sign in again to continue.');
-        return;
-      }
+      renderMode();
+      if (expired) return; // keep the conversation for after signing in again
       if (!signedIn) { busy?.abort(); chatHistory.length = 0; input.value = ''; }
-      renderAuth();
       if (!chatHistory.length) { log.replaceChildren(); welcome(); }
     });
-    loginForm.onsubmit = async e => {
-      e.preventDefault();
-      const submit = $('#aiLoginSubmit');
-      submit.disabled = true;
-      loginError.hidden = true;
-      try {
-        const problem = await Api.login($('#aiEmail').value.trim(), $('#aiPassword').value);
-        if (problem) { showLogin(true, problem); return; }
-        loginForm.reset();
-        input.focus();
-      } catch (err) {
-        console.error(err);
-        showLogin(true, 'Can’t reach the server. Check that the backend is running.');
-      } finally {
-        submit.disabled = false;
-      }
-    };
-    renderAuth();
+    renderMode();
 
+    // r is a reply, or a Promise of one while a forecast is being fetched
+    const deliver = (r, record) => {
+      const show = res => { record?.(res); setTimeout(() => add('bot', res), 180); };
+      if (typeof r.then !== 'function') { show(r); return; }
+      add('bot', { text: 'Fetching the 48 h forecast…' });
+      const placeholder = log.lastElementChild;
+      r.then(res => { placeholder.remove(); show(res); })
+        .catch(e => { console.error(e); placeholder.remove(); show({ text: 'Sorry, that failed. Try again.' }); });
+    };
     const ask = q => {
       if (!q.trim() || busy) return;
-      if (Api.signedIn) { sendAi(q); return; }
-      add('user', q); let r; try { r = answer(q, [...selectedSiteIds]); } catch (e) { console.error(e); r = { text: 'Sorry, I could not work that out. Try rephrasing, e.g. “radius for 12 turbines”.' }; } setTimeout(() => add('bot', r), 180);
+      if (Api.signedIn) {
+        // layout and site maths run here first (the server can't see sites and its arithmetic is unreliable);
+        // the LLM only gets involved for other questions, or to explain these numbers on request
+        let r = null; try { r = layoutIntent(q) || siteQueryIntent(q); } catch (e) { console.error(e); }
+        if (!r) { sendAi(q); return; }
+        add('user', q);
+        deliver(r, res => {
+          if (!res.computed) return;
+          chatHistory.push({ role: 'user', content: q.slice(0, MAX_CHARS) }, { role: 'assistant', content: res.text.slice(0, MAX_CHARS) });
+          res.chips = ['Explain these numbers'];
+        });
+        return;
+      }
+      add('user', q); let r; try { r = answer(q, [...selectedSiteIds]); } catch (e) { console.error(e); r = { text: 'Sorry, I could not work that out. Try rephrasing, e.g. “radius for 12 turbines”.' }; }
+      deliver(r);
     };
     $('#aiForm').onsubmit = e => { e.preventDefault(); const q = input.value; if (busy || !q.trim()) return; input.value = ''; ask(q); };
     syncActive = (active, focusInput) => {
@@ -4776,13 +4983,7 @@ function renderSceneSettings() {
 function boot() {
   window.app = app; window.store = store;
   const gl = webglAvailable();
-  [
-    { name: 'Kutubdia Coast (study)', lat: 21.8150, lon: 91.8600, radius: 1600, count: 10, model: 'g62', layoutDir: 200 },
-    { name: 'Bay of Bengal Offshore (study)', lat: 21.1500, lon: 91.5500, radius: 3000, count: 16, model: 'g62', layoutDir: 200 },
-    { name: 'Rangpur Plains (study)', lat: 25.7500, lon: 89.2500, radius: 2000, count: 12, model: 'g45', layoutDir: 200 },
-    { name: 'Kuakata Coast (study)', lat: 21.8300, lon: 90.1400, radius: 1800, count: 12, model: 'g45', layoutDir: 200 },
-    { name: 'Sonagazi, Feni (study)', lat: 22.8000, lon: 91.3800, radius: 1600, count: 10, model: 'g45', layoutDir: 200 },
-  ].forEach(o => store.addSite(o));
+  DEFAULT_SITES.forEach(o => store.addSite(o));
   // events → views (both views read the same store)
   store.on('sites', p => {
     app.map?.refresh();
@@ -4897,11 +5098,52 @@ function boot() {
       }
     });
   });
-  $('#themeBtn').onclick = () => {
-    const h = document.documentElement, next = h.dataset.theme === 'dark' ? 'light' : 'dark'; h.dataset.theme = next;
+  const themeToggle = $('#themeToggle');
+  themeToggle.checked = document.documentElement.dataset.theme === 'dark';
+  themeToggle.onchange = () => {
+    const next = themeToggle.checked ? 'dark' : 'light'; document.documentElement.dataset.theme = next;
     if (app.base === 'dark' && next === 'light') app.setBase('streets'); else if (app.base === 'streets' && next === 'dark') app.setBase('dark');
     app.schedule('windCharts', 'windReadout');
   };
+
+  // account (in the settings menu)
+  const loginForm = $('#loginForm'), loginError = $('#loginError'), signOutButton = $('#signOutBtn');
+  const renderAccount = (message = '') => {
+    const signedIn = Api.signedIn;
+    $('#account').hidden = !API_BASE;
+    $('#accountText').textContent = signedIn ? 'Signed in · sites are saved' : 'Sign in to save sites and use AI chat.';
+    loginForm.hidden = signedIn;
+    signOutButton.hidden = !signedIn;
+    loginError.textContent = message;
+    loginError.hidden = !message;
+  };
+  Api.onChange((signedIn, expired) => {
+    renderAccount(expired ? 'Your session has expired. Sign in again to continue.' : '');
+    if (expired) $('#settingsMenu').showPopover?.();
+  });
+  loginForm.onsubmit = async e => {
+    e.preventDefault();
+    const submit = $('#loginSubmit');
+    submit.disabled = true;
+    loginError.hidden = true;
+    try {
+      const problem = await Api.login($('#loginEmail').value.trim(), $('#loginPassword').value);
+      if (problem) { renderAccount(problem); return; }
+      loginForm.reset();
+    } catch (err) {
+      console.error(err);
+      renderAccount('Can’t reach the server. Check that the backend is running.');
+    } finally {
+      submit.disabled = false;
+    }
+  };
+  signOutButton.onclick = async () => {
+    signOutButton.disabled = true;
+    await SiteSync.flush(); // save waiting changes first
+    signOutButton.disabled = false;
+    Api.logout();
+  };
+  renderAccount();
   $('#toggleLeft').onclick = () => { document.body.classList.toggle('left-collapsed'); setTimeout(() => { app.map?.map.resize(); app.scene?.resize(); }, 300); };
   $('#toggleRight').onclick = () => { document.body.classList.toggle('right-collapsed'); setTimeout(() => { app.map?.map.resize(); app.scene?.resize(); }, 300); };
   if (innerWidth < 900) document.body.classList.add('left-collapsed', 'right-collapsed');

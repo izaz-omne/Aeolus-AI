@@ -426,7 +426,9 @@ body.left-collapsed .map-legend,body.left-collapsed .map-readout,body.left-colla
 .ai-chips button{border:1px solid var(--line2);background:none;color:var(--text2);border-radius:14px;padding:4px 9px;font-size:11.5px;cursor:pointer}
 .ai-chips button:hover{border-color:var(--accent);color:var(--text)}
 .ai-form{display:flex;flex:0 0 auto;gap:6px;padding:10px;border-top:1px solid var(--line)}
-.ai-form .input{flex:1}
+.ai-form .input{flex:1;min-width:0}
+.ai-form .input:disabled{opacity:.65;cursor:not-allowed}
+.ai-form .ai-stop{flex:none}
 .ai-context[hidden]{display:none}
 .ai-bubble.llm{min-width:0;overflow-wrap:anywhere}
 .ai-bubble.llm>:first-child{margin-top:0}
@@ -443,8 +445,16 @@ body.left-collapsed .map-legend,body.left-collapsed .map-readout,body.left-colla
 .ai-bubble.llm .katex{font-size:1.05em}
 .ai-bubble.llm .katex-display{margin:8px 0;padding:2px 0;overflow-x:auto;overflow-y:hidden}
 .ai-bubble.llm :is(table,pre,.katex-display){scrollbar-width:thin;scrollbar-color:var(--line2) transparent}
+.ai-thinking{display:inline-flex;align-items:center;gap:1px;color:var(--muted);font-style:italic}
+.ai-dots span{display:inline-block;animation:ai-dot 1.2s infinite ease-in-out}
+.ai-dots span:nth-child(2){animation-delay:.2s}
+.ai-dots span:nth-child(3){animation-delay:.4s}
+@keyframes ai-dot{0%,80%,100%{opacity:.25}40%{opacity:1}}
+.ai-bubble.is-error{border-color:color-mix(in srgb,var(--danger) 45%,transparent)}
+.ai-bubble.is-error.is-empty{color:var(--danger)}
 .ai-form .btn:disabled{opacity:.45;cursor:default}
 #rightPanel .ai-form .btn.primary{background:var(--accent);border-color:var(--accent)} /* beats the transparent .panel .btn */
+#rightPanel .ai-form .btn.danger:hover{border-color:var(--danger);background:color-mix(in srgb,var(--danger) 12%,transparent)}
 
 /* Side-panel visual refresh; the map, 3D stage, and top bar remain unchanged. */
 .panel.left,.panel.right{
@@ -1128,7 +1138,7 @@ body.left-collapsed .map-legend,body.left-collapsed .map-readout,body.left-colla
             <div class="ai-site-picker" id="aiSitePicker" aria-label="Choose sites for assistant" hidden></div>
           </section>
           <div class="ai-log" id="aiLog" aria-live="polite"></div>
-          <form class="ai-form" id="aiForm"><input class="input" id="aiIn" placeholder="Ask e.g. “what radius for 15 turbines?”" autocomplete="off" maxlength="300"><button class="btn primary" aria-label="Send"><i data-lucide="send-horizontal"></i></button></form>
+          <form class="ai-form" id="aiForm"><input class="input" id="aiIn" placeholder="Ask e.g. “what radius for 15 turbines?”" autocomplete="off" maxlength="300"><button class="btn primary" id="aiSendBtn" type="submit" aria-label="Send"><i data-lucide="send-horizontal"></i></button><button class="btn danger ai-stop" id="aiStopBtn" type="button" aria-label="Stop response" title="Stop response" hidden><i data-lucide="square"></i><span>Stop</span></button></form>
         </section>
       </div>
     </aside>
@@ -2983,7 +2993,7 @@ const SiteSync = (() => {
    browser). It answers questions about inputs, radius, turbine
    count and capacity using the SAME layout generator and site data
    the map and 3D view use.
-   Signed in: messages go to POST /chat and the reply is streamed.
+   Signed in: messages go to POST /chat/stream and the reply is streamed over SSE.
    The server keeps no history and sees no site data.
    ============================================================ */
 const Assistant = (() => {
@@ -3387,13 +3397,15 @@ const Assistant = (() => {
       if (open) sitePicker.querySelector('input')?.focus();
     };
     $('#aiCreateSite').onclick = () => $('#addSite').click();
+    const appendExtras = (el, res) => {
+      if (!el?.isConnected) return;
+      if (res.actions?.length) { const r = document.createElement('div'); r.className = 'ai-acts'; res.actions.forEach(a => { const b = document.createElement('button'); b.className = 'btn sm'; b.innerHTML = '<i data-lucide="check"></i>'; b.append(document.createTextNode(a.label)); b.onclick = () => { a.run(); b.disabled = true; add('bot', { text: 'Applied — the map and 3D view are updating.' }); }; r.appendChild(b); }); el.appendChild(r); }
+      if (res.chips?.length) { const r = document.createElement('div'); r.className = 'ai-chips'; res.chips.forEach(c => { const b = document.createElement('button'); b.textContent = c; b.onclick = () => ask(c); r.appendChild(b); }); el.appendChild(r); }
+    };
     const add = (who, res) => {
       const el = document.createElement('div'); el.className = 'ai-msg ' + who;
       el.innerHTML = `<div class="ai-bubble">${who === 'user' ? esc(res) : fmtText(res.text)}</div>`;
-      if (who === 'bot') {
-        if (res.actions?.length) { const r = document.createElement('div'); r.className = 'ai-acts'; res.actions.forEach(a => { const b = document.createElement('button'); b.className = 'btn sm'; b.innerHTML = '<i data-lucide="check"></i>'; b.append(document.createTextNode(a.label)); b.onclick = () => { a.run(); b.disabled = true; add('bot', { text: 'Applied — the map and 3D view are updating.' }); }; r.appendChild(b); }); el.appendChild(r); }
-        if (res.chips?.length) { const r = document.createElement('div'); r.className = 'ai-chips'; res.chips.forEach(c => { const b = document.createElement('button'); b.textContent = c; b.onclick = () => ask(c); r.appendChild(b); }); el.appendChild(r); }
-      }
+      if (who === 'bot') appendExtras(el, res);
       log.appendChild(el); log.scrollTop = log.scrollHeight; icons();
     };
 
@@ -3425,9 +3437,17 @@ const Assistant = (() => {
         katex.render(m.textContent, m, { displayMode: m.dataset.display === 'true', throwOnError: false }));
     };
     const MAX_MESSAGES = 50, MAX_CHARS = 8000; // backend limits
+    const STREAM_CHAR_MS = 14; // base typing pace (ms per character)
+    const STREAM_ACCEL_DIVISOR = 150; // chars per tick = 1 + floor(queueLength / 150)
+    const STREAM_MAX_DISPLAY_MS = 12000; // hard cap so full reply displays within ~12 s
+    const STREAM_RENDER_MS = 50; // throttle Markdown/KaTeX re-renders while draining
+    const LOCAL_THINK_MIN_MS = 600; // min thinking delay for local answers (ms)
+    const LOCAL_THINK_MAX_MS = 1600; // max base thinking delay for local answers (ms)
+    const LOCAL_THINK_CAP_MS = 2000; // hard cap including length adjustment (ms)
     let busy = null; // busy = AbortController of the reply in progress
     const chatHistory = []; // the server stores nothing, so every request carries the conversation
-    const input = $('#aiIn'), sendButton = $('#aiForm button');
+    const input = $('#aiIn'), sendButton = $('#aiSendBtn'), stopButton = $('#aiStopBtn');
+    stopButton.onclick = () => busy?.abort();
     const renderMode = () => { // signed in: AI chat; signed out: built-in guide
       const signedIn = Api.signedIn;
       $('#aiSubtitle').textContent = signedIn ? 'AI chat' : 'Site inputs, radius & sizing';
@@ -3436,49 +3456,314 @@ const Assistant = (() => {
       input.maxLength = signedIn ? MAX_CHARS : 300;
     };
     const welcome = () => add('bot', Api.signedIn ? { text: 'Hi, I’m the AEOLUS AI assistant. Ask me about wind energy, turbines or site selection. I can also work out a layout (give wind direction, lat/lon and turbine count) and answer wind speed or performance for a site or coordinate, e.g. “wind speed at Kutubdia Coast”.' } : greet());
-    const sendAi = async text => {
+    const waitAbortable = (ms, signal) => new Promise(resolve => {
+      if (ms <= 0 || signal.aborted) { resolve(); return; }
+      const done = () => { clearTimeout(t); signal.removeEventListener('abort', done); resolve(); };
+      const t = setTimeout(done, ms);
+      signal.addEventListener('abort', done, { once: true });
+    });
+    const raceAbort = (promise, signal) => new Promise((resolve, reject) => {
+      if (signal.aborted) { resolve(null); return; }
+      const onAbort = () => resolve(null);
+      signal.addEventListener('abort', onAbort, { once: true });
+      promise.then(
+        val => { signal.removeEventListener('abort', onAbort); resolve(val); },
+        err => { signal.removeEventListener('abort', onAbort); reject(err); },
+      );
+    });
+    const setStreamingUi = active => {
+      input.disabled = active;
+      sendButton.disabled = active;
+      stopButton.hidden = !active;
+    };
+    const startTurn = userText => {
       const controller = busy = new AbortController();
-      sendButton.disabled = true;
-      add('user', text);
+      setStreamingUi(true);
+      add('user', userText);
       const userEl = log.lastElementChild;
-      add('bot', { text: '…' });
+      add('bot', { text: '' });
       const botEl = log.lastElementChild, bubble = botEl.firstElementChild;
-      bubble.classList.add('llm');
-      const question = { role: 'user', content: text.slice(0, MAX_CHARS) };
-      let reply = '';
-      const show = note => {
-        const atBottom = log.scrollHeight - log.scrollTop - log.clientHeight < 40;
-        renderReply(bubble, [reply, note].filter(Boolean).join('\n\n'));
-        if (atBottom) log.scrollTop = log.scrollHeight;
+      return { controller, userEl, botEl, bubble };
+    };
+    const finishTurn = controller => {
+      if (busy === controller) {
+        const returnFocus = document.activeElement === stopButton || document.activeElement === document.body;
+        busy = null;
+        setStreamingUi(false);
+        if (returnFocus && !$('#assistantSec').hidden) input.focus();
+      }
+    };
+    const presentReply = async (bubble, textSource, controller) => {
+      bubble.classList.add('llm', 'is-thinking');
+      bubble.setAttribute('aria-busy', 'true');
+      bubble.innerHTML = '<span class="ai-thinking">Thinking<span class="ai-dots" aria-hidden="true"><span>.</span><span>.</span><span>.</span></span></span>';
+
+      let autoScroll = true;
+      let lastScrollTop = log.scrollHeight;
+      const scrollToBottom = () => {
+        log.scrollTop = log.scrollHeight;
+        lastScrollTop = log.scrollTop;
       };
-      try {
-        const res = await Api.fetch('/chat', {
-          method: 'POST',
-          body: JSON.stringify({ messages: [...chatHistory, question].slice(-MAX_MESSAGES) }),
-          signal: controller.signal,
-        });
-        if (res.status === 401 && !Api.signedIn) {
-          // session expired: keep the conversation, give the question back
-          userEl.remove(); botEl.remove();
-          if (!input.value) input.value = text;
+      scrollToBottom();
+
+      const onLogScroll = () => {
+        const dist = log.scrollHeight - log.scrollTop - log.clientHeight;
+        if (dist <= 4) autoScroll = true;
+        else if (log.scrollTop < lastScrollTop - 2 || dist > 32) autoScroll = false;
+      };
+      log.addEventListener('scroll', onLogScroll, { passive: true });
+
+      let reply = '';
+      let hasToken = false;
+      let sourceError = '';
+      let streamFinished = false;
+      let aborted = false;
+      let cancelled = false;
+
+      const queue = [];
+      let queueHead = 0;
+      let paceTimer = null;
+      let renderTimer = null;
+      let typingStartedAt = 0;
+      let lastTickAt = 0;
+      let lastRenderAt = 0;
+      let resolveDrain = null;
+      const drainPromise = new Promise(resolve => { resolveDrain = resolve; });
+
+      const queuedCount = () => queue.length - queueHead;
+      const clearRenderTimer = () => {
+        if (renderTimer) { clearTimeout(renderTimer); renderTimer = null; }
+      };
+      const finishDrain = () => {
+        if (paceTimer) { clearTimeout(paceTimer); paceTimer = null; }
+        resolveDrain?.();
+        resolveDrain = null;
+      };
+      const renderState = (force = false, note = '') => {
+        if (!bubble.isConnected) return;
+        const body = [reply, note].filter(Boolean).join('\n\n');
+        if (!body) return;
+        const now = performance.now();
+        if (!force && lastRenderAt && now - lastRenderAt < STREAM_RENDER_MS) {
+          if (!renderTimer) {
+            renderTimer = setTimeout(() => {
+              renderTimer = null;
+              renderState(true, note);
+            }, STREAM_RENDER_MS - (now - lastRenderAt));
+          }
           return;
         }
-        if (!res.ok) { show(await Api.errorMessage(res)); return; }
-        const reader = res.body.getReader(), decoder = new TextDecoder();
-        for (;;) {
-          const { done, value } = await reader.read();
-          reply += done ? decoder.decode() : decoder.decode(value, { stream: true });
-          if (reply) show();
-          if (done) break;
+        clearRenderTimer();
+        lastRenderAt = now;
+        bubble.classList.remove('is-thinking');
+        renderReply(bubble, body);
+        if (autoScroll) scrollToBottom();
+      };
+      const showError = msg => {
+        clearRenderTimer();
+        if (!bubble.isConnected) return;
+        bubble.classList.remove('is-thinking');
+        bubble.classList.add('is-error');
+        if (!reply) bubble.classList.add('is-empty');
+        renderReply(bubble, reply ? `${reply}\n\n${msg}` : msg);
+        if (autoScroll) scrollToBottom();
+      };
+      const flushQueue = () => {
+        if (queueHead < queue.length) {
+          reply += queue.slice(queueHead).join('');
+          queue.length = 0;
+          queueHead = 0;
         }
-        if (reply) chatHistory.push(question, { role: 'assistant', content: reply.slice(0, MAX_CHARS) });
-        else show('The assistant sent an empty reply. Try again.');
+        if (reply) renderState(true);
+        finishDrain();
+      };
+      const stepQueue = () => {
+        paceTimer = null;
+        if (aborted) { flushQueue(); return; }
+        const remaining = queuedCount();
+        if (!remaining) {
+          if (streamFinished) {
+            if (reply) renderState(true);
+            finishDrain();
+          }
+          return;
+        }
+        const now = performance.now();
+        if (!typingStartedAt) typingStartedAt = now;
+        const tickElapsed = lastTickAt ? now - lastTickAt : STREAM_CHAR_MS;
+        lastTickAt = now;
+        const budgetLeft = STREAM_MAX_DISPLAY_MS - (now - typingStartedAt);
+        let count;
+        if (budgetLeft <= STREAM_CHAR_MS) {
+          count = remaining;
+        } else {
+          const adaptive = 1 + Math.floor(remaining / STREAM_ACCEL_DIVISOR);
+          const tickScale = Math.max(1, Math.floor(tickElapsed / STREAM_CHAR_MS));
+          count = adaptive * tickScale;
+          const ticksLeft = Math.max(1, Math.floor(budgetLeft / STREAM_CHAR_MS));
+          count = Math.max(count, Math.ceil(remaining / ticksLeft));
+          count = Math.min(remaining, count);
+        }
+        reply += queue.slice(queueHead, queueHead + count).join('');
+        queueHead += count;
+        if (queueHead >= queue.length) {
+          queue.length = 0;
+          queueHead = 0;
+        }
+        const emptyAfter = queuedCount() === 0;
+        renderState(!lastRenderAt || (emptyAfter && streamFinished));
+        if (!emptyAfter) paceTimer = setTimeout(stepQueue, STREAM_CHAR_MS);
+        else if (streamFinished) finishDrain();
+      };
+      const push = chunk => {
+        if (!chunk || aborted || cancelled) return;
+        if (!hasToken) {
+          hasToken = true;
+          bubble.classList.remove('is-thinking');
+        }
+        queue.push(...chunk);
+        if (!paceTimer) {
+          lastTickAt = performance.now();
+          if (!typingStartedAt) typingStartedAt = lastTickAt;
+          if (!reply) stepQueue();
+          else paceTimer = setTimeout(stepQueue, STREAM_CHAR_MS);
+        }
+      };
+      const onAbort = () => {
+        aborted = true;
+        flushQueue();
+        if (!bubble.isConnected) return;
+        bubble.classList.remove('is-thinking');
+        bubble.removeAttribute('aria-busy');
+        if (!reply) {
+          clearRenderTimer();
+          bubble.innerHTML = '<span class="ai-muted">Stopped.</span>';
+          if (autoScroll) scrollToBottom();
+        }
+      };
+      controller.signal.addEventListener('abort', onAbort, { once: true });
+
+      try {
+        await textSource({
+          signal: controller.signal,
+          push,
+          setError: msg => { sourceError = msg; },
+          cancel: () => { cancelled = true; },
+        });
+        if (cancelled) return { reply: '', aborted: false, cancelled: true, error: '', autoScroll };
+        streamFinished = true;
+        if (sourceError) {
+          flushQueue();
+          showError(sourceError);
+          return { reply, aborted: false, cancelled: false, error: sourceError, autoScroll };
+        }
+        if (aborted || controller.signal.aborted) {
+          flushQueue();
+        } else if (queuedCount() > 0) {
+          await drainPromise;
+        } else {
+          if (reply) renderState(true);
+          finishDrain();
+        }
+        if (!reply && !aborted && !controller.signal.aborted) {
+          const emptyMsg = 'The assistant sent an empty reply. Try again.';
+          showError(emptyMsg);
+          return { reply: '', aborted: false, cancelled: false, error: emptyMsg, autoScroll };
+        }
+        return { reply, aborted: aborted || controller.signal.aborted, cancelled: false, error: '', autoScroll };
       } catch (e) {
-        if (controller.signal.aborted) return;
+        streamFinished = true;
+        flushQueue();
+        if (aborted || controller.signal.aborted) {
+          return { reply, aborted: true, cancelled: false, error: '', autoScroll };
+        }
         console.error(e);
-        show(reply ? '(The reply was cut off. Try again.)' : 'Can’t reach the AI server. Check that the backend is running.');
+        const msg = e?.friendlyMessage || (reply ? '(The reply was cut off. Try again.)' : 'Can’t reach the AI server. Check that the backend is running.');
+        showError(msg);
+        return { reply, aborted: false, cancelled: false, error: msg, autoScroll };
       } finally {
-        if (busy === controller) { busy = null; sendButton.disabled = false; }
+        finishDrain();
+        clearRenderTimer();
+        controller.signal.removeEventListener('abort', onAbort);
+        log.removeEventListener('scroll', onLogScroll);
+        bubble.removeAttribute('aria-busy');
+      }
+    };
+    const sendAi = async text => {
+      const { controller, userEl, botEl, bubble } = startTurn(text);
+      const question = { role: 'user', content: text.slice(0, MAX_CHARS) };
+      try {
+        const outcome = await presentReply(bubble, async ({ signal, push, setError, cancel }) => {
+          const res = await Api.fetch('/chat/stream', {
+            method: 'POST',
+            body: JSON.stringify({ messages: [...chatHistory, question].slice(-MAX_MESSAGES) }),
+            signal,
+          });
+          if (res.status === 401 && !Api.signedIn) {
+            // session expired: keep the conversation, give the question back
+            userEl.remove(); botEl.remove();
+            if (!input.value) input.value = text;
+            cancel();
+            return;
+          }
+          if (!res.ok) { setError(await Api.errorMessage(res)); return; }
+          if (!res.body) { setError('Streaming is not supported by this browser response.'); return; }
+
+          const reader = res.body.getReader();
+          const decoder = new TextDecoder();
+          let sseBuffer = '';
+          let sawDone = false;
+          let streamErr = '';
+
+          const processSseBlocks = flushRemainder => {
+            const blocks = sseBuffer.split('\n\n');
+            sseBuffer = flushRemainder ? '' : (blocks.pop() ?? '');
+            for (const block of blocks) {
+              if (!block.trim()) continue;
+              for (const rawLine of block.split('\n')) {
+                const line = rawLine.trimEnd();
+                if (!line.startsWith('data:')) continue;
+                const payload = line.slice(5).trimStart();
+                if (!payload) continue;
+                if (payload === '[DONE]') { sawDone = true; return; }
+                let evt;
+                try { evt = JSON.parse(payload); }
+                catch (parseErr) { console.warn('Skipping malformed SSE payload:', payload, parseErr); continue; }
+                if (!evt || typeof evt !== 'object') continue;
+                if (evt.type === 'thinking') {
+                  // Keep the "Thinking…" indicator active without exposing reasoning text.
+                } else if (evt.type === 'token') {
+                  if (typeof evt.text === 'string' && evt.text) push(evt.text);
+                } else if (evt.type === 'error') {
+                  streamErr = (typeof evt.text === 'string' && evt.text.trim()) || 'An unexpected error occurred while streaming.';
+                  setError(streamErr);
+                  return;
+                }
+              }
+            }
+          };
+
+          for (;;) {
+            const { done, value } = await reader.read();
+            const chunk = done ? decoder.decode() : decoder.decode(value, { stream: true });
+            if (chunk) sseBuffer += chunk.replace(/\r\n/g, '\n');
+            processSseBlocks(false);
+            if (sawDone || streamErr) {
+              reader.cancel().catch(() => {});
+              break;
+            }
+            if (done) {
+              if (sseBuffer.trim()) processSseBlocks(true);
+              break;
+            }
+          }
+        }, controller);
+
+        if (!outcome.cancelled && !outcome.error && outcome.reply) {
+          chatHistory.push(question, { role: 'assistant', content: outcome.reply.slice(0, MAX_CHARS) });
+        }
+      } finally {
+        finishTurn(controller);
       }
     };
     Api.onChange((signedIn, expired) => {
@@ -3489,14 +3774,45 @@ const Assistant = (() => {
     });
     renderMode();
 
-    // r is a reply, or a Promise of one while a forecast is being fetched
-    const deliver = (r, record) => {
-      const show = res => { record?.(res); setTimeout(() => add('bot', res), 180); };
-      if (typeof r.then !== 'function') { show(r); return; }
-      add('bot', { text: 'Fetching the 48 h forecast…' });
-      const placeholder = log.lastElementChild;
-      r.then(res => { placeholder.remove(); show(res); })
-        .catch(e => { console.error(e); placeholder.remove(); show({ text: 'Sorry, that failed. Try again.' }); });
+    // r is a local reply, or a Promise of one while a forecast is being fetched
+    const deliver = async (q, r, record) => {
+      const { controller, botEl, bubble } = startTurn(q);
+      let resolvedRes = null;
+      try {
+        const outcome = await presentReply(bubble, async ({ signal, push, setError }) => {
+          const startedAt = performance.now();
+          let res;
+          try {
+            res = typeof r?.then === 'function' ? await raceAbort(r, signal) : r;
+          } catch (err) {
+            err.friendlyMessage = 'Sorry, that failed. Try again.';
+            throw err;
+          }
+          if (signal.aborted || !res) return;
+          const baseDelay = LOCAL_THINK_MIN_MS + Math.random() * (LOCAL_THINK_MAX_MS - LOCAL_THINK_MIN_MS);
+          const lengthBonus = Math.min(400, Math.floor((res.text?.length || 0) / 3));
+          const targetDelay = Math.min(LOCAL_THINK_CAP_MS, Math.round(baseDelay + lengthBonus));
+          const remainingDelay = Math.max(0, targetDelay - (performance.now() - startedAt));
+          if (remainingDelay > 0) await waitAbortable(remainingDelay, signal);
+          if (signal.aborted) return;
+          resolvedRes = res;
+          if (res.text) push(res.text);
+          else setError('The assistant sent an empty reply. Try again.');
+        }, controller);
+
+        if (!outcome.error && resolvedRes) {
+          if (!outcome.aborted) {
+            record?.(resolvedRes);
+            appendExtras(botEl, resolvedRes);
+            icons();
+            if (outcome.autoScroll) log.scrollTop = log.scrollHeight;
+          } else if (Api.signedIn && resolvedRes.computed && outcome.reply) {
+            chatHistory.push({ role: 'user', content: q.slice(0, MAX_CHARS) }, { role: 'assistant', content: outcome.reply.slice(0, MAX_CHARS) });
+          }
+        }
+      } finally {
+        finishTurn(controller);
+      }
     };
     const ask = q => {
       if (!q.trim() || busy) return;
@@ -3505,16 +3821,15 @@ const Assistant = (() => {
         // the LLM only gets involved for other questions, or to explain these numbers on request
         let r = null; try { r = layoutIntent(q) || siteQueryIntent(q); } catch (e) { console.error(e); }
         if (!r) { sendAi(q); return; }
-        add('user', q);
-        deliver(r, res => {
+        deliver(q, r, res => {
           if (!res.computed) return;
           chatHistory.push({ role: 'user', content: q.slice(0, MAX_CHARS) }, { role: 'assistant', content: res.text.slice(0, MAX_CHARS) });
           res.chips = ['Explain these numbers'];
         });
         return;
       }
-      add('user', q); let r; try { r = answer(q, [...selectedSiteIds]); } catch (e) { console.error(e); r = { text: 'Sorry, I could not work that out. Try rephrasing, e.g. “radius for 12 turbines”.' }; }
-      deliver(r);
+      let r; try { r = answer(q, [...selectedSiteIds]); } catch (e) { console.error(e); r = { text: 'Sorry, I could not work that out. Try rephrasing, e.g. “radius for 12 turbines”.' }; }
+      deliver(q, r);
     };
     $('#aiForm').onsubmit = e => { e.preventDefault(); const q = input.value; if (busy || !q.trim()) return; input.value = ''; ask(q); };
     syncActive = (active, focusInput) => {

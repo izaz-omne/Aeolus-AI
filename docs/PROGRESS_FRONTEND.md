@@ -4,7 +4,7 @@
 - [x] **F1** — Plan/progress files; repo inspection; API client & auth layer (`js/api.js` + `AeolusAi.html` wiring)
 - [x] **F1b** — Mechanical split of `AeolusAi.html` into `/css/app.css`, `/js/app.js`, `/js/app-2.js`, `/js/app-3.js`, and `js/features/` (zero behavior change)
 - [x] **F2** — Site selector for the 10 Bangladesh sites + resource panel (mean wind speed, Weibull A & k, quarterly speeds, dominant direction) + disclaimer
-- [ ] **F3** — Yield panel: physics yield and ML-corrected yield side by side, range, `extrapolating` warning badge, disclaimer
+- [x] **F3** — Yield panel: physics yield and ML-corrected yield side by side, range, `extrapolating` warning badge, disclaimer
 - [ ] **F4** — Assistant tab: site-aware chat (`site_id`), streamed answers, error states, cited document source names
 - [ ] **F5** — AI summary with English/Bangla switch + add to browser-generated report section
 - [ ] **F6** — Ranking of the 10 sites + non-mutating what-if simulation
@@ -60,6 +60,17 @@
   - `#windResourceSec` fetches `GET /api/v1/sites/{site_id}/resource` (re-fetching on site selection or coordinate relocation sync) and renders `matched_reference` (`name`, `code`, `state`, `distance_m` formatted in `m` / `km`), `mean_ws_ms`, `dominant_dir_deg` (compass dial + 16-point direction), `weibull_a`, `weibull_k`, `monthly_std_ms`, `air_density`, a 4-quarter bar chart (`quarterly_mean_ws.q1`–`q4`), and the mandatory `disclaimer` returned by the API.
   - Clearly separated from the live 48-hour Open-Meteo forecast (`#windReadout`, `#windControls`, `#windCharts`) via a labelled divider, with explicit loading, waking-server, signed-out/sample, `401`, `404`, `429`, timeout, and network error states.
 
+### F3 Yield Screening Panel
+- **Feature Module & Minimal Hooks:**
+  - Created `js/features/yield-panel.js` (loaded after `/js/features/sites-resource.js` in `AeolusAi.html`) with scoped styles injected once under `#aeolus-f3-styles` using existing theme CSS variables.
+  - Added minimal DOM container split in `AeolusAi.html` (`#summarySec` -> `<div id="summaryMain"></div><div id="yieldSec"></div>`) and 2 one-line hooks in `js/app.js` (`UI.summary()` targeting `#summaryMain || #summarySec`, and `ui:dashboard` emission in `renderAssessmentDashboard()`). `css/app.css`, `js/api.js`, `js/app-2.js`, `js/app-3.js`, and `js/features/sites-resource.js` remain untouched.
+- **Side-by-Side Physics & ML Screening Yield:**
+  - `#yieldSec` fetches `GET /api/v1/sites/{site_id}/yield/ml` on site selection, initial load, and after `sites:synced` (for config, location, radius, count, turbine class, or turbine move updates), cached by remote site ID, turbine class, turbine count, and rounded coordinates.
+  - Always renders **Physics screening** (`Conservative Lower Estimate`: `physics_aep_mwh`, `physics_cf`) side by side with **ML upper-range** (`Upper-range scenario learned from US wind farms`: `corrected_aep_mwh`, `corrected_cf`, `factor`, `range_cf.low`–`range_cf.high`), plus a visual CF spread bar, `n_turbines × turbine_class_id` (`rated_power_kw`), `matched_reference`, `mean_ws_ms`, `model` provenance (`trained_on`, `physics_mae_cf`, `loo_mae_cf`), `caveat`, and mandatory `disclaimer`.
+  - Handles `extrapolating === true` with a prominent `EXTRAPOLATING` warning banner (`role="alert"`) and card badge, handles `n_turbines === 0` explicitly (`0 MWh/yr` with per-turbine CF note), and handles signed-out/sample, `syncing`, `loading` (with waking-server message), `401`, `404`, `422`, `429`, timeout, and network error states.
+- **Report Dialog Integration:**
+  - Subscribes to `ui:dashboard` inside `#reportDialog` (`#dashboardContent`) to render the side-by-side screening yield panel on the `10-year AEP analysis` (`aep`) view and live `overview` view while leaving bankable P50/P75/P90 exceedance fields unpopulated.
+
 ---
 
 ## Open Questions
@@ -70,7 +81,11 @@
 ---
 
 ## Last Step Summary
-- **Step F2 (on branch `f2-bd-sites-resource`, uncommitted for user commit):**
+- **Step F3 (on branch `f3-yield-panel`):**
+  - Created `js/features/yield-panel.js` implementing the side-by-side Physics Screening Yield (`Conservative Lower Estimate`) and ML-Corrected Upper-Range Scenario (`GET /api/v1/sites/{site_id}/yield/ml`), uncertainty band (`range_cf.low`–`range_cf.high`), CF spread bar, `EXTRAPOLATING` warning banner/badge, `n_turbines === 0` handling, model provenance (`trained_on`, `physics_mae_cf`, `loo_mae_cf`), `caveat`, mandatory API `disclaimer`, and signed-out/syncing/loading/waking/`401`/`404`/`422`/`429`/timeout/network error states.
+  - Added minimal `#summaryMain` + `#yieldSec` containers and script tag in `AeolusAi.html`, plus two one-line hooks (`#summaryMain` fallback and `ui:dashboard` event) in `js/app.js`, and wired side-by-side screening yield into `#dashboardView` (`aep` and live `overview` views) without populating bankable P50/P75/P90 fields.
+  - Verified with `node --check` on `js/app.js` and `js/features/yield-panel.js`, Node unit assertions covering formatters, CF bar positioning, error classification, Cox's Bazar (`extrapolating: false`), Sirajganj (`extrapolating: true`), `n_turbines: 0`, and XSS escaping, plus `dev-server.mjs` HTTP `200` checks on `/dashboard`, `/js/app.js`, `/js/features/sites-resource.js`, and `/js/features/yield-panel.js`.
+- **Step F2 (on branch `f2-bd-sites-resource`, merged to `dev`):**
   - Created `js/features/sites-resource.js` implementing the 10-site Bangladesh selector enhancements (filter, scrollable list, `site.warnings[]` pills + active-site warnings card), collapsible `GET /api/v1/reference-sites?state=BD` browser, and `GET /api/v1/sites/{site_id}/resource` Wind Resource panel (mean wind speed, Weibull A & k, quarterly Q1–Q4 speeds, dominant direction dial, monthly std dev, air density, matched reference, API disclaimer, and loading/waking/`401`/`404`/`429` error states) clearly separated from the 48-hour Open-Meteo forecast.
   - Added minimal DOM containers/script tag in `AeolusAi.html` and minimal `SiteSync`/`UI.sites()` hooks in `js/app.js`.
   - Verified with `node --check` on `js/app.js` and `js/features/sites-resource.js`, Node unit assertions on exported F2 helpers, and `dev-server.mjs` HTTP `200` checks across `/dashboard` and all feature/core assets.

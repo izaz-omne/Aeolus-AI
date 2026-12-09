@@ -10,12 +10,13 @@
 - [ ] **F7** — Polish and demo prep (loading/empty states, mobile check, consistent labels, 3-minute demo path, final live Vercel test)
 
 ## Manual Tasks (Pallab Only)
-- [ ] Copy `FRONTEND_CHANGES.md` and `TEAM_MANUAL.md` from the backend repo into `docs/backend/` (needed before starting F2)
+- [x] Copy `FRONTEND_CHANGES.md` and `TEAM_MANUAL.md` from the backend repo into `docs/backend/` (needed before starting F2)
 - [ ] Push each step branch (`git push -u origin <branch>`)
 - [ ] Merge PRs into `main`
 - [ ] Confirm Vercel project Git settings deploy from `main`
 - [ ] Test on the live Vercel site (`https://aeolusai.vercel.app/dashboard`) after merge
 - [ ] (Optional for local dev / preview testing against Render) Add `http://localhost:5500` or Vercel preview origin to backend `CORS_ORIGINS`
+- [ ] Inspect `GET /api/v1/sites` in Postman after signing in and delete any of the 5 `DEFAULT_SITES` dummy names (`Kutubdia Coast (study)`, `Bay of Bengal Offshore (study)`, `Rangpur Plains (study)`, `Kuakata Coast (study)`, `Sonagazi, Feni (study)`) if created by earlier login runs
 
 ---
 
@@ -28,7 +29,7 @@
   - Had single-flight `/auth/refresh` on `401`, `POST /auth/login` in the Settings popover (`#settingsMenu`), and `POST /auth/logout`.
   - **Gaps fixed in F1:** Extracted API client into `/js/api.js`; made base URL configurable (`AEOLUS_CONFIG.apiBase`, `<meta name="aeolus-api-base">`, `sessionStorage['aeolusApiBase']`, or hostname default); fixed `Api.fetch` header merging (no longer overwrites `options.headers` or sends `Authorization: Bearer undefined` when signed out); added waking-server status tracking (`>4s` to headers shows `#wakingBanner` + login status message, `125s` header timeout that clears once headers arrive so SSE streams stay open); added structured `ApiError` and friendly status handling for `401`, `404`, `422` (FastAPI `detail` + custom `error.details.fields`), `429` (`Retry-After` + login 5/min message), `503` (including `chat`-specific unavailable message), `502`/`504`; added top-bar `#authStatusBtn` pill and `GET /auth/me` user hydration.
 - **Dummy / Client-Only Data Inventory (To Be Replaced in Later Steps):**
-  1. `DEFAULT_SITES` (5 hardcoded Bangladesh study sites in `AeolusAi.html`: Kutubdia Coast, Bay of Bengal Offshore, Rangpur Plains, Kuakata Coast, Sonagazi Feni) -> **F2** will integrate the 10 seeded Bangladesh sites from the backend (`GET /sites` / `GET /reference-sites`). *Note for F2:* `SiteSync.load()` currently auto-creates any missing `DEFAULT_SITES` via `POST /sites`; F2 should review this so seeded BD sites are not duplicated or overwritten.
+  1. `DEFAULT_SITES` (5 hardcoded Bangladesh study sites in `AeolusAi.html`: Kutubdia Coast, Bay of Bengal Offshore, Rangpur Plains, Kuakata Coast, Sonagazi Feni) -> **Fixed before F2:** disabled `SiteSync.load()` auto-creation on the backend; `DEFAULT_SITES` are now strictly offline/signed-out sample sites (`isSample: true`) labeled in `#sitesSec` via `SiteSync.mode` (`sample` / `loading` / `live` / `offline-fallback`). Signing in loads the real backend sites from `GET /sites` only. **F2** will integrate the 10 seeded Bangladesh site selector / reference metadata.
   2. Wind Conditions (`windReadout`, `windCharts`, `PROVIDERS.wind`) -> currently only fetches 48-hour Open-Meteo forecasts (`api.open-meteo.com`). **F2** will add the long-term backend resource panel (`GET /sites/{id}/resource`) with mean wind speed, Weibull A & k, quarterly speeds, dominant direction, and disclaimer.
   3. Yield & Assessment Report (`#summarySec`, `renderAssessmentDashboard` in `#dashboardView` inside `#reportDialog`) -> `10-year AEP analysis` and `Climate adjustment` sections are currently hardcoded `"Not calculated"` / `"Not available"` placeholders, and instantaneous output uses generic client-side `powerKW()`. **F3** will add live side-by-side physics (`GET /sites/{id}/yield`) and ML-corrected (`GET /sites/{id}/yield/ml`) yields with range, `extrapolating` warning badge, and disclaimer.
   4. Assistant (`Assistant` in `#assistantSec`) -> signed-out mode uses browser-only rule-based `layoutIntent`/`siteQueryIntent`/`answer()`; signed-in mode calls `POST /chat/stream` with `{ messages }` only (no `site_id`, no document source display). **F4** will pass `site_id`, handle 503/429/waking errors cleanly, and show cited document source names.
@@ -39,16 +40,18 @@
 ---
 
 ## Open Questions
-1. `docs/backend/FRONTEND_CHANGES.md` and `docs/backend/TEAM_MANUAL.md` are not in the repo yet — Pallab needs to copy them into `docs/backend/` before F2 so F2–F6 never guess API field names.
-2. Once the 10 seeded BD sites are integrated in F2, should `SiteSync.load()` stop auto-creating the 5 `DEFAULT_SITES` via `POST /sites` when signed in?
+1. ~~`docs/backend/FRONTEND_CHANGES.md` and `docs/backend/TEAM_MANUAL.md` are not in the repo yet — Pallab needs to copy them into `docs/backend/` before F2 so F2–F6 never guess API field names.~~ **Resolved:** Both docs are now in `docs/backend/`, and every F2–F6 endpoint was verified read-only against live `https://aeolus-api.onrender.com/openapi.json` and recorded under `## Verified endpoints` in `docs/PLAN_FRONTEND.md`.
+2. ~~Once the 10 seeded BD sites are integrated in F2, should `SiteSync.load()` stop auto-creating the 5 `DEFAULT_SITES` via `POST /sites` when signed in?~~ **Resolved (pre-F2):** Auto-creation disabled; `DEFAULT_SITES` are kept solely as labeled offline/signed-out sample sites.
 3. Does Render's `CORS_ORIGINS` only allow `https://aeolusai.vercel.app`, or also Vercel preview deployment URLs (`https://*.vercel.app`)?
 
 ---
 
 ## Last Step Summary
-- **Step F1 (completed on branch `f1-api-client-auth`):**
+- **Step F1 + Pre-F2 `SiteSync` Fix (on branch `f1-api-client-auth`):**
   - Created `docs/PLAN_FRONTEND.md` and `docs/PROGRESS_FRONTEND.md`.
   - Inspected `AeolusAi.html`, `index.html`, `dev-server.mjs`, `vercel.json`, `package.json`, `docs/chat_streaming_report.md`, and checked live `https://aeolus-api.onrender.com/openapi.json` + `/health` + `401`/`404` envelopes read-only.
   - Created `js/api.js` with configurable API base URL, `sessionStorage` token storage, single-flight refresh token rotation, `login`/`logout`/`me`/`health`/`request` helpers, waking-server threshold tracking (`4s`), header timeout (`125s`), and structured `ApiError` formatting (`401`, `404`, `422`, `429`, `503`, `502`/`504`).
   - Wired `/js/api.js` into `AeolusAi.html`, added `#authStatusBtn` pill, `#wakingBanner`, `#loginStatus`, `Api.me()` hydration, and `'chat'` context error formatting for `sendAi()`.
-  - Verified with `node --check`, mocked Node unit tests for `js/api.js`, and live `dev-server.mjs` HTTP route checks (`/`, `/dashboard`, `/dashboard/`, `/js/api.js`).
+  - Disabled `DEFAULT_SITES` backend auto-creation in `SiteSync.load()`; added `isSample` / `SiteSync.mode` (`sample`, `loading`, `live`, `offline-fallback`) and UI sample-site labels in `#sitesSec`.
+  - Verified every F2–F6 endpoint read-only against live `https://aeolus-api.onrender.com/openapi.json` and `docs/backend/FRONTEND_CHANGES.md`; documented the verified contracts, casing rules, and 5 subtle gotchas under `## Verified endpoints` in `docs/PLAN_FRONTEND.md`.
+  - Verified with `node --check`, `js/api.js` unit tests, `SiteSync` transition checks, and live `dev-server.mjs` HTTP route checks.

@@ -54,6 +54,41 @@ Each step may run in a fresh session with no prior memory. **At the start of eve
 
 ---
 
+## Verified endpoints
+
+> **Source of truth:** Verified read-only against live `https://aeolus-api.onrender.com/openapi.json` (OpenAPI 3.1.0, API v0.1.0) and cross-checked with [docs/backend/FRONTEND_CHANGES.md](backend/FRONTEND_CHANGES.md) and [docs/backend/TEAM_MANUAL.md](backend/TEAM_MANUAL.md). If docs and `/openapi.json` ever disagree, **trust `/openapi.json`**.
+>
+> **Casing rule:**
+> - Auth, `GET /api/v1/turbine-classes`, and Sites CRUD (`GET /api/v1/sites`, `GET /api/v1/sites/{site_id}`, `PATCH /api/v1/sites/{site_id}`) use **`camelCase`** (plus uppercase `D`, `H` on turbine classes) and name the turbine class field **`model`**.
+> - All F2–F6 screening/ML/summary/docs/ranking/what-if endpoints and `ChatIn.site_id` use **`snake_case`** and name the turbine class field **`turbine_class_id`**.
+
+| Step | Method & Path | Auth | Query / Path / Request Body | Key Response Fields (`200`) | Casing | Error Codes |
+|---|---|---|---|---|---|---|
+| F2, F6 | `GET /api/v1/turbine-classes` | Bearer | None | `[{ id, name, D, H, rated, vin, vr, vout, rpmMin, rpmMax }]` | `camelCase` + `D`, `H` | `401` |
+| F2–F6 | `GET /api/v1/sites` | Bearer (owner) | None | `[{ id, name, lat, lon, radius, count, model, layoutDir, layoutAligned, color, layoutInfo: { spacing, placed, requested, relaxed }, turbines: [{ id, lat, lon, manual, outside }], warnings: [{ code, message }], createdAt, updatedAt }]` | `camelCase` | `401` |
+| F2–F6 | `GET /api/v1/sites/{site_id}` | Bearer (owner) | Path: `site_id` (`uuid`) | Same single `SiteOut` object as above | `camelCase` | `401, 404, 422` |
+| F2 | `GET /api/v1/reference-sites` | Bearer | Query: `state?` (`string` len `2..16` or `null`, e.g. `?state=BD`) | `{ count, sites: [{ code, name, state, is_labelled, lat, lon, plant_capacity_mw, n_turbines, hub_height_m, rated_power_kw, weibull_a, weibull_k, mean_ws_ms, dominant_dir_deg, quarterly_mean_ws: { q1, q2, q3, q4 }, monthly_std_ms, air_density, density_tier, physics_aep_mwh, physics_cf, actual_aep_mwh (number\|null), actual_cf (number\|null), correction_factor (number\|null), source }], disclaimer }` | `snake_case` | `401, 422` |
+| F2 | `GET /api/v1/sites/{site_id}/resource` | Bearer (owner) | Path: `site_id` (`uuid`) | `{ site_id, matched_reference: { code, name, state, distance_m }, weibull_a, weibull_k, mean_ws_ms, dominant_dir_deg, quarterly_mean_ws: { q1, q2, q3, q4 }, monthly_std_ms, air_density, disclaimer }` | `snake_case` | `401, 404, 422` |
+| F3 | `GET /api/v1/sites/{site_id}/yield` | Bearer (owner) | Path: `site_id` (`uuid`) | `{ site_id, matched_reference: { code, name, state, distance_m }, turbine_class_id, n_turbines, rated_power_kw, physics_aep_mwh, physics_cf, disclaimer }` | `snake_case` | `401, 404, 422` |
+| F3 | `GET /api/v1/sites/{site_id}/yield/ml` | Bearer (owner) | Path: `site_id` (`uuid`) | `{ site_id, matched_reference: { code, name, state, distance_m }, turbine_class_id, n_turbines, rated_power_kw, mean_ws_ms, physics_aep_mwh, physics_cf, factor, corrected_aep_mwh, corrected_cf, range_cf: { low, high }, extrapolating, model: { trained_on, loo_mae_cf, physics_mae_cf }, caveat, disclaimer }` | `snake_case` | `401, 404, 422` |
+| F4 | `POST /api/v1/chat/stream` | Bearer (`20/min`) | Body (`ChatIn`): `{ messages: [{ role: "user" \| "assistant", content (1..8000) }] (1..50, req), site_id?: uuid \| null }` | `text/event-stream` SSE events (`thinking`, `token`, `error`, `data: [DONE]`) | `snake_case` | `401, 404, 422, 429, 502, 503` |
+| F4 | `POST /api/v1/chat` | Bearer (`20/min`) | Same `ChatIn` body as `/chat/stream` | `text/plain` streamed response | `snake_case` | `401, 404, 422, 429, 502, 503` |
+| F4 | `GET /api/v1/docs/search` | Bearer | Query: `q` (req, `1..500`), `limit?` (`1..20`, default `4`) | `{ query, count, results: [{ source, content, score }] }` (no `disclaimer` field) | `snake_case` | `401, 422, 502, 503` |
+| F5 | `POST /api/v1/sites/{site_id}/summary` | Bearer (owner, `20/min`) | Path: `site_id` (`uuid`); Body (optional/`null`): `{ language?: "en" \| "bn" }` (default `"en"`) | `{ site_id, site_name, language, summary, model_used, warnings: string[], resource: SiteResourceOut, physics_yield: SiteYieldOut, ml_yield: SiteYieldMLOut, disclaimer }` | `snake_case` | `401, 404, 422, 429, 502, 503` |
+| F6 | `GET /api/v1/reference-sites/rank` | Bearer | Query: `sort_by?` (`physics_cf` \| `corrected_cf` \| `mean_ws_ms` \| `physics_aep_mwh` \| `corrected_aep_mwh`, default `physics_cf`), `turbine_class_id?` (`1..32`, default `g36`) | `{ count, sort_by, turbine_class_id, rated_power_kw, sites: [{ rank, code, name, state, lat, lon, n_turbines, turbine_class_id, rated_power_kw, mean_ws_ms, weibull_a, weibull_k, air_density, physics_aep_mwh, physics_cf, factor, corrected_aep_mwh, corrected_cf, range_cf: { low, high }, extrapolating }], model: { trained_on, loo_mae_cf, physics_mae_cf }, caveat, disclaimer }` | `snake_case` | `401, 404, 422` |
+| F6 | `POST /api/v1/sites/{site_id}/what-if` | Bearer (owner) | Path: `site_id` (`uuid`); Body (`WhatIfIn`): `{ count (1..80, req), turbine_class_id?: string (1..32) \| null }` | `{ site_id, site_name, matched_reference: { code, name, state, distance_m }, mean_ws_ms, factor, extrapolating, baseline: WhatIfMetrics, scenario: WhatIfMetrics, delta: { n_turbines, installed_capacity_mw, physics_aep_mwh, corrected_aep_mwh, physics_aep_pct_change (number\|null), corrected_aep_pct_change (number\|null) }, model: { trained_on, loo_mae_cf, physics_mae_cf }, caveat, disclaimer }` (`WhatIfMetrics` = `{ turbine_class_id, n_turbines, rated_power_kw, installed_capacity_mw, physics_aep_mwh, physics_cf, corrected_aep_mwh, corrected_cf, range_cf: { low, high } }`) | `snake_case` | `401, 404, 422` |
+| F6 (apply) | `PATCH /api/v1/sites/{site_id}` | Bearer (owner) | Path: `site_id` (`uuid`); Body (`SitePatch`, `additionalProperties: false`, no explicit `null` values): subset of `{ name, lat, lon, radius, count, model, layoutDir, layoutAligned, color }` | `SiteOut` (`camelCase`) | `camelCase` | `401, 404, 422` |
+
+### OpenAPI vs Docs Check & Subtle Gotchas
+- **Exact path & method match:** Every path and HTTP method in `docs/backend/FRONTEND_CHANGES.md` (including `POST /api/v1/chat/stream`, `GET /api/v1/reference-sites/rank`, and `POST /api/v1/sites/{site_id}/what-if`) matches live `/openapi.json` exactly.
+- **Gotcha 1 (`warnings` shape differs):** `SiteOut.warnings` is `[{ code, message }]` (objects), whereas `SiteSummaryOut.warnings` is `string[]`.
+- **Gotcha 2 (`model` vs `turbine_class_id`):** Sites CRUD uses `model` (`camelCase`), whereas `yield`, `yield/ml`, `rank`, and `what-if` use `turbine_class_id` (`snake_case`).
+- **Gotcha 3 (`SitePatch` rejects unknown keys and explicit `null`):** When applying a what-if scenario via `PATCH /api/v1/sites/{site_id}`, send only changed keys (no `null` values, no `turbine_class_id`).
+- **Gotcha 4 (Chat citations & limits):** `POST /api/v1/chat/stream` does not expose a structured `sources` JSON field in OpenAPI; RAG source filenames are injected into the prompt for inline citation and also searchable via `GET /api/v1/docs/search` (which has no `disclaimer` field). `ChatIn.messages` is capped at `1..50` items (`1..8000` chars per message).
+- **Gotcha 5 (`429` declarations):** OpenAPI declares `429` on `/auth/login`, `/auth/change-password`, `/sites/{site_id}/summary`, `/chat`, and `/chat/stream`; `js/api.js` handles `429` globally across all endpoints.
+
+---
+
 ## STEP LIST (ONE STEP PER SESSION)
 - **F1:** Plan/progress files; inspect the repo; auth and API client layer (login, token storage, refresh, base URL as a config value, error handling, waking-server message).
 - **F2:** Site selector for the 10 Bangladesh sites + resource panel (mean wind speed, Weibull A and k, quarterly speeds, dominant direction) with disclaimer.

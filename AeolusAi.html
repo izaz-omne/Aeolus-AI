@@ -130,7 +130,11 @@ body.right-collapsed .workspace{--rw:0px}
 .site-item:hover{background:var(--panel2)}
 .site-item.on{background:var(--accent-weak);border-color:color-mix(in srgb,var(--accent) 30%,transparent)}
 .site-dot{width:9px;height:9px;border-radius:50%;box-shadow:0 0 0 3px color-mix(in srgb,currentColor 18%,transparent);background:currentColor}
-.site-name{font-weight:500;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.site-name-row{display:flex;align-items:center;gap:6px;min-width:0}
+.site-name{font-weight:500;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;min-width:0}
+.sample-tag{font-size:9.5px;line-height:1.2;padding:1px 5px;border-radius:4px;border:1px solid var(--line2);color:var(--muted);background:var(--bg2);flex:none;text-transform:uppercase;letter-spacing:.04em}
+.site-source-note{display:flex;align-items:center;gap:6px;padding:6px 8px;margin-bottom:8px;border-radius:6px;border:1px solid var(--line2);background:var(--panel2);font-size:11px;line-height:1.35;color:var(--text2)}
+.site-source-note.is-warn{border-color:color-mix(in srgb,var(--warn) 45%,var(--line2));color:var(--warn)}
 .site-meta{font-size:11px;color:var(--muted);margin-top:2px}
 .site-right{text-align:right;font-size:11px;color:var(--text2)}
 .site-right .mw{font-family:var(--mono);color:var(--text)}
@@ -1483,7 +1487,7 @@ class Store {
   addSite(o) {
     const s = {
       id: uid(), name: o.name || 'New site', lat: o.lat, lon: o.lon, radius: o.radius || 1800, count: o.count || 12,
-      model: o.model || 'g45', layoutDir: o.layoutDir ?? 270, layoutAligned: false,
+      model: o.model || 'g45', layoutDir: o.layoutDir ?? 270, layoutAligned: false, isSample: !!o.isSample,
       color: SITE_COLORS[this.sites.length % SITE_COLORS.length], turbines: [], layoutInfo: null,
       wind: { status: 'idle', hour: 0, override: null, data: null },
     };
@@ -2836,11 +2840,12 @@ function proceduralGround() {
 const API_BASE = Api.baseUrl;
 
 /* ============================================================
-   Saved sites. Signed out, the store holds the browser-only demo
-   sites. Signed in, it holds the account's sites and every change
-   is written back; the browser's layout is what gets saved.
+   Saved sites. Signed out (or if the API is unreachable), the store
+   holds browser-only sample sites (never auto-created on the backend).
+   Signed in, it loads the account's sites from GET /sites and syncs
+   changes back to the backend.
    ============================================================ */
-const DEFAULT_SITES = [ // default sites for everyone; signed in, any missing one (by name) is created in the account
+const DEFAULT_SITES = [ // offline / signed-out sample sites only; never auto-created on the backend
   { name: 'Kutubdia Coast (study)', lat: 21.8150, lon: 91.8600, radius: 1600, count: 10, model: 'g62', layoutDir: 200 },
   { name: 'Bay of Bengal Offshore (study)', lat: 21.1500, lon: 91.5500, radius: 3000, count: 16, model: 'g62', layoutDir: 200 },
   { name: 'Rangpur Plains (study)', lat: 25.7500, lon: 89.2500, radius: 2000, count: 12, model: 'g45', layoutDir: 200 },
@@ -2850,6 +2855,7 @@ const DEFAULT_SITES = [ // default sites for everyone; signed in, any missing on
 const SiteSync = (() => {
   const records = new Map(); // local site id -> { remoteId, timer, running, queue }
   let store, demoSites = null, generation = 0; // demoSites is set while account sites are shown
+  let mode = 'sample'; // 'sample' | 'loading' | 'live' | 'offline-fallback'
 
   const record = remoteId => ({ remoteId, timer: null, running: 0, queue: Promise.resolve() });
   const call = async (method, path, body) => {
@@ -2897,35 +2903,45 @@ const SiteSync = (() => {
   };
   const load = async () => {
     const turn = ++generation;
+    mode = 'loading';
+    store.emit('sites', { reason: 'load' });
     toast('Loading your saved sites…');
     try {
       const [classes, saved] = await Promise.all([call('GET', '/turbine-classes'), call('GET', '/sites')]);
       if (turn !== generation) return;
       classes.forEach(c => { MODELS[c.id] = c; });
       const sites = saved.map(({ id, name, lat, lon, radius, count, model, layoutDir, layoutAligned, color, turbines, layoutInfo }) =>
-        ({ id, name, lat, lon, radius, count, model, layoutDir, layoutAligned, color, turbines, layoutInfo, wind: { status: 'idle', hour: 0, override: null, data: null } }));
+        ({ id, name, lat, lon, radius, count, model, layoutDir, layoutAligned, color, turbines, layoutInfo, isSample: false, wind: { status: 'idle', hour: 0, override: null, data: null } }));
       records.clear();
       sites.forEach(s => records.set(s.id, record(s.id)));
       demoSites ||= store.sites;
+      mode = 'live';
       show(sites);
       sites.forEach(s => fetchWind(store, s));
-      // add any missing default site through the normal save path (the 'add' event schedules the POST)
-      const have = new Set(sites.map(s => s.name));
-      DEFAULT_SITES.filter(o => !have.has(o.name)).forEach(o => store.addSite(o));
     } catch (e) {
       console.error(e);
-      if (turn === generation && Api.signedIn) toast(`Couldn’t load your saved sites: ${e.message}. Showing demo sites; changes are not saved. Reload to retry.`, 'err', 10000);
+      if (turn === generation && Api.signedIn) {
+        mode = 'offline-fallback';
+        store.emit('sites', { reason: 'load' });
+        toast(`Couldn’t load your saved sites: ${e.message}. Showing offline sample sites; changes are not saved. Reload to retry.`, 'err', 10000);
+      }
     }
   };
   const unload = () => {
     generation++;
     records.forEach(rec => clearTimeout(rec.timer)); records.clear();
-    if (!demoSites) return;
+    mode = 'sample';
+    if (!demoSites) {
+      store.emit('sites', { reason: 'load' });
+      return;
+    }
     const sites = demoSites; demoSites = null;
     show(sites);
   };
 
   return {
+    get mode() { return mode; },
+    get isSampleMode() { return mode !== 'live'; },
     start(appStore) {
       store = appStore;
       store.on('sites', ({ siteId, reason }) => {
@@ -3868,15 +3884,24 @@ const UI = {
   },
   sites() {
     const el = $('#sitesSec');
+    const syncMode = SiteSync.mode;
+    const modeNote = syncMode === 'loading'
+      ? '<div class="site-source-note" role="status">Loading your saved Bangladesh sites…</div>'
+      : syncMode === 'offline-fallback'
+        ? '<div class="site-source-note is-warn" role="status">Offline sample sites — backend unreachable; edits are not saved.</div>'
+        : syncMode === 'sample'
+          ? '<div class="site-source-note">Sample sites (signed out) — sign in to load saved sites.</div>'
+          : '';
     const items = store.sites.map(s => {
       const m = MODELS[s.model], w = siteWind(s);
       const ws = s.wind.status === 'loading' ? '<span class="badge">wind…</span>' : w.available ? `<span class="mono" style="color:${windCss(w.hub)}">${fmt(w.hub, 1)} m/s</span>` : '<span class="badge warn">no wind</span>';
       return `<div class="site-item ${s.id === store.selSite ? 'on' : ''}" data-site="${s.id}" role="button" tabindex="0">
         <span class="site-dot" style="color:${s.color}"></span>
-        <div style="min-width:0"><div class="site-name">${esc(s.name)}</div><div class="site-meta mono">${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}</div></div>
+        <div style="min-width:0"><div class="site-name-row"><div class="site-name">${esc(s.name)}</div>${s.isSample ? '<span class="sample-tag">Sample</span>' : ''}</div><div class="site-meta mono">${s.lat.toFixed(4)}, ${s.lon.toFixed(4)}</div></div>
         <div class="site-right"><div class="mw">${fmt(s.turbines.length * m.rated / 1000, 1)} MW</div><div>${ws}</div></div></div>`;
     }).join('');
     el.innerHTML = `<div class="sec-h"><h3>Sites <span class="count">${store.sites.length}</span></h3><div class="rowb"><button class="btn sm ghost" id="clearSite" aria-label="Clear selected site" title="Clear selected site" ${store.selSite ? '' : 'disabled'}><i data-lucide="x"></i>Clear selection</button><button class="btn sm" id="addSite"><i data-lucide="map-pin-plus"></i>Add site</button></div></div>
+      ${modeNote}
       ${store.sites.length ? `<div class="site-list">${items}</div>` : `<div class="empty"><i data-lucide="map-pinned"></i><div>No sites yet.</div><div>Click <b>Add site</b>, then pick a location on the map.</div></div>`}`;
     $$('.site-item', el).forEach(n => { const go = () => store.selectSite(n.dataset.site); n.onclick = go; n.onkeydown = e => { if (e.key === 'Enter') go(); }; });
     $('#clearSite').onclick = () => store.selectSite(null);
@@ -5259,7 +5284,7 @@ function renderSceneSettings() {
 function boot() {
   window.app = app; window.store = store;
   const gl = webglAvailable();
-  DEFAULT_SITES.forEach(o => store.addSite(o));
+  DEFAULT_SITES.forEach(o => store.addSite({ ...o, isSample: true }));
   // events → views (both views read the same store)
   store.on('sites', p => {
     app.map?.refresh();

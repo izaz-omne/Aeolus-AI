@@ -2,6 +2,7 @@
 
 ## Step Checklist
 - [x] **F1** — Plan/progress files; repo inspection; API client & auth layer (`js/api.js` + `AeolusAi.html` wiring)
+- [x] **F1b** — Mechanical split of `AeolusAi.html` into `/css/app.css`, `/js/app.js`, `/js/app-2.js`, `/js/app-3.js`, and `js/features/` (zero behavior change)
 - [ ] **F2** — Site selector for the 10 Bangladesh sites + resource panel (mean wind speed, Weibull A & k, quarterly speeds, dominant direction) + disclaimer
 - [ ] **F3** — Yield panel: physics yield and ML-corrected yield side by side, range, `extrapolating` warning badge, disclaimer
 - [ ] **F4** — Assistant tab: site-aware chat (`site_id`), streamed answers, error states, cited document source names
@@ -37,6 +38,17 @@
   6. Site Ranking & What-If -> not present yet. **F6** will wire `GET /reference-sites/rank` and `POST /sites/{id}/what-if`.
   7. `MODELS` (3 generic turbine classes `g36`, `g45`, `g62`) -> already synced from `GET /turbine-classes` when signed in via `SiteSync.load()`.
 
+### F1b Mechanical HTML Split
+- **File Layout:**
+  - `AeolusAi.html`: HTML markup (`#app` + `#reportDialog`) and `<script type="importmap">` only; links `/css/app.css` and loads `/js/app.js` (`type="module"`), `/js/app-2.js`, and `/js/app-3.js` via absolute `/` paths.
+  - `css/app.css`: Verbatim concatenation of the 3 `<head>` `<style>` blocks (variables, dark/light themes, layout, broken-image placeholder, and report modal/PDF viewer styles).
+  - `js/api.js`: Existing API client & auth module (from F1).
+  - `js/app.js`: Verbatim main application ES module (`Store`, `MapView`, `SceneView`, `SiteSync`, `Assistant`, `UI`, report viewer, `boot()`).
+  - `js/app-2.js`: Verbatim classic script handling `Escape` key `postMessage` when embedded in an iframe.
+  - `js/app-3.js`: Verbatim classic script for the broken-image retry/placeholder handler (`window.__brokenImgHandler`).
+  - `js/features/`: Directory for new feature modules (`js/features/*.js`), loaded after `/js/app.js`.
+- **Rule from F2 onward:** New feature code goes into `js/features/*.js`, and `AeolusAi.html` receives only minimal edits (e.g., a `<script>` tag and a container element).
+
 ---
 
 ## Open Questions
@@ -47,6 +59,12 @@
 ---
 
 ## Last Step Summary
+- **Step F1b (on branch `f1b-split-html`):**
+  - Mechanically moved all 3 inline `<head>` `<style>` blocks verbatim into `css/app.css` and replaced them with `<link rel="stylesheet" href="/css/app.css">`.
+  - Mechanically moved the 3 inline `<body>` `<script>` blocks verbatim into `js/app.js` (`type="module"`), `js/app-2.js` (classic), and `js/app-3.js` (classic), preserving exact attributes and order with absolute `/` paths.
+  - Created `js/features/README.md` establishing `js/features/*.js` for F2+ feature code.
+  - Verified exact content match against `dev:AeolusAi.html` (SHA-256 & LF-normalized byte lengths), `node --check` on `js/app.js`, `js/app-2.js`, `js/app-3.js`, and `dev-server.mjs` HTTP `200` serving for `/dashboard`, `/dashboard/`, `/css/app.css`, `/js/app.js`, `/js/app-2.js`, `/js/app-3.js`, and `/js/api.js`.
+  - Updated `docs/PLAN_FRONTEND.md` and `docs/PROGRESS_FRONTEND.md` with the new file layout and F2+ feature-file rule.
 - **Step F1 + Pre-F2 `SiteSync` Fix (on branch `f1-api-client-auth`):**
   - Created `docs/PLAN_FRONTEND.md` and `docs/PROGRESS_FRONTEND.md`.
   - Inspected `AeolusAi.html`, `index.html`, `dev-server.mjs`, `vercel.json`, `package.json`, `docs/chat_streaming_report.md`, and checked live `https://aeolus-api.onrender.com/openapi.json` + `/health` + `401`/`404` envelopes read-only.

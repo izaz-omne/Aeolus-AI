@@ -74,14 +74,25 @@ svg.lucide{width:15px;height:15px;stroke-width:1.75;flex:none}
 .icon-btn:hover{color:var(--text);border-color:var(--line2)}
 
 /* Settings menu (top right): theme and account */
+.auth-btn{height:31px;gap:6px;padding:0 10px;font-size:12px;background:var(--bg2);border-color:var(--line);color:var(--text2)}
+.auth-btn:hover{color:var(--text);border-color:var(--line2)}
+.auth-btn.is-signed-in{color:var(--text);border-color:color-mix(in srgb,var(--ok) 40%,var(--line))}
+.auth-dot{width:7px;height:7px;border-radius:50%;background:var(--muted);flex:none}
+.auth-btn.is-signed-in .auth-dot{background:var(--ok);box-shadow:0 0 6px color-mix(in srgb,var(--ok) 70%,transparent)}
+.waking-banner{position:fixed;top:60px;left:50%;transform:translateX(-50%);z-index:25;display:flex;align-items:center;gap:8px;max-width:min(540px,calc(100vw - 24px));padding:8px 12px;border-radius:8px;border:1px solid color-mix(in srgb,var(--warn) 45%,var(--line2));background:var(--panel);color:var(--text);font-size:12px;box-shadow:var(--shadow)}
+.waking-banner svg{color:var(--warn)}
+.waking-banner .spin{animation:aeolus-spin 1.1s linear infinite}
+@keyframes aeolus-spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.waking-banner .spin{animation:none}}
 .settings-menu{position:fixed;inset:52px 8px auto auto;width:260px;max-width:calc(100vw - 16px);margin:0;padding:12px;border:1px solid var(--line2);border-radius:8px;background:var(--panel);color:var(--text);box-shadow:var(--shadow)}
 .settings-menu:popover-open{display:flex;flex-direction:column;gap:12px}
 .account{display:flex;flex-direction:column;gap:8px;padding-top:12px;border-top:1px solid var(--line)}
 .account-text{font-size:11.5px;color:var(--muted)}
 .login{display:flex;flex-direction:column;gap:6px}
 .login .btn{justify-content:center}
+.login-status{font-size:11.5px;color:var(--warn)}
 .login-error{font-size:11.5px;color:var(--danger)}
-.account[hidden],.login[hidden],.login-error[hidden],#signOutBtn[hidden]{display:none}
+.account[hidden],.login[hidden],.login-status[hidden],.login-error[hidden],#signOutBtn[hidden],.waking-banner[hidden]{display:none}
 
 .workspace{display:grid;grid-template-columns:var(--lw) minmax(0,1fr) var(--rw);min-height:0;transition:grid-template-columns .28s var(--ease)}
 body.left-collapsed .workspace{--lw:0px}
@@ -1028,6 +1039,7 @@ body.left-collapsed .map-legend,body.left-collapsed .map-readout,body.left-colla
           <option value="auto">Auto</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
         </select>
       </label>
+      <button type="button" class="btn sm auth-btn" id="authStatusBtn" popovertarget="settingsMenu" title="Account and sign in"><span class="auth-dot" aria-hidden="true"></span><span id="authStatusLabel">Sign in</span></button>
       <button type="button" class="icon-btn" id="settingsBtn" popovertarget="settingsMenu" title="Settings" aria-label="Settings"><i data-lucide="settings"></i></button>
       <div class="settings-menu" id="settingsMenu" popover aria-label="Settings">
         <label class="switch"><input type="checkbox" id="themeToggle">Dark mode</label>
@@ -1036,6 +1048,7 @@ body.left-collapsed .map-legend,body.left-collapsed .map-readout,body.left-colla
           <form class="login" id="loginForm" aria-label="Sign in">
             <input class="input" id="loginEmail" type="email" placeholder="Email" aria-label="Email" autocomplete="username" maxlength="254" required>
             <input class="input" id="loginPassword" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" maxlength="128" required>
+            <div class="login-status" id="loginStatus" role="status" aria-live="polite" hidden></div>
             <div class="login-error" id="loginError" role="alert" hidden></div>
             <button class="btn sm" id="loginSubmit">Sign in</button>
           </form>
@@ -1044,6 +1057,10 @@ body.left-collapsed .map-legend,body.left-collapsed .map-readout,body.left-colla
       </div>
     </div>
   </header>
+  <div class="waking-banner" id="wakingBanner" role="status" aria-live="polite" hidden>
+    <i data-lucide="loader-circle" class="spin"></i>
+    <span id="wakingBannerText">Server is waking up — on the free plan the first request after idle can take up to 2 minutes.</span>
+  </div>
 
   <main class="workspace" id="workspace">
     <aside class="panel left" id="leftPanel" aria-label="Sites">
@@ -1270,6 +1287,7 @@ import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import { Api, ApiError, API_CONFIG } from '/js/api.js';
 
 /* ============================================================
    Utilities
@@ -2811,68 +2829,11 @@ function proceduralGround() {
 }
 
 /* ============================================================
-   Backend API — sign-in, saved sites and the AI chat.
-   Tokens live in sessionStorage. The access token expires after
-   30 minutes and is renewed with the single-use refresh token.
+   Backend API — imported from /js/api.js
+   Tokens live in sessionStorage['aeolusSession'] with single-flight
+   refresh token rotation (30m access, 7d refresh).
    ============================================================ */
-const HOSTED_API_BASE = 'https://aeolus-api.onrender.com/api/v1'; // the deployed backend (Render)
-const API_BASE = ['localhost', '127.0.0.1'].includes(location.hostname) ? 'http://localhost:8000/api/v1' : HOSTED_API_BASE;
-
-const Api = (() => {
-  const KEY = 'aeolusSession';
-  const listeners = [];
-  let session = null, refreshing = null; // session = { accessToken, refreshToken }
-  try { session = API_BASE ? JSON.parse(sessionStorage.getItem(KEY)) : null; } catch { /* storage blocked */ }
-  const save = value => {
-    session = value;
-    try { value ? sessionStorage.setItem(KEY, JSON.stringify(value)) : sessionStorage.removeItem(KEY); } catch { /* storage blocked */ }
-  };
-  const changed = expired => listeners.forEach(fn => fn(!!session, expired));
-  const end = expired => { if (session) { save(null); changed(expired); } };
-  const post = (path, body, headers = {}) => fetch(`${API_BASE}${path}`, { method: 'POST', headers: { 'Content-Type': 'application/json', ...headers }, body: JSON.stringify(body) });
-  const errorMessage = async res => {
-    const body = await res.json().catch(() => null);
-    const field = body?.error?.details?.fields?.[0];
-    return field ? `${field.field}: ${field.message}` : body?.error?.message || `Request failed (${res.status}).`;
-  };
-  // A refresh token works only once, so requests that expire together must share one refresh.
-  const refresh = () => refreshing ||= (async () => {
-    const used = session;
-    const res = await post('/auth/refresh', { refreshToken: used.refreshToken });
-    if (session !== used) return;
-    if (res.ok) save(await res.json());
-    else if (res.status === 401) end(true);
-  })().finally(() => { refreshing = null; });
-
-  return {
-    errorMessage,
-    get signedIn() { return !!session; },
-    onChange(fn) { listeners.push(fn); },
-    async login(email, password) { // resolves to an error message, or '' when signed in
-      const res = await post('/auth/login', { email, password });
-      if (!res.ok) return errorMessage(res);
-      save(await res.json()); changed(false);
-      return '';
-    },
-    logout() {
-      const old = session;
-      end(false);
-      if (old) post('/auth/logout', { refreshToken: old.refreshToken }, { Authorization: `Bearer ${old.accessToken}` }).catch(() => {});
-    },
-    async fetch(path, options = {}) {
-      const used = session;
-      const send = () => fetch(`${API_BASE}${path}`, { ...options, headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${session?.accessToken}` } });
-      let res = await send();
-      if (res.status !== 401 || !used) return res;
-      if (session === used) await refresh();
-      if (session && session !== used) {
-        res = await send();
-        if (res.status === 401) end(true);
-      }
-      return res;
-    },
-  };
-})();
+const API_BASE = Api.baseUrl;
 
 /* ============================================================
    Saved sites. Signed out, the store holds the browser-only demo
@@ -3706,7 +3667,7 @@ const Assistant = (() => {
             cancel();
             return;
           }
-          if (!res.ok) { setError(await Api.errorMessage(res)); return; }
+          if (!res.ok) { setError(await Api.errorMessage(res, 'chat')); return; }
           if (!res.body) { setError('Streaming is not supported by this browser response.'); return; }
 
           const reader = res.body.getReader();
@@ -5421,34 +5382,62 @@ function boot() {
     app.schedule('windCharts', 'windReadout');
   };
 
-  // account (in the settings menu)
-  const loginForm = $('#loginForm'), loginError = $('#loginError'), signOutButton = $('#signOutBtn');
+  // account (in the settings menu) and waking-server status banner
+  const loginForm = $('#loginForm'), loginError = $('#loginError'), loginStatus = $('#loginStatus'), signOutButton = $('#signOutBtn');
+  const authStatusBtn = $('#authStatusBtn'), authStatusLabel = $('#authStatusLabel');
+  const wakingBanner = $('#wakingBanner'), wakingBannerText = $('#wakingBannerText');
+  let loggingIn = false;
+
+  const setLoginStatus = (text = '') => {
+    loginStatus.textContent = text;
+    loginStatus.hidden = !text;
+  };
   const renderAccount = (message = '') => {
     const signedIn = Api.signedIn;
+    const email = Api.user?.email || '';
     $('#account').hidden = !API_BASE;
-    $('#accountText').textContent = signedIn ? 'Signed in · sites are saved' : 'Sign in to save sites and use AI chat.';
+    authStatusBtn.hidden = !API_BASE;
+    authStatusBtn.classList.toggle('is-signed-in', signedIn);
+    authStatusLabel.textContent = signedIn ? (email ? email.split('@')[0] : 'Account') : 'Sign in';
+    $('#accountText').textContent = signedIn
+      ? (email ? `Signed in as ${email} · sites are saved` : 'Signed in · sites are saved')
+      : 'Sign in to save sites and use AI features.';
     loginForm.hidden = signedIn;
     signOutButton.hidden = !signedIn;
     loginError.textContent = message;
     loginError.hidden = !message;
   };
+  const hydrateUser = () => {
+    if (!Api.signedIn || Api.user) return;
+    Api.me().then(() => renderAccount()).catch(() => {});
+  };
+  Api.onStatus(({ waking, message }) => {
+    wakingBanner.hidden = !waking;
+    if (message) wakingBannerText.textContent = message;
+    if (loggingIn) setLoginStatus(waking ? message : 'Signing in…');
+  });
   Api.onChange((signedIn, expired) => {
     renderAccount(expired ? 'Your session has expired. Sign in again to continue.' : '');
+    if (signedIn) hydrateUser();
     if (expired) $('#settingsMenu').showPopover?.();
   });
   loginForm.onsubmit = async e => {
     e.preventDefault();
     const submit = $('#loginSubmit');
+    loggingIn = true;
     submit.disabled = true;
     loginError.hidden = true;
+    setLoginStatus(Api.isWaking ? wakingBannerText.textContent : 'Signing in…');
     try {
       const problem = await Api.login($('#loginEmail').value.trim(), $('#loginPassword').value);
       if (problem) { renderAccount(problem); return; }
       loginForm.reset();
     } catch (err) {
       console.error(err);
-      renderAccount('Can’t reach the server. Check that the backend is running.');
+      renderAccount(err?.friendlyMessage || 'Can’t reach the server. Check that the backend is running.');
     } finally {
+      loggingIn = false;
+      setLoginStatus('');
       submit.disabled = false;
     }
   };
@@ -5459,6 +5448,7 @@ function boot() {
     Api.logout();
   };
   renderAccount();
+  hydrateUser();
   $('#toggleLeft').onclick = () => { document.body.classList.toggle('left-collapsed'); setTimeout(() => { app.map?.map.resize(); app.scene?.resize(); }, 300); };
   $('#toggleRight').onclick = () => { document.body.classList.toggle('right-collapsed'); setTimeout(() => { app.map?.map.resize(); app.scene?.resize(); }, 300); };
   if (innerWidth < 900) document.body.classList.add('left-collapsed', 'right-collapsed');

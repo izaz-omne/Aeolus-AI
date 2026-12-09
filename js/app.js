@@ -1576,20 +1576,31 @@ const SiteSync = (() => {
     return res.status === 204 ? null : res.json();
   };
   const fields = s => ({ name: s.name.slice(0, 48), lat: s.lat, lon: s.lon, radius: Math.round(s.radius), count: s.count, model: s.model, layoutDir: Math.round(s.layoutDir) % 360 });
-  const enqueue = (rec, what, task) => {
+  const enqueue = (id, rec, what, task) => {
     rec.running++;
     rec.queue = rec.queue.then(() => Api.signedIn && task())
-      .catch(e => { console.error(e); if (Api.signedIn) toast(`Couldn’t ${what}: ${e.message}`, 'err', 8000); })
+      .catch(e => {
+        console.error(e);
+        if (Api.signedIn) toast(`Couldn’t ${what}: ${e.message}`, 'err', 8000);
+        store.emit('sites:synced', { siteId: id, remoteId: rec.remoteId, ok: false, error: e });
+      })
       .finally(() => { rec.running--; });
   };
   const push = (id, rec) => {
     clearTimeout(rec.timer); rec.timer = null;
-    enqueue(rec, 'save the site', async () => {
+    enqueue(id, rec, 'save the site', async () => {
       const s = store.sites.find(x => x.id === id);
       if (!s) return;
-      if (!rec.remoteId) rec.remoteId = (await call('POST', '/sites', fields(s))).id;
-      await call('PATCH', `/sites/${rec.remoteId}`, { ...fields(s), layoutAligned: !!s.layoutAligned, color: s.color });
+      if (!rec.remoteId) {
+        const created = await call('POST', '/sites', fields(s));
+        rec.remoteId = created.id;
+        s.warnings = Array.isArray(created?.warnings) ? created.warnings : [];
+      }
+      const patched = await call('PATCH', `/sites/${rec.remoteId}`, { ...fields(s), layoutAligned: !!s.layoutAligned, color: s.color });
+      s.warnings = Array.isArray(patched?.warnings) ? patched.warnings : [];
       await call('PUT', `/sites/${rec.remoteId}/turbines`, s.turbines.map(({ id, lat, lon, manual }) => ({ id, lat, lon, manual })));
+      store.emit('sites:synced', { siteId: id, remoteId: rec.remoteId, ok: true });
+      app.schedule('sites');
     });
   };
   const schedule = id => { // sliders fire continuously: save once they settle
@@ -1603,7 +1614,7 @@ const SiteSync = (() => {
     if (!rec) return;
     clearTimeout(rec.timer); rec.timer = null;
     // the record stays until the delete is done, so flush() and the unload warning wait for it
-    enqueue(rec, 'delete the site', async () => {
+    enqueue(id, rec, 'delete the site', async () => {
       if (rec.remoteId) await call('DELETE', `/sites/${rec.remoteId}`);
       records.delete(id);
     });
@@ -1622,8 +1633,8 @@ const SiteSync = (() => {
       const [classes, saved] = await Promise.all([call('GET', '/turbine-classes'), call('GET', '/sites')]);
       if (turn !== generation) return;
       classes.forEach(c => { MODELS[c.id] = c; });
-      const sites = saved.map(({ id, name, lat, lon, radius, count, model, layoutDir, layoutAligned, color, turbines, layoutInfo }) =>
-        ({ id, name, lat, lon, radius, count, model, layoutDir, layoutAligned, color, turbines, layoutInfo, isSample: false, wind: { status: 'idle', hour: 0, override: null, data: null } }));
+      const sites = saved.map(({ id, name, lat, lon, radius, count, model, layoutDir, layoutAligned, color, turbines, layoutInfo, warnings }) =>
+        ({ id, name, lat, lon, radius, count, model, layoutDir, layoutAligned, color, turbines, layoutInfo, warnings: Array.isArray(warnings) ? warnings : [], isSample: false, wind: { status: 'idle', hour: 0, override: null, data: null } }));
       records.clear();
       sites.forEach(s => records.set(s.id, record(s.id)));
       demoSites ||= store.sites;
@@ -1654,6 +1665,8 @@ const SiteSync = (() => {
   return {
     get mode() { return mode; },
     get isSampleMode() { return mode !== 'live'; },
+    getRemoteId(id) { return records.get(id)?.remoteId ?? null; },
+    isPending(id) { const r = records.get(id); return !!(r && (r.timer || r.running > 0)); },
     start(appStore) {
       store = appStore;
       store.on('sites', ({ siteId, reason }) => {
@@ -2627,6 +2640,7 @@ const UI = {
       });
     };
     icons();
+    store.emit('ui:sites', { el });
   },
   config(fromSelf) {
     const s = store.site(), el = $('#configSec');
@@ -3995,6 +4009,7 @@ function renderSceneSettings() {
    ============================================================ */
 function boot() {
   window.app = app; window.store = store;
+  app.siteSync = SiteSync;
   const gl = webglAvailable();
   DEFAULT_SITES.forEach(o => store.addSite({ ...o, isSample: true }));
   // events → views (both views read the same store)

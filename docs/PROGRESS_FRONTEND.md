@@ -3,7 +3,7 @@
 ## Step Checklist
 - [x] **F1** — Plan/progress files; repo inspection; API client & auth layer (`js/api.js` + `AeolusAi.html` wiring)
 - [x] **F1b** — Mechanical split of `AeolusAi.html` into `/css/app.css`, `/js/app.js`, `/js/app-2.js`, `/js/app-3.js`, and `js/features/` (zero behavior change)
-- [ ] **F2** — Site selector for the 10 Bangladesh sites + resource panel (mean wind speed, Weibull A & k, quarterly speeds, dominant direction) + disclaimer
+- [x] **F2** — Site selector for the 10 Bangladesh sites + resource panel (mean wind speed, Weibull A & k, quarterly speeds, dominant direction) + disclaimer
 - [ ] **F3** — Yield panel: physics yield and ML-corrected yield side by side, range, `extrapolating` warning badge, disclaimer
 - [ ] **F4** — Assistant tab: site-aware chat (`site_id`), streamed answers, error states, cited document source names
 - [ ] **F5** — AI summary with English/Bangla switch + add to browser-generated report section
@@ -49,6 +49,17 @@
   - `js/features/`: Directory for new feature modules (`js/features/*.js`), loaded after `/js/app.js`.
 - **Rule from F2 onward:** New feature code goes into `js/features/*.js`, and `AeolusAi.html` receives only minimal edits (e.g., a `<script>` tag and a container element).
 
+### F2 Bangladesh Site Selector & Wind Resource Panel
+- **Feature Module & Minimal Hooks:**
+  - Created `js/features/sites-resource.js` (loaded after `/js/app.js` in `AeolusAi.html`) with scoped styles injected once under `#aeolus-f2-styles` using existing theme CSS variables.
+  - Added minimal containers in `AeolusAi.html` (`#siteExtrasSec` in the left panel, `#windResourceSec` in `#windSec`) and minimal hooks in `js/app.js` (`warnings` preservation in `SiteSync.load`/`push`, `sites:synced` event emission, `SiteSync.getRemoteId` / `isPending`, `ui:sites` emission in `UI.sites()`, and `app.siteSync` exposure in `boot()`). `css/app.css`, `js/api.js`, `js/app-2.js`, and `js/app-3.js` remain untouched.
+- **10 Bangladesh Sites Selector & Warnings:**
+  - Enhances `#sitesSec` with a client-side filter input (`#f2SiteFilter`, shown when `>5` sites), scrollable `.site-list` (`>6` sites), live sync status note when signed in, and inline warning pills (e.g., `OUTSIDE_STUDY_REGION` -> `Outside region` on Sirajganj).
+  - `#siteExtrasSec` surfaces full `site.warnings[]` (`code` + `message`) for the active site and provides a collapsible **BD reference sites** browser calling `GET /api/v1/reference-sites?state=BD`, displaying `mean_ws_ms`, `weibull_a`/`weibull_k`, `air_density`, `physics_cf`, `actual_cf` (`"Unlabelled (no measured generation)"` when `null` / `is_labelled === false`), click-to-select matching site, and API `disclaimer`.
+- **Long-Term Wind Resource Panel:**
+  - `#windResourceSec` fetches `GET /api/v1/sites/{site_id}/resource` (re-fetching on site selection or coordinate relocation sync) and renders `matched_reference` (`name`, `code`, `state`, `distance_m` formatted in `m` / `km`), `mean_ws_ms`, `dominant_dir_deg` (compass dial + 16-point direction), `weibull_a`, `weibull_k`, `monthly_std_ms`, `air_density`, a 4-quarter bar chart (`quarterly_mean_ws.q1`–`q4`), and the mandatory `disclaimer` returned by the API.
+  - Clearly separated from the live 48-hour Open-Meteo forecast (`#windReadout`, `#windControls`, `#windCharts`) via a labelled divider, with explicit loading, waking-server, signed-out/sample, `401`, `404`, `429`, timeout, and network error states.
+
 ---
 
 ## Open Questions
@@ -59,6 +70,10 @@
 ---
 
 ## Last Step Summary
+- **Step F2 (on branch `f2-bd-sites-resource`, uncommitted for user commit):**
+  - Created `js/features/sites-resource.js` implementing the 10-site Bangladesh selector enhancements (filter, scrollable list, `site.warnings[]` pills + active-site warnings card), collapsible `GET /api/v1/reference-sites?state=BD` browser, and `GET /api/v1/sites/{site_id}/resource` Wind Resource panel (mean wind speed, Weibull A & k, quarterly Q1–Q4 speeds, dominant direction dial, monthly std dev, air density, matched reference, API disclaimer, and loading/waking/`401`/`404`/`429` error states) clearly separated from the 48-hour Open-Meteo forecast.
+  - Added minimal DOM containers/script tag in `AeolusAi.html` and minimal `SiteSync`/`UI.sites()` hooks in `js/app.js`.
+  - Verified with `node --check` on `js/app.js` and `js/features/sites-resource.js`, Node unit assertions on exported F2 helpers, and `dev-server.mjs` HTTP `200` checks across `/dashboard` and all feature/core assets.
 - **Step F1b (on branch `f1b-split-html`):**
   - Mechanically moved all 3 inline `<head>` `<style>` blocks verbatim into `css/app.css` and replaced them with `<link rel="stylesheet" href="/css/app.css">`.
   - Mechanically moved the 3 inline `<body>` `<script>` blocks verbatim into `js/app.js` (`type="module"`), `js/app-2.js` (classic), and `js/app-3.js` (classic), preserving exact attributes and order with absolute `/` paths.

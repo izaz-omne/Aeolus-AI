@@ -2684,7 +2684,7 @@ const UI = {
     icons();
   },
   summary() {
-    const s = store.site(), el = $('#summarySec');
+    const s = store.site(), el = $('#summaryMain') || $('#summarySec');
     if (!s) { el.innerHTML = `<div class="sec-h"><h3>Site overview</h3></div><div class="empty">Select or create a site to see its analysis.</div>`; return; }
     const m = MODELS[s.model], w = siteWind(s), N = s.turbines.length, cap = N * m.rated;
     const out = w.available ? N * powerKW(m, w.hub) : NaN;
@@ -3255,6 +3255,7 @@ function renderAssessmentDashboard(site) {
     </div>`,
   };
   $('#dashboardContent').innerHTML = views[dashboardActiveView] || views.overview;
+  store.emit('ui:dashboard', { site, view: dashboardActiveView, el: $('#dashboardContent') });
   icons();
 }
 

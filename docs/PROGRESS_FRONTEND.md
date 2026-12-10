@@ -8,7 +8,7 @@
 - [x] **F4** — Assistant tab: site-aware chat (`site_id`), streamed answers, error states, cited document source names
 - [x] **F5** — AI summary with English/Bangla switch + add to browser-generated report section
 - [x] **F6** — Ranking of the 10 sites + non-mutating what-if simulation
-- [ ] **F7** — Polish and demo prep (loading/empty states, mobile check, consistent labels, 3-minute demo path, final live Vercel test)
+- [x] **F7** — Polish and demo prep (loading/empty states, mobile check, consistent labels, 3-minute demo path, final live Vercel test)
 
 ## Manual Tasks (Pallab Only)
 - [x] Copy `FRONTEND_CHANGES.md` and `TEAM_MANUAL.md` from the backend repo into `docs/backend/` (needed before starting F2)
@@ -104,6 +104,23 @@
   - Compares `baseline` vs `scenario` (`n_turbines`, `turbine_class_id`, `installed_capacity_mw`, side-by-side Physics & ML AEP/CF, `range_cf`) and `delta` (guarding `null` `*_pct_change` as `"N/A"` when baseline has `0` turbines), plus `EXTRAPOLATING` banner, `model` provenance, `caveat`, and mandatory API `disclaimer`.
   - Optional **"Apply Scenario to Site"** reveals an inline confirmation listing only changed `SitePatch` keys (`count` and/or `model` — never `turbine_class_id`, never `null`). On confirmation, sends `PATCH /api/v1/sites/{site_id}`, updates the store site in place from `SiteOut`, refreshes MapView/SceneView/UI panels, and emits `sites:synced` without triggering a duplicate `SiteSync` push.
 
+### F7 Polish & Demo Prep
+- **Feature Module & Minimal HTML Wiring:**
+  - Created `js/features/polish-demo.js` (loaded after `/js/features/ranking-whatif.js` in `AeolusAi.html`) injecting `#aeolus-f7-styles` once without modifying `css/app.css`, `js/api.js`, `js/app.js`, `js/app-2.js`, or `js/app-3.js`.
+  - Created `docs/DEMO_SCRIPT.md` with pre-demo warm-up (`GET /health`), timed 3-minute contest walkthrough (10 BD sites + Cox's Bazar ERA5 resource -> side-by-side Physics & ML yield + Sirajganj `EXTRAPOLATING` -> Cox's Bazar site-aware Assistant with cited `.md` doc search -> bilingual `en`/`bn` summary + `#dashboardView` report -> 10-site BD ranking + non-mutating What-If preview), contingency table, and final live Vercel checklist.
+- **Contrast, States & Consistency Fixes Across F2–F6:**
+  - `js/features/assistant-chat.js`: Added high-specificity `#rightPanel .f4-docs-form .btn.primary` and `#rightPanel .f4-err-acts .btn.primary` rules (beating `.panel .btn { background: transparent }` in both Dark and Light themes), `flex-wrap: wrap` on `.f4-site-bar`, `try/catch` + `#loginEmail` focus in `openSignInPopover()`, and disabled `Retry` button during `429` countdowns until cooldown finishes.
+  - `js/features/ai-summary.js`: Added `#rightPanel .f5-summary .btn.primary` and `.f5-report-summary .btn.primary` contrast rules in both themes, plus scrollable block styling on `.f5-md table` to prevent narrow-panel overflow.
+  - `js/features/yield-panel.js`: Scoped dark-surface CSS variables onto `.f3-report-yield` so `#dashboardView` remains legible when the app is in Light theme, added `.f3-spin` to loading icons, and closed `#reportDialog` before opening `#settingsMenu` on sign-in.
+  - `js/features/sites-resource.js`: Added `422` validation error handling in `classifyApiError()`, `DEFAULT_DISCLAIMER` (`"demo screening data, not bankable"`) + `role="note"` fallback on `.f2-disclaimer`, `.f2-spin` on loading icons, and `flex-wrap: wrap` on `.f2-ref-pill`.
+  - `js/features/ranking-whatif.js`: Added `flex-wrap: wrap` on `.f6-rank-head` for narrow widths.
+- **Report Dialog (`#reportDialog`), Legacy PDF Fallback & Print-to-PDF:**
+  - Added `#f7PrintReportBtn` (**Print / Save PDF**) to `#reportDialog` header (visible when `#dashboardView` is active) exporting a clean, light-background, self-contained HTML print view (`buildPrintableReportHtml`) preserving Bengali UTF-8 summaries, side-by-side Physics + ML cards, `EXTRAPOLATING` badges, SVG charts, and mandatory `"demo screening data, not bankable"` header/footer notices, plus `@media print` fallback.
+  - Replaced the red error state when `AeolusAI_Sample_Report.pdf` or a site PDF is missing with a calm `.f7-is-info` notice (`"No legacy PDF attached"`) and **Back to Dashboard** / **Print / Save PDF** actions (`MutationObserver` guarded with `takeRecords()` against microtask re-entrancy).
+  - Appended a consistent `.f7-report-disclaimer` banner (`Screening Notice · demo screening data, not bankable`) via `ui:dashboard` while keeping bankable P50/P75/P90 fields `"Not calculated"`.
+- **Mobile (`375×812`) Polish:**
+  - Prevented `.topbar` clipping so `#authStatusBtn` ("Sign in") and `#settingsBtn` remain visible and clickable at `375px`; eliminated `712px` off-screen drawer horizontal overflow (`#app, .workspace { overflow: hidden; max-width: 100vw }` + `visibility: hidden` on collapsed panels); narrowed drawers to `min(324px, 84vw)` and stacked collapsed opposite edge-toggles to `top: 48px` so `#toggleLeft` and `#toggleRight` never overlap.
+
 ---
 
 ## Open Questions
@@ -114,6 +131,9 @@
 ---
 
 ## Last Step Summary
+- **Step F7 (on branch `f7-polish-demo-prep`):**
+  - Created `js/features/polish-demo.js` (wired into `AeolusAi.html` after `ranking-whatif.js`), created `docs/DEMO_SCRIPT.md`, and applied surgical polish fixes across `js/features/{sites-resource,yield-panel,assistant-chat,ai-summary,ranking-whatif}.js` while leaving `css/app.css`, `js/api.js`, `js/app.js`, `js/app-2.js`, and `js/app-3.js` untouched.
+  - Verified with `node --check` on all 6 feature scripts, Node ESM unit assertions covering all exported F7 helpers (`isLegacyPdfMissingText`, `formatLegacyPdfFallbackState`, `buildReportDisclaimerMarkup`, `buildPrintableReportHtml` with XSS escaping & Bengali UTF-8 preservation) plus F2–F6 smoke assertions, `dev-server.mjs` HTTP `200` checks across `/dashboard` and all feature scripts, and Chrome verification of `http://localhost:5500/dashboard` (`0` uncaught JS errors) in both signed-out and **full signed-in E2E against `http://localhost:8000`**: verified sign-in (`200`), 10 BD sites + Sirajganj `OUTSIDE_STUDY_REGION` + `BD reference sites` (`Unlabelled`), Cox's Bazar ERA5 wind resource above the Open-Meteo divider, side-by-side Physics + ML yield + Sirajganj `EXTRAPOLATING`, site-aware `POST /api/v1/chat/stream` (`site_id`) + `GET /api/v1/docs/search` (`4` chunks) + F4 `#f4DocsDrawer` Search & F5 Generate button contrast in Dark (`#58c6b5` / `#04110f`) & Light (`#167f71` / `#ffffff`) themes, bilingual `en`/`bn` AI summary + `#reportDialog` (`.f5-report-summary`, `.f3-report-yield`, `.f7-report-disclaimer`, `#f7PrintReportBtn`, P50/P75/P90 `"Not calculated"`, `Open PDF` calm `"No legacy PDF attached"` fallback with **Back to Dashboard** & **Print / Save PDF**), 10-site BD ranking (`sort_by` & `g62`) + non-mutating What-If (`+50%` preview keeping `#configSec` unchanged), and `375×812` mobile layout (topbar fit, zero horizontal overflow, `#aiFab` centered at `187.667px`, non-overlapping `#toggleLeft`/`#toggleRight`).
 - **Step F6 (on branch `f6-ranking-whatif`):**
   - Created `js/features/ranking-whatif.js` implementing `GET /api/v1/reference-sites/rank` (all 10 BD sites, `sort_by` & `turbine_class_id` controls, side-by-side Physics & ML upper-range metrics, `range_cf`, `factor`, `EXTRAPOLATING` badge, click-to-select matching site, provenance, caveat, mandatory disclaimer) and non-mutating `POST /api/v1/sites/{site_id}/what-if` (`count` `1..80` + `turbine_class_id` preview, `"Preview only — saved site layout is unchanged"`, `baseline` vs `scenario` + `delta` with `"N/A"` guard for `null` percentages, `EXTRAPOLATING` banner, provenance/caveat/disclaimer, and explicitly-confirmed `PATCH /api/v1/sites/{site_id}` sending only changed `SitePatch` keys `{ count, model }`).
   - Added minimal `<div id="whatIfSec"></div><div id="rankingSec"></div>` inside `#summarySec` and `<script type="module" src="/js/features/ranking-whatif.js"></script>` in `AeolusAi.html`; left `css/app.css`, `js/api.js`, `js/app.js`, `js/app-2.js`, `js/app-3.js`, and F2–F5 modules untouched.

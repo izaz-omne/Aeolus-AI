@@ -382,6 +382,14 @@ function injectF5Styles() {
     .f5-lang-btn.on,.f5-lang-btn[aria-pressed="true"]{background:var(--accent);color:#04110f;font-weight:600}
     [data-theme="light"] .f5-summary .f5-lang-btn.on,[data-theme="light"] .f5-summary .f5-lang-btn[aria-pressed="true"]{color:#fff}
     .f5-lang-btn:disabled{opacity:.5;cursor:not-allowed}
+    #rightPanel .f5-summary .btn.primary,
+    .f5-report-summary .btn.primary{background:var(--accent);border-color:var(--accent);color:#04110f;font-weight:600}
+    #rightPanel .f5-summary .btn.primary:hover:not(:disabled),
+    .f5-report-summary .btn.primary:hover:not(:disabled){background:var(--accent2);border-color:var(--accent2);color:#04110f}
+    [data-theme="light"] #rightPanel .f5-summary .btn.primary,
+    [data-theme="light"] #rightPanel .f5-summary .btn.primary:hover:not(:disabled){color:#ffffff}
+    #rightPanel .f5-summary .btn.primary:disabled,
+    .f5-report-summary .btn.primary:disabled{opacity:.55;cursor:not-allowed}
     .f5-meta-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
     .f5-site-pill{font-size:11px;font-weight:600;color:var(--text);padding:2px 7px;border-radius:5px;border:1px solid var(--line2);background:var(--panel2)}
     .f5-model-badge{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--accent);padding:2px 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line2));background:var(--accent-weak)}
@@ -411,7 +419,7 @@ function injectF5Styles() {
     .f5-md code{font-family:var(--mono);font-size:11px;padding:1px 4px;border-radius:4px;background:var(--panel2);border:1px solid var(--line)}
     .f5-md pre{margin:6px 0;padding:8px;border-radius:6px;background:var(--panel);border:1px solid var(--line);overflow-x:auto}
     .f5-md blockquote{margin:6px 0;padding:4px 10px;border-left:3px solid var(--accent);color:var(--text2);background:var(--panel2)}
-    .f5-md table{width:100%;border-collapse:collapse;font-size:11px;margin:6px 0}
+    .f5-md table{display:block;max-width:100%;overflow-x:auto;border-collapse:collapse;font-size:11px;margin:6px 0}
     .f5-md th,.f5-md td{padding:5px 7px;border:1px solid var(--line);text-align:left}
     .f5-md th{background:var(--panel2);color:var(--text);font-weight:600}
     .f5-md a{color:var(--accent);text-decoration:underline}

@@ -623,7 +623,7 @@ function injectF6Styles() {
     .f6-rank-card.is-clickable:hover{border-color:var(--accent);background:var(--panel2)}
     .f6-rank-card.is-active{border-color:color-mix(in srgb,var(--accent) 60%,var(--line));background:var(--accent-weak)}
     .f6-rank-card.is-extrap{border-left:3px solid var(--warn)}
-    .f6-rank-head{display:flex;align-items:flex-start;justify-content:space-between;gap:6px}
+    .f6-rank-head{display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:6px}
     .f6-rank-title-wrap{display:flex;align-items:flex-start;gap:7px;min-width:0}
     .f6-rank-num{font-size:11px;font-weight:600;padding:2px 5px;border-radius:4px;background:var(--panel2);border:1px solid var(--line2);color:var(--accent);flex:none}
     .f6-rank-names{min-width:0}

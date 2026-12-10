@@ -16,6 +16,7 @@ const COMPASS16 = [
 ];
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const DEFAULT_DISCLAIMER = 'demo screening data, not bankable';
 const EARTH_RADIUS_M = 6371008.8;
 const DEG = Math.PI / 180;
 
@@ -118,6 +119,13 @@ export function classifyApiError(err, fallbackMsg = 'Unable to load data right n
       retryAfter,
     };
   }
+  if (status === 422) {
+    return {
+      kind: 'validation',
+      message: err?.friendlyMessage || 'Invalid request parameters for wind resource lookup.',
+      retryAfter,
+    };
+  }
   if (err?.isRateLimited || status === 429) {
     const wait = retryAfter ? ` Please wait ${retryAfter} seconds and retry.` : ' Please wait a moment and retry.';
     return {
@@ -201,7 +209,7 @@ function injectF2Styles() {
     .f2-ref-unlabelled{font-size:10.5px;color:var(--muted);padding-top:2px;border-top:1px dashed var(--line)}
     .f2-resource{border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:14px}
     .f2-res-actions{display:flex;align-items:center;gap:6px}
-    .f2-ref-pill{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px;margin-bottom:10px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);font-size:11px;color:var(--text2)}
+    .f2-ref-pill{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;padding:6px 8px;margin-bottom:10px;border-radius:6px;border:1px solid var(--line);background:var(--panel2);font-size:11px;color:var(--text2)}
     .f2-ref-pill strong{color:var(--text);font-weight:500}
     .f2-ref-pill .mono{color:var(--accent);font-size:10.5px;white-space:nowrap}
     .f2-quarters{margin-top:10px;padding:9px 10px;border:1px solid var(--line);border-radius:7px;background:var(--bg2)}
@@ -224,6 +232,8 @@ function injectF2Styles() {
     .f2-state-box.is-err .f2-state-title svg{color:var(--danger)}
     .f2-forecast-sep{display:flex;align-items:center;gap:8px;margin-bottom:10px;font-size:10px;letter-spacing:.1em;text-transform:uppercase;color:var(--muted);font-weight:600}
     .f2-forecast-sep::after{content:"";flex:1;height:1px;background:var(--line)}
+    .f2-spin{animation:aeolus-spin 1.1s linear infinite}
+    @media(prefers-reduced-motion:reduce){.f2-spin{animation:none}}
   `;
   document.head.appendChild(style);
 }
@@ -398,7 +408,7 @@ function mountF2Features() {
         ? 'Server is waking up — first request can take up to 2 minutes…'
         : 'Loading 10 Bangladesh reference sites…';
       return `<div class="f2-state-box">
-        <div class="f2-state-title"><i data-lucide="loader-circle"></i><span>${escapeHtml(wakingText)}</span></div>
+        <div class="f2-state-title"><i data-lucide="loader-circle" class="f2-spin"></i><span>${escapeHtml(wakingText)}</span></div>
       </div>`;
     }
 
@@ -442,9 +452,10 @@ function mountF2Features() {
       </div>`;
     }).join('');
 
-    const disclaimer = payload?.disclaimer
-      ? `<div class="f2-disclaimer"><i data-lucide="info"></i><div><strong>Screening</strong>${escapeHtml(payload.disclaimer)}</div></div>`
-      : '';
+    const disclaimerText = (typeof payload?.disclaimer === 'string' && payload.disclaimer.trim())
+      ? payload.disclaimer.trim()
+      : DEFAULT_DISCLAIMER;
+    const disclaimer = `<div class="f2-disclaimer" role="note"><i data-lucide="info"></i><div><strong>Screening</strong>${escapeHtml(disclaimerText)}</div></div>`;
 
     return `<div class="f2-ref-toolbar">
       <span>${rows.length} reference points (${escapeHtml(rows[0]?.state || 'BD')})</span>
@@ -669,7 +680,7 @@ function mountF2Features() {
           ? 'Server is waking up — on the free plan the first request after idle can take up to 2 minutes.'
           : 'Loading long-term ERA5 wind resource…';
       body = `<div class="f2-state-box" style="margin-bottom:8px">
-        <div class="f2-state-title"><i data-lucide="loader-circle"></i><span>${escapeHtml(msg)}</span></div>
+        <div class="f2-state-title"><i data-lucide="loader-circle" class="f2-spin"></i><span>${escapeHtml(msg)}</span></div>
       </div>
       <div class="wind-big">
         <div class="skel" style="width:62px;height:62px;border-radius:50%"></div>
@@ -725,7 +736,7 @@ function mountF2Features() {
           <div class="metric"><div class="k">Air density</div><div class="v">${formatNumber(d.air_density, 3)}<small>kg/m³</small></div><div class="s">site reference</div></div>
         </div>
         ${renderQuarterlyBars(d.quarterly_mean_ws)}
-        ${d.disclaimer ? `<div class="f2-disclaimer"><i data-lucide="info"></i><div><strong>Screening</strong>${escapeHtml(d.disclaimer)}</div></div>` : ''}
+        <div class="f2-disclaimer" role="note"><i data-lucide="info"></i><div><strong>Screening</strong>${escapeHtml((typeof d.disclaimer === 'string' && d.disclaimer.trim()) ? d.disclaimer.trim() : DEFAULT_DISCLAIMER)}</div></div>
       `;
     }
 

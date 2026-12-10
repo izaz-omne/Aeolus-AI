@@ -360,7 +360,14 @@ function injectF3Styles() {
     .f3-state-box.is-err .f3-state-title svg{color:var(--danger)}
     .f3-skel-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:8px}
     .f3-skel-card{padding:10px;border-radius:7px;border:1px solid var(--line);background:var(--bg2)}
-    .f3-report-yield{margin-bottom:12px}
+    .f3-spin{animation:aeolus-spin 1.1s linear infinite}
+    @media(prefers-reduced-motion:reduce){.f3-spin{animation:none}}
+    .f3-report-yield{
+      --bg2:#0c1218;--panel:#101820;--panel2:#131d26;--line:#27333d;--line2:#34414c;
+      --text:#e3eaf0;--text2:#a8b5c0;--muted:#8696a4;--accent:#51c6bb;
+      --accent-weak:rgba(81,198,187,.14);--warn:#f2b350;--danger:#f06a6a;--ok:#58d38c;
+      margin-bottom:12px;color:var(--text);
+    }
     .f3-report-yield .f3-aep-val{font-size:21px}
     .f3-report-yield .f3-aep-val small{display:inline;margin-left:5px}
     @media(max-width:420px){
@@ -379,6 +386,14 @@ function refreshIcons() {
 }
 
 function openSignInPopover() {
+  const dialog = document.getElementById('reportDialog');
+  if (dialog?.open) {
+    try {
+      dialog.close();
+    } catch {
+      /* ignore close failures */
+    }
+  }
   const menu = document.getElementById('settingsMenu');
   if (!menu) return;
   try {
@@ -430,7 +445,7 @@ function mountF3Features() {
           ? 'Server is waking up — on the free plan the first request after idle can take up to 2 minutes.'
           : 'Loading screening yield (physics + ML)…';
       return `<div class="f3-state-box">
-        <div class="f3-state-title"><i data-lucide="loader-circle"></i><span>${escapeHtml(msg)}</span></div>
+        <div class="f3-state-title"><i data-lucide="loader-circle" class="f3-spin"></i><span>${escapeHtml(msg)}</span></div>
       </div>
       <div class="f3-skel-grid">
         <div class="f3-skel-card"><div class="skel" style="width:60%;height:12px"></div><div class="skel" style="width:80%;height:22px;margin-top:8px"></div><div class="skel" style="width:70%;margin-top:8px"></div></div>
@@ -456,7 +471,7 @@ function mountF3Features() {
     }
 
     return `<div class="f3-state-box">
-      <div class="f3-state-title"><i data-lucide="loader-circle"></i><span>Preparing screening yield…</span></div>
+      <div class="f3-state-title"><i data-lucide="loader-circle" class="f3-spin"></i><span>Preparing screening yield…</span></div>
     </div>`;
   }
 

@@ -322,7 +322,7 @@ function injectF4Styles() {
   style.id = 'aeolus-f4-styles';
   style.textContent = `
     .f4-site-bar{
-      display:flex;flex:0 0 auto;align-items:center;justify-content:space-between;gap:8px;
+      display:flex;flex:0 0 auto;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;
       padding:8px 12px;border-bottom:1px solid var(--line);background:var(--panel);
     }
     .f4-site-pill{
@@ -374,6 +374,30 @@ function injectF4Styles() {
     .f4-docs-close:hover{border-color:var(--line2);color:var(--text)}
     .f4-docs-form{display:flex;gap:6px;align-items:center}
     .f4-docs-form .input{flex:1;min-width:0;font-size:12px;padding:6px 8px}
+    #rightPanel .f4-docs-form .btn.primary,
+    #rightPanel .f4-err-acts .btn.primary{
+      background:var(--accent);
+      border-color:var(--accent);
+      color:#04110f;
+      font-weight:600;
+    }
+    #rightPanel .f4-docs-form .btn.primary:hover:not(:disabled),
+    #rightPanel .f4-err-acts .btn.primary:hover:not(:disabled){
+      background:var(--accent2);
+      border-color:var(--accent2);
+      color:#04110f;
+    }
+    [data-theme="light"] #rightPanel .f4-docs-form .btn.primary,
+    [data-theme="light"] #rightPanel .f4-err-acts .btn.primary,
+    [data-theme="light"] #rightPanel .f4-docs-form .btn.primary:hover:not(:disabled),
+    [data-theme="light"] #rightPanel .f4-err-acts .btn.primary:hover:not(:disabled){
+      color:#ffffff;
+    }
+    #rightPanel .f4-docs-form .btn.primary:disabled,
+    #rightPanel .f4-err-acts .btn.primary:disabled{
+      opacity:.55;
+      cursor:not-allowed;
+    }
     .f4-docs-chips{display:flex;flex-wrap:wrap;gap:5px}
     .f4-docs-chip{
       border:1px solid var(--line2);background:var(--panel);color:var(--text2);
@@ -505,7 +529,14 @@ function mountF4Features() {
   };
 
   const openSignInPopover = () => {
-    document.getElementById('settingsMenu')?.showPopover?.();
+    const menu = document.getElementById('settingsMenu');
+    if (!menu) return;
+    try {
+      menu.showPopover?.();
+    } catch {
+      /* popover may already be open or unsupported */
+    }
+    document.getElementById('loginEmail')?.focus();
   };
 
   const resolveRemoteSiteId = (site) => {
@@ -877,6 +908,7 @@ function mountF4Features() {
 
     let countdownEl = null;
     let countdownTimer = null;
+    let retryBtn = null;
     if (errInfo.kind === 'rate_limited' && errInfo.retryAfter) {
       let remaining = errInfo.retryAfter;
       countdownEl = document.createElement('div');
@@ -894,6 +926,7 @@ function mountF4Features() {
           clearInterval(countdownTimer);
           activeTimers.delete(countdownTimer);
           countdownEl.textContent = 'You can retry now.';
+          if (retryBtn) retryBtn.disabled = false;
         } else {
           countdownEl.textContent = `Retry available in ${remaining}s`;
         }
@@ -925,10 +958,13 @@ function mountF4Features() {
     }
 
     if (errInfo.canRetry) {
-      const retryBtn = document.createElement('button');
+      retryBtn = document.createElement('button');
       retryBtn.type = 'button';
       retryBtn.className = 'btn sm';
       retryBtn.innerHTML = '<i data-lucide="refresh-cw"></i><span>Retry</span>';
+      if (errInfo.kind === 'rate_limited' && errInfo.retryAfter > 0) {
+        retryBtn.disabled = true;
+      }
       retryBtn.addEventListener('click', () => {
         if (!activeTurn) ask(originalText);
       });

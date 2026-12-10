@@ -6,7 +6,7 @@
 - [x] **F2** — Site selector for the 10 Bangladesh sites + resource panel (mean wind speed, Weibull A & k, quarterly speeds, dominant direction) + disclaimer
 - [x] **F3** — Yield panel: physics yield and ML-corrected yield side by side, range, `extrapolating` warning badge, disclaimer
 - [x] **F4** — Assistant tab: site-aware chat (`site_id`), streamed answers, error states, cited document source names
-- [ ] **F5** — AI summary with English/Bangla switch + add to browser-generated report section
+- [x] **F5** — AI summary with English/Bangla switch + add to browser-generated report section
 - [ ] **F6** — Ranking of the 10 sites + non-mutating what-if simulation
 - [ ] **F7** — Polish and demo prep (loading/empty states, mobile check, consistent labels, 3-minute demo path, final live Vercel test)
 
@@ -18,6 +18,15 @@
 - [ ] Test on the live Vercel site (`https://aeolusai.vercel.app/dashboard`) after merge
 - [ ] (Optional for local dev / preview testing against Render) Add `http://localhost:5500` or Vercel preview origin to backend `CORS_ORIGINS`
 - [ ] Inspect `GET /api/v1/sites` in Postman after signing in and delete any of the 5 `DEFAULT_SITES` dummy names (`Kutubdia Coast (study)`, `Bay of Bengal Offshore (study)`, `Rangpur Plains (study)`, `Kuakata Coast (study)`, `Sonagazi, Feni (study)`) if created by earlier login runs
+
+### F5 Bilingual AI Executive Summary & Report Integration
+- **Feature Module & Minimal HTML Wiring:**
+  - Created `js/features/ai-summary.js` (loaded after `/js/features/assistant-chat.js` in `AeolusAi.html`) with scoped styles injected once under `#aeolus-f5-styles` using existing theme CSS variables (plus local dark-surface variable overrides on `.f5-report-summary` so `#reportDialog` remains legible regardless of app light/dark theme).
+  - Added minimal DOM container `<div id="aiSummarySec"></div>` inside `#summarySec` and `<script type="module" src="/js/features/ai-summary.js"></script>` in `AeolusAi.html`. `css/app.css`, `js/api.js`, `js/app.js`, `js/app-2.js`, `js/app-3.js`, and F2–F4 feature files (`sites-resource.js`, `yield-panel.js`, `assistant-chat.js`) remain untouched.
+- **Bilingual AI Executive Summary (`POST /api/v1/sites/{site_id}/summary`):**
+  - Adds an **English / বাংলা** toggle (`language`: `"en"` | `"bn"`) and on-demand **Generate / Refresh / Cancel** controls in `#aiSummarySec` (Site overview tab) and `.f5-report-summary` (`#dashboardView` `overview` view inside `#reportDialog`), sharing state and a per-site/config/language cache (`remoteId:model:count:lat,lon:lang`) to avoid redundant calls against the `20/min` rate limit.
+  - Renders `summary` as sanitized Markdown via `marked` + `DOMPurify` (with UTF-8 Bengali font stack and `lang="bn"` spacing), `model_used` badge, site/resource reference strip, every string item in `warnings[]` (`string[]`), embedded side-by-side `physics_yield` (`Conservative Lower Estimate`) and `ml_yield` (`Upper-range scenario learned from US wind farms`) with `EXTRAPOLATING` banner/badge when `ml_yield.extrapolating === true`, `n_turbines === 0` handling, and mandatory `disclaimer` (`"demo screening data, not bankable"`).
+  - Handles signed-out/sample site, pending `SiteSync` (`syncing`), stale-after-edit banner, loading/waking server, `401` (closes `#reportDialog` before opening `#settingsMenu` popover), `404`, `422`, `429` (`Retry-After` countdown timer), `502`/`503 CHAT_UNAVAILABLE`, timeout, and network errors cleanly without breaking other tabs or the report dialog.
 
 ---
 
@@ -83,6 +92,15 @@
   - Extracts cited `.md` filenames (e.g., `05_data_notes_and_caveats.md`) from streamed answers and renders clickable source chips below the bubble that open `#aiDocsDrawer` and query `GET /api/v1/docs/search?q=&limit=4`.
   - Renders retrieved chunks with `source`, similarity `score`, sanitized Markdown (`marked` + `DOMPurify`), `"Ask in chat"` shortcuts, empty-result handling, and graceful `503 RAG_UNAVAILABLE` handling.
 
+### F5 Bilingual AI Executive Summary & Report Integration
+- **Feature Module & Minimal HTML Wiring:**
+  - Created `js/features/ai-summary.js` (loaded after `/js/features/assistant-chat.js` in `AeolusAi.html`) with scoped styles injected once under `#aeolus-f5-styles` using existing theme CSS variables (plus local dark-surface variable overrides on `.f5-report-summary` so `#reportDialog` remains legible regardless of app light/dark theme).
+  - Added minimal DOM container `<div id="aiSummarySec"></div>` inside `#summarySec` and `<script type="module" src="/js/features/ai-summary.js"></script>` in `AeolusAi.html`. `css/app.css`, `js/api.js`, `js/app.js`, `js/app-2.js`, `js/app-3.js`, and F2–F4 feature files (`sites-resource.js`, `yield-panel.js`, `assistant-chat.js`) remain untouched.
+- **Bilingual AI Executive Summary (`POST /api/v1/sites/{site_id}/summary`):**
+  - Adds an **English / বাংলা** toggle (`language`: `"en"` | `"bn"`) and on-demand **Generate / Refresh / Cancel** controls in `#aiSummarySec` (Site overview tab) and `.f5-report-summary` (`#dashboardView` `overview` view inside `#reportDialog`), sharing state and a per-site/config/language cache (`remoteId:model:count:lat,lon:lang`) to avoid redundant calls against the `20/min` rate limit.
+  - Renders `summary` as sanitized Markdown via `marked` + `DOMPurify` (with UTF-8 Bengali font stack and `lang="bn"` spacing), `model_used` badge, site/resource reference strip, every string item in `warnings[]` (`string[]`), embedded side-by-side `physics_yield` (`Conservative Lower Estimate`) and `ml_yield` (`Upper-range scenario learned from US wind farms`) with `EXTRAPOLATING` banner/badge when `ml_yield.extrapolating === true`, `n_turbines === 0` handling, and mandatory `disclaimer` (`"demo screening data, not bankable"`).
+  - Handles signed-out/sample site, pending `SiteSync` (`syncing`), stale-after-edit banner, loading/waking server, `401` (closes `#reportDialog` before opening `#settingsMenu` popover), `404`, `422`, `429` (`Retry-After` countdown timer), `502`/`503 CHAT_UNAVAILABLE`, timeout, and network errors cleanly without breaking other tabs or the report dialog.
+
 ---
 
 ## Open Questions
@@ -90,9 +108,22 @@
 2. ~~Once the 10 seeded BD sites are integrated in F2, should `SiteSync.load()` stop auto-creating the 5 `DEFAULT_SITES` via `POST /sites` when signed in?~~ **Resolved (pre-F2):** Auto-creation disabled; `DEFAULT_SITES` are kept solely as labeled offline/signed-out sample sites.
 3. Does Render's `CORS_ORIGINS` only allow `https://aeolusai.vercel.app`, or also Vercel preview deployment URLs (`https://*.vercel.app`)?
 
+### F5 Bilingual AI Executive Summary & Report Integration
+- **Feature Module & Minimal HTML Wiring:**
+  - Created `js/features/ai-summary.js` (loaded after `/js/features/assistant-chat.js` in `AeolusAi.html`) with scoped styles injected once under `#aeolus-f5-styles` using existing theme CSS variables (plus local dark-surface variable overrides on `.f5-report-summary` so `#reportDialog` remains legible regardless of app light/dark theme).
+  - Added minimal DOM container `<div id="aiSummarySec"></div>` inside `#summarySec` and `<script type="module" src="/js/features/ai-summary.js"></script>` in `AeolusAi.html`. `css/app.css`, `js/api.js`, `js/app.js`, `js/app-2.js`, `js/app-3.js`, and F2–F4 feature files (`sites-resource.js`, `yield-panel.js`, `assistant-chat.js`) remain untouched.
+- **Bilingual AI Executive Summary (`POST /api/v1/sites/{site_id}/summary`):**
+  - Adds an **English / বাংলা** toggle (`language`: `"en"` | `"bn"`) and on-demand **Generate / Refresh / Cancel** controls in `#aiSummarySec` (Site overview tab) and `.f5-report-summary` (`#dashboardView` `overview` view inside `#reportDialog`), sharing state and a per-site/config/language cache (`remoteId:model:count:lat,lon:lang`) to avoid redundant calls against the `20/min` rate limit.
+  - Renders `summary` as sanitized Markdown via `marked` + `DOMPurify` (with UTF-8 Bengali font stack and `lang="bn"` spacing), `model_used` badge, site/resource reference strip, every string item in `warnings[]` (`string[]`), embedded side-by-side `physics_yield` (`Conservative Lower Estimate`) and `ml_yield` (`Upper-range scenario learned from US wind farms`) with `EXTRAPOLATING` banner/badge when `ml_yield.extrapolating === true`, `n_turbines === 0` handling, and mandatory `disclaimer` (`"demo screening data, not bankable"`).
+  - Handles signed-out/sample site, pending `SiteSync` (`syncing`), stale-after-edit banner, loading/waking server, `401` (closes `#reportDialog` before opening `#settingsMenu` popover), `404`, `422`, `429` (`Retry-After` countdown timer), `502`/`503 CHAT_UNAVAILABLE`, timeout, and network errors cleanly without breaking other tabs or the report dialog.
+
 ---
 
 ## Last Step Summary
+- **Step F5 (on branch `f5-ai-summary`):**
+  - Created `js/features/ai-summary.js` implementing bilingual (`"en"` | `"bn"`) `POST /api/v1/sites/{site_id}/summary` generation, English / বাংলা toggle, shared per-site/config/language caching, sanitized Markdown rendering (`marked` + `DOMPurify`) with Bengali UTF-8 font styling, `model_used` badge, `warnings[]` (`string[]`) list, embedded side-by-side `physics_yield` and `ml_yield` cards (`EXTRAPOLATING` warning banner/badge when `ml_yield.extrapolating === true`, `n_turbines === 0` notice), mandatory API `disclaimer`, and `#dashboardView` (`overview` view) integration inside `#reportDialog` with full error/cooldown/waking/signed-out states.
+  - Added `<div id="aiSummarySec"></div>` inside `#summarySec` and `<script type="module" src="/js/features/ai-summary.js"></script>` in `AeolusAi.html`; left `css/app.css`, `js/api.js`, `js/app.js`, `js/app-2.js`, `js/app-3.js`, and F2–F4 modules untouched.
+  - Verified with `node --check js/features/ai-summary.js`, Node ESM unit assertions covering all exported F5 helpers (`isUuid`, `normalizeLanguage`, `buildSummaryPayload`, `normalizeWarnings`, `renderSummaryMarkdown`, `classifySummaryError`, `buildSummaryMarkup` for Cox's Bazar EN, Sirajganj BN + `extrapolating: true` + `n_turbines: 0` + `warnings[]`, and XSS sanitization), `dev-server.mjs` HTTP `200` checks for `/dashboard` and `/js/features/ai-summary.js`, and live Chrome end-to-end verification against the local backend (`http://localhost:8000`): verified signed-out `#aiSummarySec` & `#reportDialog` (`Sign in` inside `#reportDialog` closes dialog and opens `#settingsMenu`), Cox's Bazar `POST /api/v1/sites/{id}/summary` `200` in `"en"` (`model_used: openai/gpt-oss-120b`, Markdown, side-by-side Physics + ML cards, disclaimer) and `"bn"` (clean Bengali UTF-8 rendering + cache hit back to `"en"` with 0 extra POSTs), `#dashboardView` Overview `.f5-report-summary` sync + language toggle, Sirajganj `warnings[]` + `EXTRAPOLATING` banner/pill + side-by-side yield + disclaimer, and Light/Dark theme contrast (zero uncaught JS errors; confirmed F4 Assistant mounts cleanly on fresh reload).
 - **Step F4 (on branch `f4-site-aware-chat`):**
   - Created `js/features/assistant-chat.js` implementing signed-in site-aware `POST /api/v1/chat/stream` (`site_id` UUID injection, `1..50` / `1..8000` message capping, SSE `thinking`/`token`/`error`/`[DONE]` parsing, `"Checking site data…"` & waking-server pre-token status, Stop/abort, `401`/`404`/`422`/`429` countdown/`502`/`503 CHAT_UNAVAILABLE` error cards, screening disclaimer strip, and clickable cited `.md` source chips) plus the collapsible RAG `GET /api/v1/docs/search?q=&limit=4` Methodology & Docs drawer (`503 RAG_UNAVAILABLE` and empty-results handling).
   - Added minimal `#aiSiteContextBar`, `#aiDocsDrawer`, `#aiDisclaimerStrip`, and `<script>` tag in `AeolusAi.html`, plus minimal `Assistant` delegation hooks (`setSignedInHandler` hoisted to `Assistant` IIFE scope, `app.assistant`) in `js/app.js`.

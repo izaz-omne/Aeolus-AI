@@ -5,7 +5,7 @@
 - [x] **F1b** — Mechanical split of `AeolusAi.html` into `/css/app.css`, `/js/app.js`, `/js/app-2.js`, `/js/app-3.js`, and `js/features/` (zero behavior change)
 - [x] **F2** — Site selector for the 10 Bangladesh sites + resource panel (mean wind speed, Weibull A & k, quarterly speeds, dominant direction) + disclaimer
 - [x] **F3** — Yield panel: physics yield and ML-corrected yield side by side, range, `extrapolating` warning badge, disclaimer
-- [ ] **F4** — Assistant tab: site-aware chat (`site_id`), streamed answers, error states, cited document source names
+- [x] **F4** — Assistant tab: site-aware chat (`site_id`), streamed answers, error states, cited document source names
 - [ ] **F5** — AI summary with English/Bangla switch + add to browser-generated report section
 - [ ] **F6** — Ranking of the 10 sites + non-mutating what-if simulation
 - [ ] **F7** — Polish and demo prep (loading/empty states, mobile check, consistent labels, 3-minute demo path, final live Vercel test)
@@ -71,6 +71,18 @@
 - **Report Dialog Integration:**
   - Subscribes to `ui:dashboard` inside `#reportDialog` (`#dashboardContent`) to render the side-by-side screening yield panel on the `10-year AEP analysis` (`aep`) view and live `overview` view while leaving bankable P50/P75/P90 exceedance fields unpopulated.
 
+### F4 Site-Aware Assistant Chat & RAG Docs Search
+- **Feature Module & Minimal Hooks:**
+  - Created `js/features/assistant-chat.js` (loaded after `/js/features/yield-panel.js` in `AeolusAi.html`) with scoped styles injected once under `#aeolus-f4-styles` using existing theme CSS variables.
+  - Added minimal containers in `AeolusAi.html` (`#aiSiteContextBar`, `#aiDocsDrawer`, `#aiDisclaimerStrip` inside `#assistantSec`) and minimal signed-in delegation hooks inside `Assistant` and `boot()` (`app.assistant = Assistant`) in `js/app.js`. Signed-out built-in planning guide remains completely intact. `css/app.css`, `js/api.js`, `js/app-2.js`, `js/app-3.js`, `js/features/sites-resource.js`, and `js/features/yield-panel.js` remain untouched.
+- **Site-Aware Chat (`POST /api/v1/chat/stream`):**
+  - Routes all signed-in Assistant queries directly to `POST /api/v1/chat/stream` (bypassing client-side `layoutIntent`/`siteQueryIntent` interception so backend tools run on real DB data) with `site_id` set to the active backend site UUID (omitted when no saved site UUID is active) and `messages` capped to `1..50` items (`1..8000` chars).
+  - Preserves adaptive SSE character pacing, smart auto-scroll, `Stop` abort handling, and throttled `marked` + `DOMPurify` + `katex` rendering while displaying `"Checking site data…"` / `"Checking site data & methodology…"` and waking-server indicators prior to the first `token`.
+  - Handles `401` (preserves input + **Sign in** button), `404` (**Retry without site context** / **Retry**), `422`, `429` (`Retry-After` countdown + **Retry**), `502`/`503` (`CHAT_UNAVAILABLE` without crashing), timeout, and network errors cleanly, plus a screening disclaimer strip in `#aiDisclaimerStrip`.
+- **Cited Document Sources & RAG Search (`GET /api/v1/docs/search`):**
+  - Extracts cited `.md` filenames (e.g., `05_data_notes_and_caveats.md`) from streamed answers and renders clickable source chips below the bubble that open `#aiDocsDrawer` and query `GET /api/v1/docs/search?q=&limit=4`.
+  - Renders retrieved chunks with `source`, similarity `score`, sanitized Markdown (`marked` + `DOMPurify`), `"Ask in chat"` shortcuts, empty-result handling, and graceful `503 RAG_UNAVAILABLE` handling.
+
 ---
 
 ## Open Questions
@@ -81,6 +93,10 @@
 ---
 
 ## Last Step Summary
+- **Step F4 (on branch `f4-site-aware-chat`):**
+  - Created `js/features/assistant-chat.js` implementing signed-in site-aware `POST /api/v1/chat/stream` (`site_id` UUID injection, `1..50` / `1..8000` message capping, SSE `thinking`/`token`/`error`/`[DONE]` parsing, `"Checking site data…"` & waking-server pre-token status, Stop/abort, `401`/`404`/`422`/`429` countdown/`502`/`503 CHAT_UNAVAILABLE` error cards, screening disclaimer strip, and clickable cited `.md` source chips) plus the collapsible RAG `GET /api/v1/docs/search?q=&limit=4` Methodology & Docs drawer (`503 RAG_UNAVAILABLE` and empty-results handling).
+  - Added minimal `#aiSiteContextBar`, `#aiDocsDrawer`, `#aiDisclaimerStrip`, and `<script>` tag in `AeolusAi.html`, plus minimal `Assistant` delegation hooks (`setSignedInHandler` hoisted to `Assistant` IIFE scope, `app.assistant`) in `js/app.js`.
+  - Verified with `node --check` on `js/app.js` and `js/features/assistant-chat.js`, Node unit assertions covering all F4 helpers, `dev-server.mjs` HTTP `200` checks, and live Chrome verification against the local backend (`http://localhost:8000`) with zero JS errors: confirmed `site_id` sent for Cox's Bazar, streamed Markdown yield/caveat table + `.f4-source-chip` pills (`04_ml_correction_model.md`, `05_data_notes_and_caveats.md`), `GET /api/v1/docs/search` (`count: 4`, scored Markdown chunks), and Sirajganj `Outside region` + `Site context: Sirajganj` divider. (Minor UI polish noted for F7: `#f4DocsDrawer` Search button contrast against dark panel background.)
 - **Step F3 (on branch `f3-yield-panel`):**
   - Created `js/features/yield-panel.js` implementing the side-by-side Physics Screening Yield (`Conservative Lower Estimate`) and ML-Corrected Upper-Range Scenario (`GET /api/v1/sites/{site_id}/yield/ml`), uncertainty band (`range_cf.low`–`range_cf.high`), CF spread bar, `EXTRAPOLATING` warning banner/badge, `n_turbines === 0` handling, model provenance (`trained_on`, `physics_mae_cf`, `loo_mae_cf`), `caveat`, mandatory API `disclaimer`, and signed-out/syncing/loading/waking/`401`/`404`/`422`/`429`/timeout/network error states.
   - Added minimal `#summaryMain` + `#yieldSec` containers and script tag in `AeolusAi.html`, plus two one-line hooks (`#summaryMain` fallback and `ui:dashboard` event) in `js/app.js`, and wired side-by-side screening yield into `#dashboardView` (`aep` and live `overview` views) without populating bankable P50/P75/P90 fields.

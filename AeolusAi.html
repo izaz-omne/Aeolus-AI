@@ -169,7 +169,10 @@
             <div class="ai-site-chips" id="aiSiteChips" aria-live="polite"></div>
             <div class="ai-site-picker" id="aiSitePicker" aria-label="Choose sites for assistant" hidden></div>
           </section>
+          <section class="f4-site-bar" id="aiSiteContextBar" aria-label="Active site context" hidden></section>
+          <section class="f4-docs-drawer" id="aiDocsDrawer" aria-label="Methodology and documentation search" hidden></section>
           <div class="ai-log" id="aiLog" aria-live="polite"></div>
+          <div class="f4-disclaimer-strip" id="aiDisclaimerStrip" hidden></div>
           <form class="ai-form" id="aiForm"><input class="input" id="aiIn" placeholder="Ask e.g. “what radius for 15 turbines?”" autocomplete="off" maxlength="300"><button class="btn primary" id="aiSendBtn" type="submit" aria-label="Send"><i data-lucide="send-horizontal"></i></button><button class="btn danger ai-stop" id="aiStopBtn" type="button" aria-label="Stop response" title="Stop response" hidden><i data-lucide="square"></i><span>Stop</span></button></form>
         </section>
       </div>
@@ -300,6 +303,7 @@
 <script type="module" src="/js/app.js"></script>
 <script type="module" src="/js/features/sites-resource.js"></script>
 <script type="module" src="/js/features/yield-panel.js"></script>
+<script type="module" src="/js/features/assistant-chat.js"></script>
 <script src="/js/app-2.js"></script>
 <!-- broken-img-handler -->
 <script src="/js/app-3.js"></script>

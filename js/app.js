@@ -2046,6 +2046,7 @@ const Assistant = (() => {
     return { text: `Hi, I'm the AEOLUS planning assistant. Ask me about site radius, turbine count, turbine class, wind data, or what to enter. I use the same layout rules as the map, so my numbers match what you'll see.\n_Built-in guide — no external AI service is used._`, chips };
   };
   let syncActive = () => {};
+  let signedInHandler = null;
 
   /* ---------- UI ---------- */
   const fmtText = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/_(.+?)_/g, '<span class="ai-muted">$1</span>').replace(/\n/g, '<br>');
@@ -2149,15 +2150,19 @@ const Assistant = (() => {
     let busy = null; // busy = AbortController of the reply in progress
     const chatHistory = []; // the server stores nothing, so every request carries the conversation
     const input = $('#aiIn'), sendButton = $('#aiSendBtn'), stopButton = $('#aiStopBtn');
-    stopButton.onclick = () => busy?.abort();
+    stopButton.onclick = () => { if (signedInHandler?.isBusy?.()) signedInHandler.abort?.(); else busy?.abort(); };
     const renderMode = () => { // signed in: AI chat; signed out: built-in guide
       const signedIn = Api.signedIn;
       $('#aiSubtitle').textContent = signedIn ? 'AI chat' : 'Site inputs, radius & sizing';
       $('#aiContext').hidden = signedIn;
       input.placeholder = signedIn ? 'Ask the AI assistant…' : 'Ask e.g. “what radius for 15 turbines?”';
       input.maxLength = signedIn ? MAX_CHARS : 300;
+      signedInHandler?.renderMode?.(signedIn);
     };
-    const welcome = () => add('bot', Api.signedIn ? { text: 'Hi, I’m the AEOLUS AI assistant. Ask me about wind energy, turbines or site selection. I can also work out a layout (give wind direction, lat/lon and turbine count) and answer wind speed or performance for a site or coordinate, e.g. “wind speed at Kutubdia Coast”.' } : greet());
+    const welcome = () => {
+      if (Api.signedIn && signedInHandler?.renderWelcome) { signedInHandler.renderWelcome(); return; }
+      add('bot', Api.signedIn ? { text: 'Hi, I’m the AEOLUS AI assistant. Ask me about wind energy, turbines or site selection. I can also work out a layout (give wind direction, lat/lon and turbine count) and answer wind speed or performance for a site or coordinate, e.g. “wind speed at Kutubdia Coast”.' } : greet());
+    };
     const waitAbortable = (ms, signal) => new Promise(resolve => {
       if (ms <= 0 || signal.aborted) { resolve(); return; }
       const done = () => { clearTimeout(t); signal.removeEventListener('abort', done); resolve(); };
@@ -2470,9 +2475,11 @@ const Assistant = (() => {
     };
     Api.onChange((signedIn, expired) => {
       renderMode();
+      signedInHandler?.onAuthChange?.(signedIn, expired);
       if (expired) return; // keep the conversation for after signing in again
       if (!signedIn) { busy?.abort(); chatHistory.length = 0; input.value = ''; }
-      if (!chatHistory.length) { log.replaceChildren(); welcome(); }
+      const hasHistory = chatHistory.length > 0 || !!signedInHandler?.hasHistory?.();
+      if (!hasHistory) { log.replaceChildren(); welcome(); }
     });
     renderMode();
 
@@ -2517,8 +2524,9 @@ const Assistant = (() => {
       }
     };
     const ask = q => {
-      if (!q.trim() || busy) return;
+      if (!q.trim() || busy || signedInHandler?.isBusy?.()) return;
       if (Api.signedIn) {
+        if (signedInHandler?.ask) { signedInHandler.ask(q); return; }
         // layout and site maths run here first (the server can't see sites and its arithmetic is unreliable);
         // the LLM only gets involved for other questions, or to explain these numbers on request
         let r = null; try { r = layoutIntent(q) || siteQueryIntent(q); } catch (e) { console.error(e); }
@@ -2533,7 +2541,7 @@ const Assistant = (() => {
       let r; try { r = answer(q, [...selectedSiteIds]); } catch (e) { console.error(e); r = { text: 'Sorry, I could not work that out. Try rephrasing, e.g. “radius for 12 turbines”.' }; }
       deliver(q, r);
     };
-    $('#aiForm').onsubmit = e => { e.preventDefault(); const q = input.value; if (busy || !q.trim()) return; input.value = ''; ask(q); };
+    $('#aiForm').onsubmit = e => { e.preventDefault(); const q = input.value; if (busy || signedInHandler?.isBusy?.() || !q.trim()) return; input.value = ''; ask(q); };
     syncActive = (active, focusInput) => {
       fab.classList.toggle('on', active);
       fab.hidden = active;
@@ -2551,7 +2559,7 @@ const Assistant = (() => {
     $('#aiClose').onclick = onClose;
     icons();
   }
-  return { mount, answer, setActive: (active, focusInput) => syncActive(active, focusInput) };
+  return { mount, answer, setActive: (active, focusInput) => syncActive(active, focusInput), setSignedInHandler: h => { signedInHandler = h; } };
 })();
 
 /* ============================================================
@@ -4011,6 +4019,7 @@ function renderSceneSettings() {
 function boot() {
   window.app = app; window.store = store;
   app.siteSync = SiteSync;
+  app.assistant = Assistant;
   const gl = webglAvailable();
   DEFAULT_SITES.forEach(o => store.addSite({ ...o, isSample: true }));
   // events → views (both views read the same store)

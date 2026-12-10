@@ -2046,6 +2046,7 @@ const Assistant = (() => {
     return { text: `Hi, I'm the AEOLUS planning assistant. Ask me about site radius, turbine count, turbine class, wind data, or what to enter. I use the same layout rules as the map, so my numbers match what you'll see.\n_Built-in guide — no external AI service is used._`, chips };
   };
   let syncActive = () => {};
+  let signedInHandler = null;
 
   /* ---------- UI ---------- */
   const fmtText = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/_(.+?)_/g, '<span class="ai-muted">$1</span>').replace(/\n/g, '<br>');
@@ -2147,7 +2148,6 @@ const Assistant = (() => {
     const LOCAL_THINK_MAX_MS = 1600; // max base thinking delay for local answers (ms)
     const LOCAL_THINK_CAP_MS = 2000; // hard cap including length adjustment (ms)
     let busy = null; // busy = AbortController of the reply in progress
-    let signedInHandler = null;
     const chatHistory = []; // the server stores nothing, so every request carries the conversation
     const input = $('#aiIn'), sendButton = $('#aiSendBtn'), stopButton = $('#aiStopBtn');
     stopButton.onclick = () => { if (signedInHandler?.isBusy?.()) signedInHandler.abort?.(); else busy?.abort(); };

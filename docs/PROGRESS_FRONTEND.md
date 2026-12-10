@@ -7,7 +7,7 @@
 - [x] **F3** — Yield panel: physics yield and ML-corrected yield side by side, range, `extrapolating` warning badge, disclaimer
 - [x] **F4** — Assistant tab: site-aware chat (`site_id`), streamed answers, error states, cited document source names
 - [x] **F5** — AI summary with English/Bangla switch + add to browser-generated report section
-- [ ] **F6** — Ranking of the 10 sites + non-mutating what-if simulation
+- [x] **F6** — Ranking of the 10 sites + non-mutating what-if simulation
 - [ ] **F7** — Polish and demo prep (loading/empty states, mobile check, consistent labels, 3-minute demo path, final live Vercel test)
 
 ## Manual Tasks (Pallab Only)
@@ -18,15 +18,6 @@
 - [ ] Test on the live Vercel site (`https://aeolusai.vercel.app/dashboard`) after merge
 - [ ] (Optional for local dev / preview testing against Render) Add `http://localhost:5500` or Vercel preview origin to backend `CORS_ORIGINS`
 - [ ] Inspect `GET /api/v1/sites` in Postman after signing in and delete any of the 5 `DEFAULT_SITES` dummy names (`Kutubdia Coast (study)`, `Bay of Bengal Offshore (study)`, `Rangpur Plains (study)`, `Kuakata Coast (study)`, `Sonagazi, Feni (study)`) if created by earlier login runs
-
-### F5 Bilingual AI Executive Summary & Report Integration
-- **Feature Module & Minimal HTML Wiring:**
-  - Created `js/features/ai-summary.js` (loaded after `/js/features/assistant-chat.js` in `AeolusAi.html`) with scoped styles injected once under `#aeolus-f5-styles` using existing theme CSS variables (plus local dark-surface variable overrides on `.f5-report-summary` so `#reportDialog` remains legible regardless of app light/dark theme).
-  - Added minimal DOM container `<div id="aiSummarySec"></div>` inside `#summarySec` and `<script type="module" src="/js/features/ai-summary.js"></script>` in `AeolusAi.html`. `css/app.css`, `js/api.js`, `js/app.js`, `js/app-2.js`, `js/app-3.js`, and F2–F4 feature files (`sites-resource.js`, `yield-panel.js`, `assistant-chat.js`) remain untouched.
-- **Bilingual AI Executive Summary (`POST /api/v1/sites/{site_id}/summary`):**
-  - Adds an **English / বাংলা** toggle (`language`: `"en"` | `"bn"`) and on-demand **Generate / Refresh / Cancel** controls in `#aiSummarySec` (Site overview tab) and `.f5-report-summary` (`#dashboardView` `overview` view inside `#reportDialog`), sharing state and a per-site/config/language cache (`remoteId:model:count:lat,lon:lang`) to avoid redundant calls against the `20/min` rate limit.
-  - Renders `summary` as sanitized Markdown via `marked` + `DOMPurify` (with UTF-8 Bengali font stack and `lang="bn"` spacing), `model_used` badge, site/resource reference strip, every string item in `warnings[]` (`string[]`), embedded side-by-side `physics_yield` (`Conservative Lower Estimate`) and `ml_yield` (`Upper-range scenario learned from US wind farms`) with `EXTRAPOLATING` banner/badge when `ml_yield.extrapolating === true`, `n_turbines === 0` handling, and mandatory `disclaimer` (`"demo screening data, not bankable"`).
-  - Handles signed-out/sample site, pending `SiteSync` (`syncing`), stale-after-edit banner, loading/waking server, `401` (closes `#reportDialog` before opening `#settingsMenu` popover), `404`, `422`, `429` (`Retry-After` countdown timer), `502`/`503 CHAT_UNAVAILABLE`, timeout, and network errors cleanly without breaking other tabs or the report dialog.
 
 ---
 
@@ -101,6 +92,18 @@
   - Renders `summary` as sanitized Markdown via `marked` + `DOMPurify` (with UTF-8 Bengali font stack and `lang="bn"` spacing), `model_used` badge, site/resource reference strip, every string item in `warnings[]` (`string[]`), embedded side-by-side `physics_yield` (`Conservative Lower Estimate`) and `ml_yield` (`Upper-range scenario learned from US wind farms`) with `EXTRAPOLATING` banner/badge when `ml_yield.extrapolating === true`, `n_turbines === 0` handling, and mandatory `disclaimer` (`"demo screening data, not bankable"`).
   - Handles signed-out/sample site, pending `SiteSync` (`syncing`), stale-after-edit banner, loading/waking server, `401` (closes `#reportDialog` before opening `#settingsMenu` popover), `404`, `422`, `429` (`Retry-After` countdown timer), `502`/`503 CHAT_UNAVAILABLE`, timeout, and network errors cleanly without breaking other tabs or the report dialog.
 
+### F6 Bangladesh 10-Site Ranking & Non-Mutating What-If Simulator
+- **Feature Module & Minimal HTML Wiring:**
+  - Created `js/features/ranking-whatif.js` (loaded after `/js/features/ai-summary.js` in `AeolusAi.html`) with scoped styles injected once under `#aeolus-f6-styles` using theme CSS variables and high-specificity `#rightPanel .f6-primary-btn` rules so primary action buttons maintain crisp contrast against `.panel .btn` in both dark and light themes.
+  - Added minimal DOM containers `<div id="whatIfSec"></div><div id="rankingSec"></div>` inside `#summarySec` and `<script type="module" src="/js/features/ranking-whatif.js"></script>` in `AeolusAi.html`. Left `css/app.css`, `js/api.js`, `js/app.js`, `js/app-2.js`, `js/app-3.js`, and F2–F5 feature files untouched.
+- **Bangladesh Reference Site Ranking (`GET /api/v1/reference-sites/rank` + `GET /api/v1/turbine-classes`):**
+  - Populates turbine class options from `GET /api/v1/turbine-classes` (with `g36`/`g45`/`g62` defaults) and provides `sort_by` controls (`physics_cf`, `corrected_cf`, `mean_ws_ms`, `physics_aep_mwh`, `corrected_aep_mwh`).
+  - Renders all 10 ranked BD sites (`rank`, `name`, `code`, `n_turbines`, `mean_ws_ms`, side-by-side `physics_cf`/`physics_aep_mwh` lower baseline and `corrected_cf`/`corrected_aep_mwh` upper-range scenario learned from US wind farms, `range_cf.low`–`high`, `factor`, and prominent `EXTRAPOLATING` badge when `extrapolating === true`), click/keyboard-to-select matching workspace site, `model` provenance (`trained_on`, `physics_mae_cf`, `loo_mae_cf`), `caveat`, and mandatory API `disclaimer` (`"demo screening data, not bankable"`).
+- **Non-Mutating What-If Simulator (`POST /api/v1/sites/{site_id}/what-if` + Confirmed `PATCH /api/v1/sites/{site_id}`):**
+  - Provides temporary count (`1..80` slider + numeric input + `+50%`/`×2`/`g62` quick presets) and turbine class controls, clearly marked **"Preview only — saved site layout is unchanged"**, running on explicit user trigger (`Run preview` / Enter / preset).
+  - Compares `baseline` vs `scenario` (`n_turbines`, `turbine_class_id`, `installed_capacity_mw`, side-by-side Physics & ML AEP/CF, `range_cf`) and `delta` (guarding `null` `*_pct_change` as `"N/A"` when baseline has `0` turbines), plus `EXTRAPOLATING` banner, `model` provenance, `caveat`, and mandatory API `disclaimer`.
+  - Optional **"Apply Scenario to Site"** reveals an inline confirmation listing only changed `SitePatch` keys (`count` and/or `model` — never `turbine_class_id`, never `null`). On confirmation, sends `PATCH /api/v1/sites/{site_id}`, updates the store site in place from `SiteOut`, refreshes MapView/SceneView/UI panels, and emits `sites:synced` without triggering a duplicate `SiteSync` push.
+
 ---
 
 ## Open Questions
@@ -108,18 +111,13 @@
 2. ~~Once the 10 seeded BD sites are integrated in F2, should `SiteSync.load()` stop auto-creating the 5 `DEFAULT_SITES` via `POST /sites` when signed in?~~ **Resolved (pre-F2):** Auto-creation disabled; `DEFAULT_SITES` are kept solely as labeled offline/signed-out sample sites.
 3. Does Render's `CORS_ORIGINS` only allow `https://aeolusai.vercel.app`, or also Vercel preview deployment URLs (`https://*.vercel.app`)?
 
-### F5 Bilingual AI Executive Summary & Report Integration
-- **Feature Module & Minimal HTML Wiring:**
-  - Created `js/features/ai-summary.js` (loaded after `/js/features/assistant-chat.js` in `AeolusAi.html`) with scoped styles injected once under `#aeolus-f5-styles` using existing theme CSS variables (plus local dark-surface variable overrides on `.f5-report-summary` so `#reportDialog` remains legible regardless of app light/dark theme).
-  - Added minimal DOM container `<div id="aiSummarySec"></div>` inside `#summarySec` and `<script type="module" src="/js/features/ai-summary.js"></script>` in `AeolusAi.html`. `css/app.css`, `js/api.js`, `js/app.js`, `js/app-2.js`, `js/app-3.js`, and F2–F4 feature files (`sites-resource.js`, `yield-panel.js`, `assistant-chat.js`) remain untouched.
-- **Bilingual AI Executive Summary (`POST /api/v1/sites/{site_id}/summary`):**
-  - Adds an **English / বাংলা** toggle (`language`: `"en"` | `"bn"`) and on-demand **Generate / Refresh / Cancel** controls in `#aiSummarySec` (Site overview tab) and `.f5-report-summary` (`#dashboardView` `overview` view inside `#reportDialog`), sharing state and a per-site/config/language cache (`remoteId:model:count:lat,lon:lang`) to avoid redundant calls against the `20/min` rate limit.
-  - Renders `summary` as sanitized Markdown via `marked` + `DOMPurify` (with UTF-8 Bengali font stack and `lang="bn"` spacing), `model_used` badge, site/resource reference strip, every string item in `warnings[]` (`string[]`), embedded side-by-side `physics_yield` (`Conservative Lower Estimate`) and `ml_yield` (`Upper-range scenario learned from US wind farms`) with `EXTRAPOLATING` banner/badge when `ml_yield.extrapolating === true`, `n_turbines === 0` handling, and mandatory `disclaimer` (`"demo screening data, not bankable"`).
-  - Handles signed-out/sample site, pending `SiteSync` (`syncing`), stale-after-edit banner, loading/waking server, `401` (closes `#reportDialog` before opening `#settingsMenu` popover), `404`, `422`, `429` (`Retry-After` countdown timer), `502`/`503 CHAT_UNAVAILABLE`, timeout, and network errors cleanly without breaking other tabs or the report dialog.
-
 ---
 
 ## Last Step Summary
+- **Step F6 (on branch `f6-ranking-whatif`):**
+  - Created `js/features/ranking-whatif.js` implementing `GET /api/v1/reference-sites/rank` (all 10 BD sites, `sort_by` & `turbine_class_id` controls, side-by-side Physics & ML upper-range metrics, `range_cf`, `factor`, `EXTRAPOLATING` badge, click-to-select matching site, provenance, caveat, mandatory disclaimer) and non-mutating `POST /api/v1/sites/{site_id}/what-if` (`count` `1..80` + `turbine_class_id` preview, `"Preview only — saved site layout is unchanged"`, `baseline` vs `scenario` + `delta` with `"N/A"` guard for `null` percentages, `EXTRAPOLATING` banner, provenance/caveat/disclaimer, and explicitly-confirmed `PATCH /api/v1/sites/{site_id}` sending only changed `SitePatch` keys `{ count, model }`).
+  - Added minimal `<div id="whatIfSec"></div><div id="rankingSec"></div>` inside `#summarySec` and `<script type="module" src="/js/features/ranking-whatif.js"></script>` in `AeolusAi.html`; left `css/app.css`, `js/api.js`, `js/app.js`, `js/app-2.js`, `js/app-3.js`, and F2–F5 modules untouched.
+  - Verified with `node --check js/features/ranking-whatif.js`, Node ESM unit assertions covering `SORT_OPTIONS`, `DEFAULT_TURBINE_CLASSES`, `isUuid`, `normalizeSortBy`, `normalizeTurbineClassId`, `buildRankQueryPath`, `buildWhatIfPayload`, `buildSitePatch`, `formatPctChange` (`null` -> `"N/A"`), `classifyF6Error`, `matchReferenceToSite`, `buildRankingMarkup` (10 BD sites + Sirajganj `extrapolating: true` + XSS escaping), and `buildWhatIfMarkup` (0-turbine baseline `null` percentage guard + `extrapolating: true` + `Confirm & Save` + XSS escaping), `dev-server.mjs` HTTP `200` checks for `/dashboard` and `/js/features/ranking-whatif.js`, and live Chrome E2E verification against `http://localhost:8000` (`0` uncaught JS errors): verified signed-out `#rankingSec` & `#whatIfSec` states, all 10 BD ranked sites with side-by-side Physics + ML upper-range values + Sirajganj `EXTRAPOLATING` badge + `sort_by` (`mean_ws_ms`, `corrected_cf`) + `turbine_class_id` (`g62`) switching + click-to-select Sirajganj, non-mutating Sirajganj What-If (`20 × g45`, `"Preview only — saved site layout is unchanged"`, `EXTRAPOLATING` alert, `#configSec` unchanged), Cox's Bazar confirmed Apply (`count: 30 → 32`, `model: g36 → g45`, Cancel no-op, Confirm & Save `PATCH 200` refreshing `#configSec` & F3 `#yieldSec` with zero duplicate `SiteSync` errors, then restored cleanly to `30 × g36`), Dark/Light theme contrast, and `Wind conditions` / `Assistant` / `3D` view regressions.
 - **Step F5 (on branch `f5-ai-summary`):**
   - Created `js/features/ai-summary.js` implementing bilingual (`"en"` | `"bn"`) `POST /api/v1/sites/{site_id}/summary` generation, English / বাংলা toggle, shared per-site/config/language caching, sanitized Markdown rendering (`marked` + `DOMPurify`) with Bengali UTF-8 font styling, `model_used` badge, `warnings[]` (`string[]`) list, embedded side-by-side `physics_yield` and `ml_yield` cards (`EXTRAPOLATING` warning banner/badge when `ml_yield.extrapolating === true`, `n_turbines === 0` notice), mandatory API `disclaimer`, and `#dashboardView` (`overview` view) integration inside `#reportDialog` with full error/cooldown/waking/signed-out states.
   - Added `<div id="aiSummarySec"></div>` inside `#summarySec` and `<script type="module" src="/js/features/ai-summary.js"></script>` in `AeolusAi.html`; left `css/app.css`, `js/api.js`, `js/app.js`, `js/app-2.js`, `js/app-3.js`, and F2–F4 modules untouched.

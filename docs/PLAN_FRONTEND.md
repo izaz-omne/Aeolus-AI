@@ -22,6 +22,7 @@ Each step may run in a fresh session with no prior memory. **At the start of eve
 8. **Git discipline:** Work one step at a time on a git branch named for the step. Never push to `main` and do not run `git push`; tell Pallab the commands instead. After each step, tell Pallab exactly how to test it locally and then on the Vercel preview or production.
 9. **Backend boundary:** Do not edit the backend repo. If the backend needs a change, tell Pallab what to ask for.
 10. **Ask before guessing:** If something is unknown, ask Pallab before building.
+11. **Feature file layout (from F2 onward):** New feature code goes into `js/features/*.js` as separate files loaded after `/js/app.js` using absolute `/` paths; `AeolusAi.html` receives only minimal edits (e.g., a `<script>` tag and a container element). Keep `css/app.css`, `js/app.js`, `js/app-2.js`, and `js/app-3.js` intact unless a minimal hook is strictly needed.
 
 ---
 
@@ -29,10 +30,15 @@ Each step may run in a fresh session with no prior memory. **At the start of eve
 
 ### Existing Frontend Architecture (Inspected in F1)
 - **Framework:** Zero-build static HTML/CSS/vanilla ES modules (`package.json` runs `node dev-server.mjs` on port `5500`; `vercel.json` rewrites `/dashboard` and `/dashboard/` to `/AeolusAi.html`).
-- **Pages & Modules:**
+- **Pages & Modules (Updated in F1b):**
   - `index.html`: Landing page linking to `/dashboard`.
-  - `AeolusAi.html`: Full dashboard app (map/3D twin, site config, right-hand tabs `Site overview` / `Wind conditions` / `Assistant`, plus `#reportDialog` with browser dashboard view `#dashboardView` and PDF.js viewer `#reportViewer`).
+  - `AeolusAi.html`: Shell HTML for the dashboard workspace (`#app` + `#reportDialog` markup) and `<script type="importmap">` for Three.js; loads `/css/app.css`, `/js/app.js` (`type="module"`), `/js/app-2.js`, and `/js/app-3.js` using absolute `/` paths.
+  - `css/app.css` (extracted in F1b): All dashboard, theme, modal, and report styles.
   - `js/api.js` (added in F1): Modular API client & auth layer (`Api`, `ApiError`, `API_CONFIG`, `resolveApiBase`, `formatHttpError`).
+  - `js/app.js` (extracted in F1b): Main dashboard ES module (`Store`, `MapView`, `SceneView`, `SiteSync`, `Assistant`, `UI`, PDF/assessment report viewer, `boot()`).
+  - `js/app-2.js` (extracted in F1b): Classic script for iframe `Escape` key `close-fullscreen` `postMessage`.
+  - `js/app-3.js` (extracted in F1b): Classic script for broken-image placeholder/retry handler (`__brokenImgHandler`).
+  - `js/features/` (created in F1b): Directory for F2–F7 feature scripts (`js/features/*.js`), loaded after `/js/app.js`.
 - **CDN Libraries Already Used:** MapLibre GL `4.7.1`, Three.js `0.160.0`, Lucide `0.460.0`, KaTeX `0.16.22`, Marked `12.0.2`, DOMPurify `3.2.6`, PDF.js `4.10.38`.
 - **Auth & Token Storage:**
   - Base URL config: `http://localhost:8000/api/v1` on `localhost`/`127.0.0.1`, `https://aeolus-api.onrender.com/api/v1` otherwise, overridable via `window.AEOLUS_CONFIG.apiBase`, `<meta name="aeolus-api-base">`, or `sessionStorage['aeolusApiBase']`.
@@ -111,4 +117,4 @@ Each step may run in a fresh session with no prior memory. **At the start of eve
 1. What you did and which files changed.
 2. How Pallab tests it (local first, then on Vercel), with exact commands and what a pass looks like.
 3. What you could not verify or assumed.
-4. A section titled `NEXT PROMPT` containing, inside one code block, a complete ready-to-paste prompt for the next step. It must restate the `SESSION RULE` and all 10 `STANDING RULES` in full, say which step it is, tell the agent to read `docs/PLAN_FRONTEND.md` and `docs/PROGRESS_FRONTEND.md` first, require updating `docs/PROGRESS_FRONTEND.md`, and require the same final-message format including another `NEXT PROMPT`, so the chain continues until F7.
+4. A section titled `NEXT PROMPT` containing, inside one code block, a complete ready-to-paste prompt for the next step. It must restate the `SESSION RULE` and all 11 `STANDING RULES` in full, say which step it is, tell the agent to read `docs/PLAN_FRONTEND.md` and `docs/PROGRESS_FRONTEND.md` first, require updating `docs/PROGRESS_FRONTEND.md`, and require the same final-message format including another `NEXT PROMPT`, so the chain continues until F7.

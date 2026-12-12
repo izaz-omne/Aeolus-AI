@@ -1,0 +1,153 @@
+// "AI" FAQ assistant for the landing page. Answers are scripted from the page's own content;
+// nothing typed here is sent anywhere.
+(() => {
+  const BOOK = 'To use Aeolus AI, please book a demo. Press "Book Demo" below and leave your name and work email.';
+
+  // keys: word beginnings that point to an answer. book: show the Book Demo button.
+  const faqs = [
+    { q: "About Aeolus AI", keys: ["aeolus", "about", "platform", "website", "company", "offshore wind", "what do you"], a: "Aeolus AI applies machine learning to offshore wind. You set a project area in the Bay of Bengal, and it models a turbine layout and its energy potential." },
+    { q: "How it works", keys: ["how does", "how it works", "work", "step", "process", "approach"], a: "Four steps:\n1. Choose a coordinate\n2. Set the project radius\n3. Place turbines\n4. Estimate energy" },
+    { q: "Coverage area", keys: ["area", "where", "location", "bay", "bengal", "bangladesh", "region", "coordinate", "latitude", "longitude", "radius", "site"], a: "The site planner works in the Bay of Bengal. You choose a latitude, a longitude and a project radius from 10 km to 50 km." },
+    { q: "Data and models", keys: ["data", "model", "machine learning", "ml", "artificial intelligence", "xgboost", "prophet", "bayesian", "era5", "wake", "accura"], a: "Wind records: ERA5, 10 years\nBias correction: XGBoost\nTurbine layout: wake-aware placement with Bayesian optimization\nEnergy forecast: Prophet + XGBoost" },
+    { q: "Energy forecasts", keys: ["energy", "forecast", "yield", "outlook", "p50", "p90", "production", "power"], a: "One-year and ten-year energy yield outlooks, with P50 / P90 scenarios. Forecasts are estimates, not guaranteed output." },
+    { q: "Costs and returns", keys: ["financ", "econom", "capex", "opex", "lcoe", "irr", "payback", "return", "profit", "invest", "report"], a: "The financial report covers CAPEX, OPEX, LCOE (cost of energy), IRR (project returns), payback period and P50 / P90 energy scenarios. Estimates depend on project inputs and assumptions." },
+    { q: "Climate goals", keys: ["climate", "clean", "sustainab", "goal", "sdg", "environment", "renewable"], a: "Aeolus AI supports UN Sustainable Development Goal 7 (affordable and clean energy) and Goal 13 (climate action) by helping teams assess offshore wind potential." },
+    { q: "How can I use it?", book: true, keys: ["use", "using", "try", "start", "access", "demo", "book", "sign", "register", "account", "buy", "price", "pricing", "cost of aeolus", "subscri", "contact", "planner", "dashboard"], a: BOOK },
+  ];
+  const fallback = { book: true, a: "I can answer questions about this website. Pick a question below, or book a demo to talk about your project." };
+  const greeting = { a: "Hi, I'm AI, the Aeolus AI assistant. Ask me about the platform." };
+
+  const clean = (text) => ` ${text.toLowerCase().replace(/[^a-z0-9]+/g, " ").trim()} `;
+  // Short words must match whole ("use", "ml"), longer ones may be a word beginning ("financ").
+  const hit = (text, key) => text.includes(key.length < 5 ? ` ${key} ` : ` ${key}`);
+
+  function answerFor(question) {
+    const text = clean(question);
+    const exact = faqs.find((faq) => clean(faq.q) === text);
+    if (exact) return exact;
+    if (/^ (hi|hello|hey|salam|assalamu alaikum) $/.test(text)) return greeting;
+    // Wanting to use or buy the product always leads to booking.
+    if (/ (i want|i d like|can i|how (can|do) i) (to )?(use|try|start|get|buy|access|book)| (price|pricing|demo|book|subscri)/.test(text)) return faqs.at(-1);
+    let best = fallback;
+    let bestScore = 0;
+    for (const faq of faqs) {
+      const score = faq.keys.filter((key) => hit(text, key)).reduce((sum, key) => sum + key.length, 0);
+      if (score > bestScore) [best, bestScore] = [faq, score];
+    }
+    return best;
+  }
+
+  const el = (tag, className, text) => {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text) node.textContent = text;
+    return node;
+  };
+
+  // Two four-point sparkles, the usual mark for an AI assistant.
+  const LOGO = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4c.9 4.6 2.9 6.6 7.5 7.5C12.9 12.4 10.9 14.4 10 19c-.9-4.6-2.9-6.6-7.5-7.5C7.1 10.6 9.1 8.6 10 4z"/><path d="M18 2.5c.4 2.1 1.4 3.1 3.5 3.5-2.1.4-3.1 1.4-3.5 3.5-.4-2.1-1.4-3.1-3.5-3.5 2.1-.4 3.1-1.4 3.5-3.5z"/></svg>';
+
+  const toggle = el("button", "faq-toggle");
+  toggle.type = "button";
+  toggle.setAttribute("aria-controls", "faq-panel");
+  toggle.innerHTML = LOGO;
+
+  const panel = el("section", "faq-panel");
+  panel.id = "faq-panel";
+  panel.setAttribute("role", "dialog");
+  panel.setAttribute("aria-label", "AI assistant");
+  panel.innerHTML = `
+    <header class="faq-head">
+      <span class="faq-avatar">${LOGO}</span>
+      <div><strong>AI</strong><small>Aeolus AI assistant</small></div>
+      <button type="button" class="faq-close" aria-label="Close chat">×</button>
+    </header>
+    <div class="faq-log" aria-live="polite"></div>
+    <div class="faq-chips" aria-label="Common questions"></div>
+    <form class="faq-form">
+      <input type="text" aria-label="Your question" placeholder="Type your question" maxlength="200" autocomplete="off">
+      <button type="submit">Send</button>
+    </form>`;
+
+  const log = panel.querySelector(".faq-log");
+  const input = panel.querySelector("input");
+
+  function say(who, text) {
+    const bubble = el("div", `faq-msg faq-msg-${who}`, text);
+    log.append(bubble);
+    return bubble;
+  }
+
+  const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+
+  // The answer is ready at once; the pause and word-by-word reveal make it read like a reply being written.
+  async function ask(question) {
+    const asked = say("user", question);
+    const reply = answerFor(question);
+    const bubble = say("bot", "");
+    const show = () => { log.scrollTop = asked.offsetTop - 12; };
+    bubble.classList.add("faq-thinking");
+    bubble.setAttribute("aria-label", "AI is typing");
+    bubble.append(el("i"), el("i"), el("i"));
+    show();
+    await wait(700 + Math.random() * 700);
+
+    bubble.classList.remove("faq-thinking");
+    bubble.removeAttribute("aria-label");
+    bubble.textContent = "";
+    if (calm.matches) {
+      bubble.textContent = reply.a;
+    } else {
+      bubble.setAttribute("aria-busy", "true");
+      for (const word of reply.a.split(/(?<=\s)/)) {
+        bubble.textContent += word;
+        show();
+        await wait(25 + Math.random() * 45);
+      }
+      bubble.removeAttribute("aria-busy");
+    }
+    if (reply.book) {
+      const book = el("button", "faq-book", "Book Demo →");
+      book.type = "button";
+      book.addEventListener("click", () => {
+        setOpen(false);
+        document.querySelector("#contact").scrollIntoView();
+        document.querySelector("#name").focus({ preventScroll: true });
+      });
+      bubble.append(book);
+    }
+    show();
+  }
+
+  function setOpen(open) {
+    panel.hidden = !open;
+    toggle.setAttribute("aria-expanded", String(open));
+    toggle.setAttribute("aria-label", open ? "Close AI chat" : "Open AI chat");
+    if (open) input.focus();
+  }
+
+  for (const faq of faqs) {
+    const chip = el("button", "", faq.q);
+    chip.type = "button";
+    chip.addEventListener("click", () => ask(faq.q));
+    panel.querySelector(".faq-chips").append(chip);
+  }
+
+  panel.querySelector("form").addEventListener("submit", (event) => {
+    event.preventDefault();
+    const question = input.value.trim();
+    if (!question) return;
+    input.value = "";
+    ask(question);
+  });
+  toggle.addEventListener("click", () => setOpen(panel.hidden));
+  panel.querySelector(".faq-close").addEventListener("click", () => { setOpen(false); toggle.focus(); });
+  panel.addEventListener("keydown", (event) => {
+    if (event.key === "Escape") { setOpen(false); toggle.focus(); }
+  });
+
+  document.body.append(panel, toggle);
+  say("bot", greeting.a);
+  setOpen(false);
+})();

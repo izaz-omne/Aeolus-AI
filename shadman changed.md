@@ -7,8 +7,8 @@ A record of every change Shadman makes to this project, newest first.
 ## Where to change the email for demo requests
 
 1. Open the file `js/demo-form.js`.
-2. Find line 3: `const DEMO_EMAIL = "";`
-3. Type your email between the quotes, for example `const DEMO_EMAIL = "team@example.com";`
+2. Find line 3, which starts with `const DEMO_EMAIL =`.
+3. Put the email you want between the quotes, for example `const DEMO_EMAIL = "team@example.com";`
 4. Save the file and refresh the page.
 5. Press "Book Demo" once yourself. FormSubmit sends an activation email to your address (check spam too). Click the link in it. That first test shows "could not be sent" on the page, which is normal.
 6. Press "Book Demo" again. The request should now arrive in your inbox.
@@ -16,6 +16,11 @@ A record of every change Shadman makes to this project, newest first.
 While the quotes are empty, the form says "Demo requests are not set up yet." and sends nothing. The email is visible to anyone who looks at the page's code, so a shared team address is better than a personal one. For the live website, the change also has to be committed, pushed and deployed.
 
 ## Changes
+
+### 2026-12-12: Set the email for demo requests
+- **What changed:** Demo requests now go to the address set on line 3 of `js/demo-form.js`. It still has to be activated once through the FormSubmit email.
+- **Files:** `js/demo-form.js`
+- **Why:** Shadman gave the address to use.
 
 ### 2026-12-12: Chat assistant typing effect and new icon
 - **What changed:** Replies now show "typing" dots for about a second and then appear word by word. The chat button is smaller, with a new sparkle icon on a blue-green background, and the same icon appears in the chat header. The answers themselves are still pre-written.

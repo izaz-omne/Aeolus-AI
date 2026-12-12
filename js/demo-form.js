@@ -1,6 +1,6 @@
 // Demo requests from the "Book Demo" form are emailed through FormSubmit (https://formsubmit.co).
 // PUT YOUR EMAIL BETWEEN THE QUOTES BELOW, for example: const DEMO_EMAIL = "team@example.com";
-const DEMO_EMAIL = "";
+const DEMO_EMAIL = "izaz.orbit@gmail.com";
 
 (() => {
   const form = document.querySelector("#demo-form");

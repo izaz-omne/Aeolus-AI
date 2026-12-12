@@ -6,16 +6,21 @@ A record of every change Shadman makes to this project, newest first.
 
 ## Where to change the email for demo requests
 
-1. Open the file `js/demo-form.js`.
-2. Find line 3, which starts with `const DEMO_EMAIL =`.
-3. Put the email you want between the quotes, for example `const DEMO_EMAIL = "team@example.com";`
-4. Save the file and refresh the page.
-5. Press "Book Demo" once yourself. FormSubmit sends an activation email to your address (check spam too). Click the link in it. That first test shows "could not be sent" on the page, which is normal.
-6. Press "Book Demo" again. The request should now arrive in your inbox.
+The inbox is chosen by a Web3Forms "access key", not by typing an email in the code.
 
-While the quotes are empty, the form says "Demo requests are not set up yet." and sends nothing. The email is visible to anyone who looks at the page's code, so a shared team address is better than a personal one. For the live website, the change also has to be committed, pushed and deployed.
+1. Go to https://web3forms.com, choose to create an access key, and enter the email that should receive demo requests.
+2. Web3Forms emails the access key to that address (check spam too).
+3. Open `js/demo-form.js`, find the line that starts with `const ACCESS_KEY =` and replace the key between the quotes.
+4. Save, refresh the page and press "Book Demo" once to test.
+
+To change the receiving email later, repeat these steps with the new email. While the quotes are empty, the form says "Demo requests are not set up yet." and sends nothing. For the live website, the change also has to be committed, pushed and merged into `main`.
 
 ## Changes
+
+### 2026-12-12: Switched the demo form to Web3Forms
+- **What changed:** The form now sends through Web3Forms instead of FormSubmit, using an access key. The access key is filled in, and Web3Forms accepted a test request.
+- **Files:** `js/demo-form.js`
+- **Why:** FormSubmit returned errors and timed out when tested.
 
 ### 2026-12-12: Set the email for demo requests
 - **What changed:** Demo requests now go to the address set on line 3 of `js/demo-form.js`. It still has to be activated once through the FormSubmit email.

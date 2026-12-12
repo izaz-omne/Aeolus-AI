@@ -364,7 +364,7 @@
       color: var(--paper);
       background: var(--brand);
     }
-    .sustainability-inner { display: grid; grid-template-columns: .92fr 1.08fr; gap: 10vw; align-items: start; }
+    .sustainability-inner { display: grid; grid-template-columns: .92fr 1.08fr; column-gap: 10vw; row-gap: clamp(56px, 7vw, 96px); align-items: start; }
     .sustainability h2 { margin: 0; font-size: clamp(42px, 5.6vw, 80px); font-weight: 300; letter-spacing: -.06em; line-height: .98; }
     .clean-energy {
       position: relative;
@@ -385,10 +385,13 @@
       box-shadow: 0 0 14px rgba(136, 255, 207, .5);
       content: "";
     }
-    .sustainability-copy { padding-top: 42px; }
-    .sustainability-copy > p { max-width: 560px; margin: 0 0 36px; color: rgba(255,255,255,.85); font-size: clamp(17px, 1.7vw, 23px); line-height: 1.5; }
-    .sustainability-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; border-top: 1px solid rgba(255,255,255,.35); }
-    .sustainability-list span { padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.35); font-size: 13px; }
+    .sustainability-copy { padding-top: 8px; }
+    .sustainability-copy > p { max-width: 560px; margin: 0 0 32px; color: rgba(255,255,255,.85); font-size: clamp(17px, 1.7vw, 23px); line-height: 1.5; }
+    .sustainability-goals { display: flex; gap: 12px; }
+    .sustainability-goals img { width: 64px; height: 64px; border-radius: var(--radius); }
+    .sustainability-list { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 24px; }
+    .sustainability-list span { padding-top: 20px; border-top: 1px solid rgba(255,255,255,.35); font-size: clamp(14px, 1.3vw, 18px); line-height: 1.45; }
+    .sustainability-list span::before { display: block; width: 19px; height: 3px; margin-bottom: 16px; background: #d7ff9a; content: ""; }
 
     .proof { padding-block: clamp(82px, 10vw, 140px); }
     .proof-heading { display: flex; align-items: end; justify-content: space-between; gap: 40px; margin-bottom: 38px; }
@@ -512,7 +515,7 @@
       .workflow-strip { grid-template-columns: 1fr 1fr; row-gap: 18px; }
       .workflow-step:nth-child(odd) { padding-left: 0; border-left: 0; }
       .workflow-step:nth-child(even) { padding-left: 15px; border-left: 1px solid var(--hairline); }
-      .sustainability-list { grid-template-columns: 1fr; }
+      .sustainability-list { grid-template-columns: 1fr; gap: 20px; }
       .intelligence-intro { grid-template-columns: 1fr; gap: 24px; }
       .model-grid { grid-template-columns: 1fr 1fr; }
       .model-card, .model-card + .model-card { min-height: 255px; padding: 18px 12px 20px 0; }
@@ -543,6 +546,7 @@
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     }
   </style>
+  <link rel="stylesheet" href="css/faq-bot.css">
 </head>
 <body>
   <header class="site-header">
@@ -556,7 +560,7 @@
         <a href="#approach">Approach</a>
         <a href="#intelligence">Artificial Intelligence</a>
         <a href="/dashboard">Dashboard</a>
-        <a class="nav-cta" href="#contact">Request a demo <span aria-hidden="true">↗</span></a>
+        <a class="nav-cta" href="#contact">Book Demo <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
   </header>
@@ -759,12 +763,16 @@
         </div>
         <div class="sustainability-copy">
           <p>By helping teams assess offshore wind potential, Aeolus AI supports the global ambitions for affordable clean energy and climate action expressed in UN Sustainable Development Goals 7 and 13.</p>
-          <div class="sustainability-list" aria-label="Aeolus AI contribution to offshore wind planning">
-            <span>Explore renewable energy potential</span>
-            <span>Make data-informed site decisions</span>
-            <span>Plan machine-learning-led turbine layouts</span>
-            <span>Understand energy and project outlooks</span>
+          <div class="sustainability-goals">
+            <img src="Resources/sdg-7-clean-energy.png" width="320" height="320" loading="lazy" alt="UN Sustainable Development Goal 7: Affordable and clean energy">
+            <img src="Resources/sdg-13-climate-action.png" width="320" height="320" loading="lazy" alt="UN Sustainable Development Goal 13: Climate action">
           </div>
+        </div>
+        <div class="sustainability-list" aria-label="Aeolus AI contribution to offshore wind planning">
+          <span>Explore renewable energy potential</span>
+          <span>Make data-informed site decisions</span>
+          <span>Plan machine-learning-led turbine layouts</span>
+          <span>Understand energy and project outlooks</span>
         </div>
       </div>
     </section>
@@ -833,7 +841,7 @@
             <label for="email">Work email</label>
             <input id="email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required>
           </div>
-          <button class="button" type="submit">Request a demo <span class="arrow" aria-hidden="true">→</span></button>
+          <button class="button" type="submit">Book Demo <span class="arrow" aria-hidden="true">→</span></button>
           <p class="form-note">Frontend preview only. This form does not send or store your information.</p>
           <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
         </form>
@@ -1066,11 +1074,8 @@
     });
     renderSitePreview();
 
-    document.querySelector("#demo-form").addEventListener("submit", event => {
-      event.preventDefault();
-      document.querySelector("#form-status").textContent =
-        "This preview does not send requests yet. A contact service can be connected later.";
-    });
   </script>
+  <script src="js/demo-form.js"></script>
+  <script src="js/faq-bot.js"></script>
 </body>
 </html>

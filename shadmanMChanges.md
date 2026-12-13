@@ -6,6 +6,31 @@ Earlier changes (up to the pricing section) are in `shadman changed.md`.
 
 ## Changes
 
+### 2026-12-14: Clouds and zoom when going from 2D to 3D
+- **What changed:** Choosing 3D from the 2D map now rolls clouds over the map, switches to 3D behind them, then parts them while the camera zooms down onto the selected site. The clouds stay until the terrain has loaded. They are skipped when no site is selected or the computer asks for reduced motion.
+- **Files:** `js/app.js`, `css/app.css`
+- **Why:** Shadman asked for it.
+
+### 2026-12-14: AI button gets the sparkle logo and a glow
+- **What changed:** Removed the "AI summary" button from the Analysis bar. The "AI" button now uses the sparkle logo and has a steady glow on the logo only. The AI executive summary is still at the top of Overview.
+- **Files:** `AeolusAi.html`, `css/app.css`
+- **Why:** Shadman asked for it.
+
+### 2026-12-14: AI summary is English only
+- **What changed:** Removed the Bangla choice from the AI executive summary, in the side panel and the report, and the mentions of Bangla next to it.
+- **Files:** `js/features/ai-summary.js`
+- **Why:** Shadman wanted English only.
+
+### 2026-12-14: AI summary moved to the top
+- **What changed:** In the right panel, the AI executive summary is now above the site overview and screening yield.
+- **Files:** `AeolusAi.html`, `css/app.css`
+- **Why:** Shadman asked for it on top.
+
+### 2026-12-14: Month-by-month report, View report button removed
+- **What changed:** The report now covers the last 12 complete months. A row of month bars (for example Dec to Nov) picks which month the report shows, and a "Month by month" table lists mean wind, capacity factor, gross energy and main direction with a 12-month total. Data is modelled history from Open-Meteo. The "View report" button in the site overview is removed; open the report with Report in the Analysis bar.
+- **Files:** `js/app.js`, `css/app.css`, `js/features/polish-demo.js`
+- **Why:** Shadman wanted a monthly report and did not need the extra button.
+
 ### 2026-12-14: The map can no longer be tilted at all
 - **What changed:** The compass button and both 3D Terrain buttons could still tilt the 2D map, so they are removed from view and tilt is switched off. The separate 3D view is unchanged.
 - **Files:** `js/app.js`, `AeolusAi.html`

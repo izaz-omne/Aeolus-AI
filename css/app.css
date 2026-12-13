@@ -550,18 +550,26 @@ body.right-closed #rightPanel .panel-scroll{display:none}
 /* One option at a time */
 #analysisContent[data-view="overview"] #summarySec>:not(#summaryMain,#yieldSec,#aiSummarySec),
 #analysisContent[data-view="yield"] #summarySec>:not(#yieldSec),
-#analysisContent[data-view="summary"] #summarySec>:not(#aiSummarySec),
 #analysisContent[data-view="finance"] #summarySec>:not(#financeSec),
 #analysisContent:not([data-view="overview"],[data-view="wind"])>:is(#turbineSec,#tableSec){display:none!important}
+/* The AI summary sits at the top of the overview, so its divider goes below it */
+#summarySec>#aiSummarySec>.f5-summary{border-top:0;padding-top:0;margin-top:0}
+#analysisContent[data-view="overview"] #aiSummarySec:not([hidden])+#summaryMain{border-top:1px solid var(--line);padding-top:14px;margin-top:14px}
+/* A steady glow on the AI logo only */
+#rightPanel #assistantTab{color:var(--accent)}
+#rightPanel #assistantTab svg{filter:drop-shadow(0 0 3px var(--accent)) drop-shadow(0 0 7px var(--accent))}
+/* Clouds shown while moving from the 2D map into the 3D view */
+.cloud-entry{position:absolute;inset:0;z-index:5;overflow:hidden;pointer-events:none;background:linear-gradient(#a9c4d8,#dbe7ef)}
+.cloud-entry i{position:absolute;aspect-ratio:1.5;translate:-50% -50%;border-radius:50%;background:radial-gradient(closest-side,rgba(255,255,255,.98),rgba(255,255,255,.75) 55%,rgba(255,255,255,0))}
+.cloud-entry.part{background:transparent;transition:background 1.1s ease-in}
+.cloud-entry.part i{transform:translate(var(--dx),var(--dy)) scale(2.4);opacity:0;transition:transform 1.8s cubic-bezier(.45,0,.55,1),opacity 1.6s ease-in}
 .fin-form .field{margin:0 0 9px}
 #rightPanel .fin-site{margin:0 0 10px}
 .fin-form+.metrics{margin-top:4px}
 /* These sections hide themselves until a site is selected */
-#analysisContent[data-view="yield"] #yieldSec[hidden],
-#analysisContent[data-view="summary"] #aiSummarySec[hidden]{display:block!important}
-#yieldSec[hidden]::before,#aiSummarySec[hidden]::before{display:block;border:1px dashed var(--line2);border-radius:8px;padding:18px 14px;text-align:center;color:var(--text2);font-size:12px;line-height:1.5}
+#analysisContent[data-view="yield"] #yieldSec[hidden]{display:block!important}
+#yieldSec[hidden]::before{display:block;border:1px dashed var(--line2);border-radius:8px;padding:18px 14px;text-align:center;color:var(--text2);font-size:12px;line-height:1.5}
 #yieldSec[hidden]::before{content:"Select a site to see its screening yield."}
-#aiSummarySec[hidden]::before{content:"Select a site to get its AI summary."}
 #rightPanel .analysis-tab-panel[hidden]{display:none!important}
 #rightPanel .panel-scroll{display:flex;flex-direction:column;overflow:hidden}
 #rightPanel #analysisContent{flex:1 1 auto;min-height:0;overflow-y:auto}
@@ -951,6 +959,22 @@ body.right-closed #rightPanel .panel-scroll{display:none}
 .dashboard-chart .chart-line{fill:none;stroke:#51c6bb;stroke-width:2}
 .dashboard-chart .chart-cut-in{stroke:#7d8b95;stroke-width:1;stroke-dasharray:4 4}
 .dashboard-chart .chart-rated{stroke:#d2a65f;stroke-width:1;stroke-dasharray:4 4}
+.report-months{margin-bottom:14px}
+.report-month-bars{display:grid;grid-template-columns:repeat(12,minmax(44px,1fr));gap:6px;overflow-x:auto}
+.report-month-bars button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border:1px solid transparent;border-radius:6px;background:transparent;color:#9caab5;font:inherit;font-size:11px;cursor:pointer}
+.report-month-bars button:hover{background:#17232e}
+.report-month-bars button[aria-pressed="true"]{border-color:#51c6bb;background:rgba(81,198,187,.1);color:#e7edf1}
+.report-month-bars button:focus-visible{outline:2px solid #51c6bb;outline-offset:-2px}
+.rm-value{font-variant-numeric:tabular-nums;color:#dfe6eb}
+.rm-track{display:flex;align-items:flex-end;width:18px;height:70px}
+.rm-track i{display:block;width:100%;min-height:2px;border-radius:4px 4px 0 0;background:rgba(81,198,187,.45)}
+.report-month-bars button[aria-pressed="true"] .rm-track i{background:#51c6bb}
+.rm-month{font-weight:600}
+.rm-year{font-size:9.5px;opacity:.7}
+.report-month-table tbody tr[data-report-month]{cursor:pointer}
+.report-month-table tbody tr[data-report-month]:hover td{background:#17232e}
+.report-month-table tr.is-selected td{background:rgba(81,198,187,.12)}
+.report-month-table tr.is-total td{font-weight:600;border-top:1px solid #3a4853}
 .dashboard-chart-point{cursor:pointer;fill:#51c6bb;stroke:#101820;stroke-width:1.5}
 .dashboard-chart-point:hover,.dashboard-chart-point.is-selected{fill:#fff;stroke:#51c6bb;stroke-width:2}
 .dashboard-note{margin:9px 0 0;color:#9caab5;font-size:11px;line-height:1.5}

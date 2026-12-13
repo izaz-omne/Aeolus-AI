@@ -1,5 +1,5 @@
 /**
- * Step F5: Bilingual AI Executive Summary (English / বাংলা) + Report Dashboard Integration.
+ * Step F5: AI Executive Summary (English) + Report Dashboard Integration.
  * Loaded after /js/app.js as a separate ES module in js/features/.
  *
  * Consumes verified backend endpoint (snake_case):
@@ -580,20 +580,11 @@ function mountF5Features() {
     return `${siteKey}:${normalizeLanguage(lang)}`;
   }
 
-  function renderLanguageSwitch(disabled = false) {
-    const isEn = selectedLang === 'en';
-    const isBn = selectedLang === 'bn';
-    return `<div class="f5-lang-seg" role="group" aria-label="Summary language">
-      <button type="button" class="f5-lang-btn${isEn ? ' on' : ''}" data-f5-lang="en" aria-pressed="${isEn ? 'true' : 'false'}" ${disabled ? 'disabled' : ''}>English</button>
-      <button type="button" class="f5-lang-btn${isBn ? ' on' : ''}" data-f5-lang="bn" aria-pressed="${isBn ? 'true' : 'false'}" ${disabled ? 'disabled' : ''}>বাংলা</button>
-    </div>`;
-  }
-
   function renderSummaryBody(site) {
     if (!Api.signedIn || site.isSample) {
       return `<div class="f5-state-box">
         <div class="f5-state-title"><i data-lucide="lock"></i><span>Sample site (signed out)</span></div>
-        <div>Sign in to generate an AI executive summary in English or বাংলা using saved Bangladesh site metrics and screening yields.</div>
+        <div>Sign in to generate an AI executive summary using saved Bangladesh site metrics and screening yields.</div>
         <div class="rowb" style="margin-top:8px"><button type="button" class="btn sm" data-f5-signin>Sign in</button></div>
       </div>`;
     }
@@ -606,10 +597,9 @@ function mountF5Features() {
     }
 
     if (summaryState.status === 'loading') {
-      const langName = selectedLang === 'bn' ? 'বাংলা (Bangla)' : 'English';
       const msg = Api.isWaking
         ? 'Server is waking up — on the free plan the first request after idle can take up to 2 minutes.'
-        : `Generating AI executive summary in ${langName}…`;
+        : 'Generating AI executive summary…';
       return `<div class="f5-state-box">
         <div class="f5-state-title"><i data-lucide="loader-circle" class="f5-spin"></i><span>${escapeHtml(msg)}</span></div>
         <div class="skel" style="width:92%;height:11px;margin-top:8px"></div>
@@ -647,13 +637,12 @@ function mountF5Features() {
       return `${staleBanner}${buildSummaryMarkup(summaryState.data)}`;
     }
 
-    const langLabel = selectedLang === 'bn' ? 'বাংলা (Bangla)' : 'English';
     const hasWarn = Array.isArray(site.warnings) && site.warnings.length > 0;
     const waitSecs = getCooldownRemaining();
-    const btnLabel = waitSecs > 0 ? `Wait ${waitSecs}s` : `Generate ${langLabel} summary`;
+    const btnLabel = waitSecs > 0 ? `Wait ${waitSecs}s` : 'Generate summary';
     return `<div class="f5-state-box">
-      <div class="f5-state-title"><i data-lucide="sparkles"></i><span>Bilingual AI Executive Summary</span></div>
-      <div>Generate a screening executive summary for <strong>${escapeHtml(site.name || 'this site')}</strong> in <strong>${escapeHtml(langLabel)}</strong> using verified wind resource, physics yield, and ML upper-range figures${hasWarn ? ' (including site warnings)' : ''}.</div>
+      <div class="f5-state-title"><i data-lucide="sparkles"></i><span>AI Executive Summary</span></div>
+      <div>Generate a screening executive summary for <strong>${escapeHtml(site.name || 'this site')}</strong> using verified wind resource, physics yield, and ML upper-range figures${hasWarn ? ' (including site warnings)' : ''}.</div>
       <div class="rowb" style="margin-top:9px">
         <button type="button" class="btn sm primary" data-f5-generate ${waitSecs > 0 ? 'disabled' : ''}><i data-lucide="sparkles"></i>${escapeHtml(btnLabel)}</button>
       </div>
@@ -662,12 +651,6 @@ function mountF5Features() {
 
   function bindSummaryActions(root) {
     if (!root) return;
-    root.querySelectorAll('[data-f5-lang]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        const nextLang = normalizeLanguage(btn.dataset.f5Lang);
-        handleLanguageSwitch(nextLang);
-      });
-    });
     root.querySelectorAll('[data-f5-generate]').forEach((btn) => {
       btn.addEventListener('click', () => generateSummary(true));
     });
@@ -704,7 +687,6 @@ function mountF5Features() {
     const header = `<div class="sec-h">
       <h3>AI executive summary</h3>
       <div class="f5-head-actions">
-        ${renderLanguageSwitch(!Api.signedIn || site.isSample)}
         ${canGenerate && hasData && !isLoading
           ? `<button type="button" class="btn sm ghost" id="f5SummaryRefresh" data-f5-generate title="Refresh AI summary" ${waitSecs > 0 ? 'disabled' : ''}><i data-lucide="refresh-cw"></i></button>`
           : ''}
@@ -733,7 +715,6 @@ function mountF5Features() {
           <p>Screening executive brief grounded in site wind resource, physics yield, and ML upper-range metrics</p>
         </div>
         <div class="f5-head-actions">
-          ${renderLanguageSwitch(!Api.signedIn || site.isSample)}
           ${canGenerate && !isLoading
             ? `<button type="button" class="btn sm ghost" data-f5-generate title="${hasData ? 'Refresh AI summary' : 'Generate AI summary'}" ${waitSecs > 0 ? 'disabled' : ''}><i data-lucide="refresh-cw"></i>${hasData ? 'Refresh' : 'Generate'}</button>`
             : ''}
@@ -932,51 +913,6 @@ function mountF5Features() {
         staleNotice: false,
       };
       renderAll();
-    }
-  }
-
-  function handleLanguageSwitch(nextLang) {
-    const normalized = normalizeLanguage(nextLang);
-    if (normalized === selectedLang && summaryState.status !== 'error') return;
-
-    const wasDisplayedOrLoading = summaryState.status === 'ok' || summaryState.status === 'loading';
-    selectedLang = normalized;
-
-    const site = store.site();
-    if (!site || !Api.signedIn || site.isSample) {
-      syncSiteStateFromStore(false);
-      return;
-    }
-
-    const remoteId = resolveRemoteSiteId(site);
-    const pendingSync = app.siteSync?.isPending?.(site.id);
-    if (!remoteId || pendingSync) {
-      syncSiteStateFromStore(false);
-      return;
-    }
-
-    const nextKey = computeSiteKey(remoteId, site);
-    const cKey = cacheKey(nextKey, selectedLang);
-    if (summaryCache.has(cKey)) {
-      summaryAbort?.abort();
-      const cached = summaryCache.get(cKey);
-      lastRenderedSummary = { remoteId, data: cached };
-      summaryState = {
-        status: 'ok',
-        siteKey: nextKey,
-        lang: selectedLang,
-        data: cached,
-        error: null,
-        staleNotice: false,
-      };
-      renderAll();
-      return;
-    }
-
-    if (wasDisplayedOrLoading) {
-      generateSummary(true);
-    } else {
-      syncSiteStateFromStore(false);
     }
   }
 

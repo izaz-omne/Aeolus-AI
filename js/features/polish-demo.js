@@ -518,7 +518,7 @@ function mountF7Polish() {
     if (!dashboardContent) return;
     const clone = dashboardContent.cloneNode(true);
     clone.querySelectorAll(
-      'button, [data-f3-refresh], [data-f5-generate], [data-f5-lang], [data-f5-cancel], [data-f5-signin], [data-f3-signin], .f5-stale-banner, .f5-lang-seg',
+      'button, [data-f3-refresh], [data-f5-generate], [data-f5-lang], [data-f5-cancel], [data-f5-signin], [data-f3-signin], .f5-stale-banner, .f5-lang-seg, .report-months',
     ).forEach((node) => node.remove());
 
     const siteName = document.getElementById('dashboardSiteName')?.textContent?.trim()

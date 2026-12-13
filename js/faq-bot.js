@@ -172,6 +172,38 @@
     });
   }
 
+  // Common questions type themselves into the hero bar, just to invite a click.
+  // It rests on the normal placeholder while someone is using the bar.
+  const heroField = heroAsk.querySelector("input");
+  const restingText = heroField.placeholder;
+  const hooks = [
+    "Where should I build my wind farm?",
+    "How much power can my site generate?",
+    "Which turbine layout works best?",
+    "When will my project pay back?",
+    "How much does it cost?",
+  ];
+  async function typeHooks() {
+    const busy = () => document.activeElement === heroField || heroField.value !== "" || document.hidden;
+    for (let n = 0; ; n = (n + 1) % hooks.length) {
+      while (busy()) {
+        heroField.placeholder = restingText;
+        await wait(600);
+      }
+      const text = hooks[n];
+      for (let i = 1; i <= text.length && !busy(); i++) {
+        heroField.placeholder = `${text.slice(0, i)}|`;
+        await wait(45 + Math.random() * 55);
+      }
+      // Hold the finished question still, then cut straight to the next one.
+      if (!busy()) heroField.placeholder = text;
+      for (let i = 0; i < 18 && !busy(); i++) await wait(100);
+      if (!busy()) heroField.placeholder = "|";
+      await wait(120);
+    }
+  }
+  if (!calm.matches) typeHooks();
+
   document.body.append(panel, toggle);
   say("bot", greeting.a);
   setOpen(false);

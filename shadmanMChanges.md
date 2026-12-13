@@ -6,6 +6,11 @@ Earlier changes (up to the pricing section) are in `shadman changed.md`.
 
 ## Changes
 
+### 2026-12-14: Questions type themselves into the ask bar
+- **What changed:** The ask bar on the landing page now types out common questions, holds each one still, then cuts straight to the next, to invite visitors. It stops while someone is using the bar, and does not animate if the computer asks for reduced motion.
+- **Files:** `js/faq-bot.js`, `css/faq-bot.css`
+- **Why:** Shadman asked for a typing effect to hook visitors.
+
 ### 2026-12-14: Turbine card on the map
 - **What changed:** Clicking a turbine on the 2D map or in the 3D view opens a card with its number and a status dot (generating, idle, stopped or no data) and four buttons: Analyze turbine, Compare nearby, View details and Monthly energy. The values are estimates from modelled wind, not live readings. Wake effects are not calculated, so turbines on a site show the same energy.
 - **Files:** `js/app.js`, `css/app.css`

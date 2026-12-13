@@ -55,6 +55,7 @@
   .ask { margin-top: 28px; }
   .ask-bar { gap: 10px; padding-left: 16px; }
   .ask-bar button { width: 44px; height: 44px; }
+  .ask-bar input { font-size: 16px; text-overflow: ellipsis; }
   .ask-chips { gap: 8px; margin-top: 16px; }
   .ask-chips button { padding: 9px 13px; font-size: 13px; }
 }

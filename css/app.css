@@ -548,7 +548,7 @@ body.right-closed #rightPanel{border-left:0}
 #rightPanel .analysis-rail button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
 body.right-closed #rightPanel .panel-scroll{display:none}
 /* One option at a time */
-#analysisContent[data-view="overview"] #summarySec>:not(#summaryMain),
+#analysisContent[data-view="overview"] #summarySec>:not(#summaryMain,#yieldSec,#aiSummarySec),
 #analysisContent[data-view="yield"] #summarySec>:not(#yieldSec),
 #analysisContent[data-view="summary"] #summarySec>:not(#aiSummarySec),
 #analysisContent[data-view="finance"] #summarySec>:not(#financeSec),

@@ -4311,6 +4311,8 @@ function boot() {
       (lastAnalysisTab || $('#assistantTab')).focus();
     },
   });
+  // Wide screens start with the site overview open; narrow ones keep the map clear.
+  if (innerWidth >= 900) activateAnalysisTab($('#overviewTab'));
   SiteSync.start(store);
   const dashboardTour = $('#dashboardTour');
   const dashboardTourTitle = $('#dashboardTourTitle');

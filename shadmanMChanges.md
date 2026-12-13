@@ -6,6 +6,11 @@ Earlier changes (up to the pricing section) are in `shadman changed.md`.
 
 ## Changes
 
+### 2026-12-14: Right panel open by default again
+- **What changed:** On wide screens the dashboard now loads with the right panel open on Overview. Overview shows the site overview, screening yield, AI summary and turbine details again. Clicking the Overview icon closes it. Narrow screens still start with it closed.
+- **Files:** `js/app.js`, `css/app.css`
+- **Why:** Shadman wanted the information back that was hidden by the icon bar.
+
 ### 2026-12-14: Fixes before pushing
 - **What changed:** Reopening the report now retries wind data that failed to load. A widened AI panel no longer covers the map when the window is made smaller. On phones, the Sites hint no longer covers the icon bar while a panel is open.
 - **Files:** `js/app.js`, `css/app.css`

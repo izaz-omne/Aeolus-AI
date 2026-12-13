@@ -697,7 +697,8 @@ class MapView {
     m.on('mousemove', 'turbines', e => {
       if (this.drag || this.pick) return;
       const p = e.features[0].properties;
-      this.popup.setLngLat(e.lngLat).setHTML(`${esc(p.siteName)} · <b>${esc(p.tid)}</b>${p.manual ? ' · moved' : ''}<br><span style="opacity:.7">drag to reposition</span>`).addTo(m);
+      if (TurbineCard.isFor(p.tid)) { this.popup.remove(); return; }
+      this.popup.setLngLat(e.lngLat).setHTML(`${esc(p.siteName)} · <b>${esc(p.tid)}</b>${p.manual ? ' · moved' : ''}<br><span style="opacity:.7">click for details · drag to move</span>`).addTo(m);
     });
     const startDrag = e => {
       if (this.pick) return;
@@ -719,7 +720,8 @@ class MapView {
     const endDrag = e => {
       if (!this.drag) return;
       const d = this.drag; this.drag = null; m.getCanvas().style.cursor = '';
-      if (d.moved) this.store.moveTurbine(d.siteId, d.tid, e.lngLat.lat, e.lngLat.lng, true, 'map');
+      if (d.moved) { TurbineCard.close(); this.store.moveTurbine(d.siteId, d.tid, e.lngLat.lat, e.lngLat.lng, true, 'map'); }
+      else TurbineCard.show(d.siteId, d.tid);
     };
     m.on('mouseup', endDrag); m.on('touchend', endDrag);
 
@@ -727,6 +729,7 @@ class MapView {
       if (this.pick) { const cb = this.pick; this.endPick(); cb(e.lngLat.lat, e.lngLat.lng); return; }
       const t = m.queryRenderedFeatures(e.point, { layers: ['turbines'] });
       if (t.length) return; // handled by drag/select
+      TurbineCard.close();
       const b = m.queryRenderedFeatures(e.point, { layers: ['boundary-fill'] });
       if (b.length) {
         const id = b[0].properties.siteId;
@@ -1440,7 +1443,10 @@ class SceneView {
       }
       if (!down) return;
       const moved = Math.hypot(e.clientX - down.x, e.clientY - down.y), dt = performance.now() - down.t; down = null;
-      if (moved < 5 && dt < 450 && e.button === 0) { const tid = this.pickTurbine(e); this.store.selectTurbine(tid, this.site?.id, 'scene'); }
+      if (moved < 5 && dt < 450 && e.button === 0) {
+        const tid = this.pickTurbine(e); this.store.selectTurbine(tid, this.site?.id, 'scene');
+        if (tid) TurbineCard.show(this.site.id, tid); else TurbineCard.close();
+      }
     };
     c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up);
     c.addEventListener('pointerleave', () => { $('#hoverTip').hidden = true; });
@@ -1499,7 +1505,8 @@ class SceneView {
     const s = this.sphOf(this.camera.position, this.controls.target);
     $('#compassRose').style.transform = `rotate(${s.theta / DEG}deg)`;
     const lab = $('#turbineLabel'), g = this.turbines.get(this.store.selTurbine);
-    if (g && this.site) {
+    if (g && this.site && TurbineCard.isFor(g.userData.tid)) lab.hidden = true;
+    else if (g && this.site) {
       const m = MODELS[this.site.model], p = new THREE.Vector3(g.position.x, g.position.y + m.H + m.D * 0.55, g.position.z).project(this.camera);
       if (p.z < 1 && Math.abs(p.x) < 1.1 && Math.abs(p.y) < 1.1) {
         lab.hidden = false; lab.style.left = clamp((p.x + 1) / 2 * this.el.clientWidth, lab.offsetWidth / 2 + 6, this.el.clientWidth - lab.offsetWidth / 2 - 6) + 'px'; lab.style.top = ((1 - p.y) / 2 * this.el.clientHeight) + 'px';
@@ -1690,6 +1697,7 @@ const SiteSync = (() => {
    The server keeps no history and sees no site data.
    ============================================================ */
 const Assistant = (() => {
+  let showReport = () => {};
   const STD = [4, 7], TIGHT = [3, 5];
   const selectedSiteIds = new Set();
   let contextEdited = false;
@@ -2533,6 +2541,11 @@ const Assistant = (() => {
       deliver(q, r);
     };
     $('#aiForm').onsubmit = e => { e.preventDefault(); const q = input.value; if (busy || signedInHandler?.isBusy?.() || !q.trim()) return; input.value = ''; ask(q); };
+    showReport = (question, text) => {
+      if (busy || signedInHandler?.isBusy?.()) { toast('The assistant is still answering. Try again in a moment.'); return; }
+      if (Api.signedIn) chatHistory.push({ role: 'user', content: question }, { role: 'assistant', content: text.slice(0, MAX_CHARS) });
+      deliver(question, { text });
+    };
     syncActive = (active, focusInput) => {
       fab.classList.toggle('on', active);
       fab.hidden = active;
@@ -2550,7 +2563,7 @@ const Assistant = (() => {
     $('#aiClose').onclick = onClose;
     icons();
   }
-  return { mount, answer, setActive: (active, focusInput) => syncActive(active, focusInput), setSignedInHandler: h => { signedInHandler = h; } };
+  return { mount, answer, report: (question, text) => showReport(question, text), setActive: (active, focusInput) => syncActive(active, focusInput), setSignedInHandler: h => { signedInHandler = h; } };
 })();
 
 /* ============================================================
@@ -2845,7 +2858,7 @@ function reportYear(site) {
   if (saved) return saved;
   const entry = { status: 'loading', months: [], elevation: null, error: null };
   reportYears.set(key, entry);
-  void loadReportYear(site.id, site.lat, site.lon, entry);
+  entry.ready = loadReportYear(site.id, site.lat, site.lon, entry);
   return entry;
 }
 
@@ -4080,6 +4093,143 @@ function renderSceneSettings() {
   $('#ssExag').onchange = e => { sc.exag = +e.target.value; if (sc.data) { sc.buildTerrain(); sc.buildBoundary(); sc.placeAllTurbines(); sc.buildParticles(); sc.renderTitle(); sc.preset('reset', 600); } };
 }
 
+/* ---------- card shown when a turbine is clicked on the 2D map ---------- */
+const TurbineCard = (() => {
+  let popup = null, floating = null, frame = 0, open = null; // open: { siteId, tid, view }
+
+  const current = () => {
+    const site = open && store.site(open.siteId), turbine = site?.turbines.find(t => t.id === open.tid);
+    return turbine && store.selSite === site.id ? { site, turbine, model: MODELS[site.model], wind: siteWind(site) } : null;
+  };
+  const statusOf = (model, wind) => !wind.available ? ['none', 'No wind data']
+    : wind.hub >= model.vout ? ['strong', 'Stopped · wind too strong']
+      : wind.hub < model.vin ? ['low', 'Idle · wind too low'] : ['on', 'Generating'];
+
+  const menuHtml = () => [['analyze', 'sparkles', 'Analyze turbine'], ['compare', 'arrow-left-right', 'Compare nearby'], ['details', 'eye', 'View details'], ['monthly', 'calendar', 'Monthly energy']]
+    .map(([action, icon, label]) => `<button type="button" data-card="${action}"><i data-lucide="${icon}"></i>${label}</button>`).join('');
+
+  function compareHtml({ site, turbine, model }) {
+    const scene = store.scene.siteId === site.id ? store.scene : null;
+    const others = site.turbines.filter(t => t.id !== turbine.id)
+      .map(t => ({ t, distance: Geo.distance(turbine.lat, turbine.lon, t.lat, t.lon) }))
+      .sort((a, b) => a.distance - b.distance).slice(0, 3);
+    const row = (t, distance) => {
+      const wet = scene?.waterAt ? scene.waterAt(t.lat, t.lon) : null;
+      const ground = scene?.data?.dem?.ok && wet !== true ? `${fmt(scene.data.dem.sample(t.lat, t.lon), 0)} m` : '—';
+      return `<tr><td>${distance === null ? `<b>${esc(t.id)}</b>` : `<button type="button" data-turbine="${esc(t.id)}">${esc(t.id)}</button>`}</td>
+        <td>${distance === null ? 'this one' : `${fmt(distance, 0)} m · ${fmt(distance / model.D, 1)} D`}</td><td>${ground}</td><td>${wet === true ? 'Water' : wet === false ? 'Land' : '—'}</td></tr>`;
+    };
+    if (!others.length) return '<p>There is no other turbine on this site.</p>';
+    return `<table><thead><tr><th>Turbine</th><th>Distance</th><th>Ground</th><th>Surface</th></tr></thead><tbody>${row(turbine, null)}${others.map(o => row(o.t, o.distance)).join('')}</tbody></table>
+      <p>Power is the same for each, because wake effects are not calculated.</p>`;
+  }
+
+  function monthlyHtml({ site }) {
+    const year = reportYear(site);
+    if (year.status === 'loading') { year.ready.then(() => { if (open?.view === 'monthly') render(); }); return '<p>Loading 12 months of wind…</p>'; }
+    if (year.status !== 'ok') return `<p>Wind history is unavailable: ${esc(year.error)}. Open the report once to try again.</p>`;
+    const rows = monthStats(site, year.months).map(item => ({ key: item.key, mwh: item.energy / site.turbines.length }));
+    const top = Math.max(...rows.map(r => r.mwh)) || 1;
+    return `<ul>${rows.map(r => `<li><span>${esc(monthName(r.key, { month: 'short', year: '2-digit' }))}</span><em><i style="width:${Math.round(r.mwh / top * 100)}%"></i></em><b>${Math.round(r.mwh).toLocaleString('en-US')} MWh</b></li>`).join('')}</ul>
+      <p>12 months: <b>${Math.round(rows.reduce((sum, r) => sum + r.mwh, 0)).toLocaleString('en-US')} MWh</b>. Gross estimate from modelled wind. Each turbine here gets the same figure.</p>`;
+  }
+
+  function analyze({ site, turbine, model, wind }) {
+    const nearest = nearestNeighbour(site, turbine), spacing = nearest.dist / model.D;
+    const power = wind.available ? powerKW(model, wind.hub) : NaN;
+    const year = reportYear(site);
+    const last = year.status === 'ok' ? monthStats(site, year.months.slice(-1))[0] : null;
+    const lines = [
+      `**${turbine.id} · ${site.name}**`,
+      `• ${statusOf(model, wind)[1]}`,
+      wind.available ? `• Wind at ${model.H} m hub: **${fmt(wind.hub, 1)} m/s** from ${Math.round(wind.dir)}° ${compassName(wind.dir)} (starts at ${model.vin}, full power at ${model.vr}, stops at ${model.vout} m/s)` : '• Wind data is not loaded.',
+      wind.available ? `• Estimated output now: **${fmt(power, 0)} kW** (${fmt(power / model.rated * 100, 0)}% of ${fmt(model.rated / 1000, 1)} MW)` : null,
+      nearest.id ? `• Closest turbine: ${nearest.id}, ${fmt(nearest.dist, 0)} m (${fmt(spacing, 1)} rotor widths)${spacing < 2.5 ? '. That is tight, so expect wake losses.' : ''}` : null,
+      last ? `• ${monthName(last.key)}: about **${Math.round(last.energy / site.turbines.length).toLocaleString('en-US')} MWh** gross` : null,
+      '_Estimates from modelled wind, before wake and electrical losses._',
+    ].filter(Boolean).join('\n');
+    const tab = $('#assistantTab');
+    if (tab.getAttribute('aria-pressed') !== 'true') tab.click();
+    Assistant.report(`Analyze turbine ${turbine.id}`, lines);
+  }
+
+  function act(action) {
+    const data = current();
+    if (!data) return close();
+    if (action === 'analyze') { close(); analyze(data); }
+    else if (action === 'details') {
+      close();
+      const tab = $('#overviewTab');
+      if (tab.getAttribute('aria-pressed') !== 'true') tab.click();
+      setTimeout(() => $('#turbineSec').scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' }), 350);
+    } else { open.view = action; render(); }
+  }
+
+  function render() {
+    if (!open || !app.map) return;
+    const data = current();
+    if (!data) { close(); return; }
+    const { turbine, model, wind } = data, [tone, label] = statusOf(model, wind);
+    const titles = { compare: 'Compare nearby', monthly: 'Monthly energy' };
+    const box = document.createElement('div');
+    box.innerHTML = `<div class="tc-head"><span class="tc-dot is-${tone}"></span><div><b>Turbine ${esc(turbine.id)}</b><small>${label}</small></div>
+        <button type="button" data-card="close" aria-label="Close turbine card"><i data-lucide="x"></i></button></div>
+      <div class="tc-body">${open.view === 'menu' ? menuHtml()
+        : `<button type="button" data-card="menu"><i data-lucide="chevron-left"></i>${titles[open.view]}</button>${open.view === 'compare' ? compareHtml(data) : monthlyHtml(data)}`}</div>`;
+    box.addEventListener('click', event => {
+      const other = event.target.closest('[data-turbine]');
+      if (other) { const siteId = open.siteId, tid = other.dataset.turbine; store.selectTurbine(tid, siteId, 'map'); show(siteId, tid); return; }
+      const button = event.target.closest('[data-card]');
+      if (!button) return;
+      if (button.dataset.card === 'close') close(); else act(button.dataset.card);
+    });
+    if (app.view === '3d') {
+      popup?.remove();
+      if (!floating?.isConnected) {
+        floating = document.createElement('div'); floating.className = 'turbine-pop is-3d';
+        $('#scenePane').appendChild(floating);
+      }
+      floating.replaceChildren(box);
+    } else {
+      floating?.remove();
+      popup ||= new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'turbine-pop', offset: 18, maxWidth: 'none' });
+      popup.setLngLat([turbine.lon, turbine.lat]).setDOMContent(box);
+      if (!popup.isOpen()) popup.addTo(app.map.map);
+    }
+    icons();
+    follow();
+  }
+
+  /* Every frame: move the 3D card with its turbine, and move the card across when the view changes. */
+  function follow() {
+    cancelAnimationFrame(frame);
+    if (!open) return;
+    if ((app.view === '3d') !== Boolean(floating?.isConnected)) { render(); return; }
+    const data = floating?.isConnected && current(), scene = app.scene, group = data && scene?.turbines.get(open.tid);
+    if (floating?.isConnected) {
+      const point = group && new THREE.Vector3(group.position.x, group.position.y + data.model.H, group.position.z).project(scene.camera);
+      const visible = point && point.z < 1 && Math.abs(point.x) < 1.05 && Math.abs(point.y) < 1.05;
+      floating.style.visibility = visible ? '' : 'hidden';
+      if (visible) {
+        const width = scene.el.clientWidth, height = scene.el.clientHeight, w = floating.offsetWidth, h = floating.offsetHeight;
+        const x = (point.x + 1) / 2 * width, y = (1 - point.y) / 2 * height;
+        const left = x + 26 + w > width - 130 ? x - w - 26 : x + 26; // keep clear of the toolbar and icon bar
+        floating.style.transform = `translate(${Math.round(clamp(left, 8, Math.max(8, width - w - 8)))}px, ${Math.round(clamp(y - 30, 8, Math.max(8, height - h - 8)))}px)`;
+      }
+    }
+    frame = requestAnimationFrame(follow);
+  }
+
+  function show(siteId, tid) { open = { siteId, tid, view: 'menu' }; app.map?.popup.remove(); render(); }
+  function close() { open = null; cancelAnimationFrame(frame); popup?.remove(); floating?.remove(); }
+
+  store.on('turbine:selected', ({ tid }) => { if (open && open.tid !== tid) close(); });
+  store.on('site:selected', close);
+  store.on('sites', () => { if (open) render(); });
+  store.on('wind', () => { if (open) render(); });
+  return { show, close, isFor: tid => open?.tid === tid };
+})();
+
 /* ============================================================
    Boot
    ============================================================ */
@@ -4359,7 +4509,7 @@ function boot() {
   });
   if (innerWidth < 900) document.body.classList.add('left-collapsed');
   $('#pickCancel').onclick = () => app.map?.endPick();
-  window.addEventListener('keydown', e => { if (e.key === 'Escape') { app.map?.endPick(); $('#sceneSettings').hidden = true; } });
+  window.addEventListener('keydown', e => { if (e.key === 'Escape') { TurbineCard.close(); app.map?.endPick(); $('#sceneSettings').hidden = true; } });
 
   // scene toolbar
   $$('#sceneToolbar [data-cam]').forEach(b => b.onclick = () => {

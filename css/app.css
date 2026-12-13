@@ -240,6 +240,37 @@ body.ai-resizing .workspace{transition:none}
 .wind-marker{width:38px;height:38px;pointer-events:none;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
 .maplibregl-popup.tip .maplibregl-popup-content{background:rgba(8,12,17,.92);color:#e2e9ef;font-family:var(--mono);font-size:11px;padding:6px 9px;border-radius:5px;border:1px solid rgba(255,255,255,.1);box-shadow:var(--shadow)}
 .maplibregl-popup.tip .maplibregl-popup-tip{display:none}
+/* Card for one turbine */
+.maplibregl-popup.turbine-pop{z-index:6}
+.maplibregl-popup.turbine-pop .maplibregl-popup-content{background:transparent;box-shadow:none;padding:0;display:block}
+.maplibregl-popup.turbine-pop .maplibregl-popup-tip{display:none}
+.turbine-pop.is-3d{position:absolute;left:0;top:0;z-index:5;width:max-content}
+.tc-head,.tc-body{background:rgba(8,13,18,.94);color:#e2e9ef;border:1px solid rgba(255,255,255,.12);border-radius:8px;box-shadow:var(--shadow);font-size:12px}
+.tc-head{display:flex;align-items:center;gap:9px;padding:8px 10px;min-width:190px}
+.tc-head div{flex:1;min-width:0}
+.tc-head b{display:block;font-size:13px}
+.tc-head small{color:#9caab5;font-size:11px}
+.tc-head button{display:grid;place-items:center;border:0;background:none;color:#9caab5;cursor:pointer;padding:2px}
+.tc-head svg{width:14px;height:14px}
+.tc-dot{width:9px;height:9px;border-radius:50%;flex:none;background:transparent;border:1.5px solid #9caab5}
+.tc-dot.is-on{background:#3ddc84;border-color:#3ddc84;box-shadow:0 0 7px #3ddc84}
+.tc-dot.is-low{background:#8d99a3;border-color:#8d99a3}
+.tc-dot.is-strong{background:#f06a6a;border-color:#f06a6a}
+.tc-body{margin-top:6px;padding:4px;max-width:290px;max-height:min(250px,36vh);overflow-y:auto}
+.tc-body>button{display:flex;align-items:center;gap:8px;width:100%;padding:7px 9px;border:0;border-radius:5px;background:none;color:inherit;font:inherit;text-align:left;cursor:pointer}
+.tc-body>button:hover,.tc-body>button:focus-visible{background:rgba(54,207,192,.16)}
+.tc-body svg{width:14px;height:14px;color:#58c6b5}
+.tc-body p{margin:6px 9px 5px;color:#9caab5;font-size:11px;line-height:1.45}
+.tc-body p b{color:#e2e9ef}
+.tc-body table{border-collapse:collapse;margin:2px 5px;font-size:11px}
+.tc-body th,.tc-body td{padding:4px 6px;text-align:left;white-space:nowrap;border-bottom:1px solid rgba(255,255,255,.08)}
+.tc-body th{color:#9caab5;font-weight:500}
+.tc-body td button{border:0;background:none;padding:0;font:inherit;color:#58c6b5;text-decoration:underline;cursor:pointer}
+.tc-body ul{list-style:none;margin:2px 9px;padding:0;font-size:11px}
+.tc-body li{display:grid;grid-template-columns:44px 90px 1fr;align-items:center;gap:8px;padding:1.5px 0}
+.tc-body li em{display:block;height:6px;border-radius:3px;background:rgba(255,255,255,.08)}
+.tc-body li i{display:block;height:100%;border-radius:3px;background:#51c6bb}
+.tc-body li b{font-weight:500;text-align:right;font-variant-numeric:tabular-nums}
 .maplibregl-ctrl-group{background:var(--hud)!important;backdrop-filter:blur(10px);border:1px solid var(--hud-line);box-shadow:none!important}
 .maplibregl-ctrl-group button+button{border-top:1px solid var(--hud-line)!important}
 [data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon{filter:invert(.88)}

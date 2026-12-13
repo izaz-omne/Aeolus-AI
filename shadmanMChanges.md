@@ -6,6 +6,11 @@ Earlier changes (up to the pricing section) are in `shadman changed.md`.
 
 ## Changes
 
+### 2026-12-14: Turbine card on the map
+- **What changed:** Clicking a turbine on the 2D map or in the 3D view opens a card with its number and a status dot (generating, idle, stopped or no data) and four buttons: Analyze turbine, Compare nearby, View details and Monthly energy. The values are estimates from modelled wind, not live readings. Wake effects are not calculated, so turbines on a site show the same energy.
+- **Files:** `js/app.js`, `css/app.css`
+- **Why:** Shadman wanted information on each turbine.
+
 ### 2026-12-14: "Ask AeolusAI" bar on the landing page
 - **What changed:** Under the main heading there is now an ask bar with four suggestions (Best offshore site?, Estimate generation, Optimize layout, Compare costs). Using either opens the chat, which now slides in from the right as a side panel; the round chat button opens the same panel. Answers are still pre-written.
 - **Files:** `index.html`, `js/faq-bot.js`, `css/faq-bot.css`

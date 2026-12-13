@@ -6,6 +6,21 @@ Earlier changes (up to the pricing section) are in `shadman changed.md`.
 
 ## Changes
 
+### 2026-12-14: The map can no longer be tilted at all
+- **What changed:** The compass button and both 3D Terrain buttons could still tilt the 2D map, so they are removed from view and tilt is switched off. The separate 3D view is unchanged.
+- **Files:** `js/app.js`, `AeolusAi.html`
+- **Why:** Shadman did not want the map to leave 2D.
+
+### 2026-12-14: The 2D map stays flat
+- **What changed:** Dragging with the right mouse button no longer tilts or turns the 2D map. Touch and keyboard rotation are off too. Dragging with the left button still moves the map. The 3D Terrain button and the 3D view work as before.
+- **Files:** `js/app.js`
+- **Why:** Shadman wanted the map to stay in 2D.
+
+### 2026-12-14: Right panel scrolls, map legend no longer vanishes
+- **What changed:** The right panel no longer grows taller than the window. Before, a long panel could not be scrolled and pushed the map legend and zoom label off the screen. This came from the icon bar change.
+- **Files:** `css/app.css`
+- **Why:** Shadman reported both problems.
+
 ### 2026-12-14: Right panel open by default again
 - **What changed:** On wide screens the dashboard now loads with the right panel open on Overview. Overview shows the site overview, screening yield, AI summary and turbine details again. Clicking the Overview icon closes it. Narrow screens still start with it closed.
 - **Files:** `js/app.js`, `css/app.css`

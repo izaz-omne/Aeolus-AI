@@ -504,7 +504,7 @@ body.left-collapsed .map-legend,body.left-collapsed .map-readout,body.left-colla
   --input:#ffffff;
 }
 .panel.left,.panel.right{font-size:13px}
-#rightPanel{display:flex;overflow:visible}
+#rightPanel{display:flex;overflow:visible;min-height:0}
 body.right-closed #rightPanel{border-left:0}
 #rightPanel .panel-scroll{flex:1 1 0;min-width:0}
 /* A floating card over the map that ends after the last option */

@@ -562,12 +562,15 @@ class MapView {
     this.tileErrors = {}; this.warned = {}; this.drag = null; this.pick = null;
     this.map = new maplibregl.Map({
       container: el, style: this.buildStyle(), center: [REGION.center.lon, REGION.center.lat], zoom: 4.8, // no maxBounds: the region is a starting view, not a lock
-      attributionControl: false, maxPitch: 78, dragRotate: true, pitchWithRotate: true, fadeDuration: 150,
+      attributionControl: false, maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, fadeDuration: 150,
       cooperativeGestures: false, renderWorldCopies: true,
     });
     const m = this.map;
-    m.addControl(new maplibregl.NavigationControl({ visualizePitch: true, showCompass: true }), 'top-right');
-    m.addControl(new TerrainToggle(this), 'top-right');
+    // The 2D map stays flat and north-up: mouse, touch and keys only move and zoom it.
+    m.touchZoomRotate.disableRotation();
+    m.keyboard.disableRotation();
+    m.getCanvas().addEventListener('contextmenu', e => e.preventDefault());
+    m.addControl(new maplibregl.NavigationControl({ showCompass: false }), 'top-right');
     m.addControl(new RegionControl(this), 'top-right');
     m.addControl(new maplibregl.ScaleControl({ unit: 'metric', maxWidth: 110 }), 'bottom-right');
     m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
@@ -834,18 +837,6 @@ class RegionControl {
   }
   onRemove() { }
 }
-class TerrainToggle {
-  constructor(view) { this.view = view; }
-  onAdd() {
-    const c = document.createElement('div'); c.className = 'maplibregl-ctrl maplibregl-ctrl-group terrain3d';
-    const b = document.createElement('button'); b.type = 'button'; b.title = 'Toggle 3D terrain on map'; b.setAttribute('aria-label', 'Toggle map 3D terrain'); b.setAttribute('aria-pressed', 'false');
-    b.innerHTML = `<i data-lucide="mountain-snow"></i>`;
-    b.onclick = () => this.view.toggleTerrain(!this.view.map.getTerrain());
-    c.appendChild(b); this.view.terrainBtn = b; return c;
-  }
-  onRemove() { }
-}
-
 /* ============================================================
    Turbine geometry — tower, nacelle, hub/spinner, 3 twisted blades
    ============================================================ */

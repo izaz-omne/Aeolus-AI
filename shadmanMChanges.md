@@ -6,6 +6,11 @@ Earlier changes (up to the pricing section) are in `shadman changed.md`.
 
 ## Changes
 
+### 2026-12-14: "Ask AeolusAI" bar on the landing page
+- **What changed:** Under the main heading there is now an ask bar with four suggestions (Best offshore site?, Estimate generation, Optimize layout, Compare costs). Using either opens the chat, which now slides in from the right as a side panel; the round chat button opens the same panel. Answers are still pre-written.
+- **Files:** `index.html`, `js/faq-bot.js`, `css/faq-bot.css`
+- **Why:** Shadman asked for this look with a smooth animation.
+
 ### 2026-12-14: Clouds and zoom when going from 2D to 3D
 - **What changed:** Choosing 3D from the 2D map now rolls clouds over the map, switches to 3D behind them, then parts them while the camera zooms down onto the selected site. The clouds stay until the terrain has loaded. They are skipped when no site is selected or the computer asks for reduced motion.
 - **Files:** `js/app.js`, `css/app.css`

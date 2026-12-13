@@ -5,6 +5,11 @@
 
   // keys: word beginnings that point to an answer. book: show the Book Demo button.
   const faqs = [
+    // The four suggestions under the search bar in the hero.
+    { q: "Best offshore site?", hero: true, book: true, keys: ["best"], a: "The best site depends on its wind record, turbine layout and energy estimate, so I can't name one from here. You start by choosing a coordinate in the Bay of Bengal and a radius from 10 km to 50 km. Book a demo to look at sites for your project." },
+    { q: "Estimate generation", hero: true, book: true, keys: ["estimat", "generation"], a: "Aeolus AI gives one-year and ten-year energy yield outlooks using Prophet + XGBoost, with P50 / P90 scenarios. Forecasts are estimates, not guaranteed output. Book a demo to run one for your site." },
+    { q: "Optimize layout", hero: true, book: true, keys: ["optimi", "layout", "turbine", "placement"], a: "Turbines are placed with wake effects in view: Bayesian optimization searches layouts inside the project radius you choose. Book a demo to try it on your site." },
+    { q: "Compare costs", hero: true, book: true, keys: ["compare", "costs"], a: "The financial report brings together CAPEX, OPEX, LCOE (cost of energy), IRR, payback period and P50 / P90 scenarios. Estimates depend on project inputs and assumptions. Book a demo to see it for your project." },
     { q: "About Aeolus AI", keys: ["aeolus", "about", "platform", "website", "company", "offshore wind", "what do you"], a: "Aeolus AI applies machine learning to offshore wind. You set a project area in the Bay of Bengal, and it models a turbine layout and its energy potential." },
     { q: "How it works", keys: ["how does", "how it works", "work", "step", "process", "approach"], a: "Four steps:\n1. Choose a coordinate\n2. Set the project radius\n3. Place turbines\n4. Estimate energy" },
     { q: "Coverage area", keys: ["area", "where", "location", "bay", "bengal", "bangladesh", "region", "coordinate", "latitude", "longitude", "radius", "site"], a: "The site planner works in the Bay of Bengal. You choose a latitude, a longitude and a project radius from 10 km to 50 km." },
@@ -124,13 +129,13 @@
   }
 
   function setOpen(open) {
-    panel.hidden = !open;
+    panel.classList.toggle("open", open);
     toggle.setAttribute("aria-expanded", String(open));
     toggle.setAttribute("aria-label", open ? "Close AI chat" : "Open AI chat");
-    if (open) input.focus();
+    if (open) input.focus({ preventScroll: true });
   }
 
-  for (const faq of faqs) {
+  for (const faq of faqs.filter((item) => !item.hero)) {
     const chip = el("button", "", faq.q);
     chip.type = "button";
     chip.addEventListener("click", () => ask(faq.q));
@@ -144,11 +149,28 @@
     input.value = "";
     ask(question);
   });
-  toggle.addEventListener("click", () => setOpen(panel.hidden));
-  panel.querySelector(".faq-close").addEventListener("click", () => { setOpen(false); toggle.focus(); });
+  toggle.addEventListener("click", () => setOpen(!panel.classList.contains("open")));
+  panel.querySelector(".faq-close").addEventListener("click", () => { setOpen(false); toggle.focus({ preventScroll: true }); });
   panel.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") { setOpen(false); toggle.focus(); }
+    if (event.key === "Escape") { setOpen(false); toggle.focus({ preventScroll: true }); }
   });
+
+  // The hero search bar and its suggestions open the same chat.
+  const heroAsk = document.querySelector("#hero-ask");
+  heroAsk.addEventListener("submit", (event) => {
+    event.preventDefault();
+    const field = heroAsk.querySelector("input");
+    const question = field.value.trim();
+    field.value = "";
+    setOpen(true);
+    if (question) ask(question);
+  });
+  for (const chip of document.querySelectorAll(".ask-chips button")) {
+    chip.addEventListener("click", () => {
+      setOpen(true);
+      ask(chip.dataset.q);
+    });
+  }
 
   document.body.append(panel, toggle);
   say("bot", greeting.a);

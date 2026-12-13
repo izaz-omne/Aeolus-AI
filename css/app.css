@@ -2,7 +2,7 @@
 :root{
   --font: "IBM Plex Sans", system-ui, -apple-system, Segoe UI, sans-serif;
   --mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
-  --lw: 296px; --rw: 344px; --split: 56%;
+  --lw: 296px; --rw: 345px; --split: 56%;
   --radius: 6px;
   --ease: cubic-bezier(.2,.7,.2,1);
 }
@@ -26,7 +26,7 @@ button{font:inherit;color:inherit}
 svg.lucide{width:15px;height:15px;stroke-width:1.75;flex:none}
 :focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 
-#app{display:grid;grid-template-rows:52px 1fr;height:100vh}
+#app{display:grid;grid-template-rows:52px 1fr;grid-template-columns:minmax(0,1fr);height:100vh}
 .topbar{display:flex;align-items:center;gap:18px;padding:0 14px;border-bottom:1px solid var(--line);background:var(--panel);position:relative;z-index:5}
 .brand{display:flex;align-items:center;gap:10px;min-width:max-content;color:inherit;text-decoration:none}
 .logo{width:26px;height:26px;filter:brightness(0) invert(1)}
@@ -73,7 +73,8 @@ svg.lucide{width:15px;height:15px;stroke-width:1.75;flex:none}
 
 .workspace{display:grid;grid-template-columns:var(--lw) minmax(0,1fr) var(--rw);min-height:0;transition:grid-template-columns .28s var(--ease)}
 body.left-collapsed .workspace{--lw:0px}
-body.right-collapsed .workspace{--rw:0px}
+body.ai-open .workspace{--rw:max(345px,min(var(--aiw,345px),60vw))}
+body.right-closed .workspace{--rw:0px}
 .panel{background:var(--panel);min-width:0;overflow:hidden;position:relative;z-index:3}
 .panel.left{border-right:1px solid var(--line)}
 .panel.right{border-left:1px solid var(--line)}
@@ -204,7 +205,24 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
 .edge-toggle{position:absolute;top:12px;z-index:6;width:28px;height:28px;border-radius:6px;border:1px solid var(--hud-line);background:var(--hud);backdrop-filter:blur(10px);display:grid;place-items:center;cursor:pointer;color:var(--text2)}
 .edge-toggle:hover{color:var(--text)}
 .edge-toggle.left{left:10px}
-.edge-toggle.right{right:10px}
+/* Hidden sites panel: name the button, add a pulsing dot and a short hint */
+.et-label,.et-dot,.sites-hint{display:none}
+body.left-collapsed .edge-toggle.left{display:flex;align-items:center;gap:7px;width:auto;height:32px;padding:0 11px;border-color:var(--accent);color:var(--text);font-weight:600}
+body.left-collapsed .et-label{display:inline}
+body.left-collapsed .et-dot{display:block;position:absolute;top:-4px;right:-4px;width:10px;height:10px;border-radius:50%;background:var(--warn);animation:et-ping 1.6s ease-out infinite}
+@keyframes et-ping{0%{box-shadow:0 0 0 0 color-mix(in srgb,var(--warn) 70%,transparent)}100%{box-shadow:0 0 0 10px transparent}}
+body.left-collapsed:not(.sites-seen) .sites-hint{display:block}
+.sites-hint{position:absolute;top:54px;left:10px;z-index:6;width:210px;padding:10px 12px;border-radius:8px;border:1px solid var(--accent);background:var(--panel);color:var(--text2);font-size:12px;line-height:1.45;box-shadow:var(--shadow);pointer-events:none}
+.sites-hint b{display:block;color:var(--text);margin-bottom:2px}
+.sites-hint::before{content:"";position:absolute;top:-6px;left:18px;width:10px;height:10px;background:var(--panel);border-left:1px solid var(--accent);border-top:1px solid var(--accent);transform:rotate(45deg)}
+body.left-collapsed .stage.mode-3d .scene-hud.tl{left:104px}
+/* AI panel: drag its left edge to resize */
+.ai-resize{display:none}
+body.ai-open .ai-resize{display:block;position:absolute;left:-4px;top:0;bottom:0;width:8px;z-index:8;cursor:col-resize;touch-action:none}
+.ai-resize::after{content:"";position:absolute;left:3px;top:0;bottom:0;width:2px}
+.ai-resize:hover::after,.ai-resize:focus-visible::after,body.ai-resizing .ai-resize::after{background:var(--accent)}
+body.ai-resizing{cursor:col-resize;user-select:none}
+body.ai-resizing .workspace{transition:none}
 
 /* map overlays */
 .pick-banner{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:4;display:flex;align-items:center;gap:10px;padding:7px 8px 7px 12px;border-radius:8px;background:var(--hud);border:1px solid var(--accent);backdrop-filter:blur(10px);box-shadow:var(--shadow);font-size:12px}
@@ -240,7 +258,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
 .stage:not(.mode-3d) .scene-hud.tl{left:12px}
 .stage.mode-3d .scene-hud.tl{left:48px}
 .scene-hud.tr{right:12px;top:12px;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:auto}
-.stage.mode-3d .scene-hud.tr,.stage.mode-split .scene-hud.tr{right:48px}
+.stage.mode-3d .scene-hud.tr,.stage.mode-split .scene-hud.tr{right:90px}
 .scene-hud.bl{left:12px;bottom:12px}
 .scene-hud.br{right:12px;bottom:12px}
 .st-title{display:inline-block;font-size:14px;font-weight:600;color:#fff;padding:3px 9px;border-radius:5px;background:rgba(6,10,14,.6);backdrop-filter:blur(6px)}
@@ -258,7 +276,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
 .c-wind{fill:none;stroke:#36cfc0;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round}
 #compassRose{transform-origin:50px 50px}
 .wind-chip{font-size:11px;padding:4px 8px;border-radius:5px;background:rgba(6,10,14,.66);border:1px solid rgba(255,255,255,.12);color:#dfe8ef;backdrop-filter:blur(8px);white-space:nowrap}
-.scene-toolbar{position:absolute;right:10px;top:104px;z-index:4;display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:9px;background:rgba(6,10,14,.66);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.35)}
+.scene-toolbar{position:absolute;right:88px;top:104px;z-index:4;display:flex;flex-direction:column;gap:2px;padding:4px;border-radius:9px;background:rgba(6,10,14,.66);border:1px solid rgba(255,255,255,.1);backdrop-filter:blur(10px);box-shadow:0 6px 20px rgba(0,0,0,.35)}
 .stage.mode-split .scene-toolbar,.stage.mode-3d .scene-toolbar{top:150px}
 .scene-toolbar button{width:30px;height:30px;border:0;border-radius:6px;background:none;color:#c9d4de;display:grid;place-items:center;cursor:pointer;transition:background .12s,color .12s}
 .scene-toolbar button:hover{background:rgba(255,255,255,.08);color:#fff}
@@ -267,7 +285,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
 .panpad{display:grid;grid-template-columns:1fr;gap:0}
 .panpad button{height:20px}
 .panpad svg.lucide{width:13px;height:13px}
-.scene-settings{position:absolute;right:52px;z-index:5;width:236px;padding:12px;border-radius:9px;background:rgba(8,12,17,.9);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(12px);color:#d9e2ea;box-shadow:var(--shadow)}
+.scene-settings{position:absolute;right:130px;z-index:5;width:236px;padding:12px;border-radius:9px;background:rgba(8,12,17,.9);border:1px solid rgba(255,255,255,.12);backdrop-filter:blur(12px);color:#d9e2ea;box-shadow:var(--shadow)}
 .scene-settings .field label{color:#9fb0bf}
 .scene-settings .input{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.14);color:#e5ecf2}
 .scene-settings .note{color:#8496a6}
@@ -312,12 +330,19 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
   .panel{position:absolute;top:52px;bottom:0;width:min(330px,88vw);box-shadow:var(--shadow);transition:transform .28s var(--ease)}
   .panel.left{left:0} .panel.right{right:0}
   body.left-collapsed .panel.left{transform:translateX(-102%)}
-  body.right-collapsed .panel.right{transform:translateX(102%)}
   .panel .panel-scroll{width:100%!important}
   .stage{grid-column:1}
   .stage{flex-direction:column}
   .map-pane{flex-basis:50%}
   .splitter{flex-basis:6px;cursor:row-resize}
+  #rightPanel.panel{top:0;width:min(324px,calc(100vw - 86px))}
+  body.right-closed #rightPanel.panel{width:0;box-shadow:none}
+  body.ai-open .ai-resize{display:none}
+  body:not(.left-collapsed) #rightPanel{visibility:hidden}
+  body:not(.right-closed) .edge-toggle.left{visibility:hidden}
+  body.left-collapsed:not(.right-closed) .stage .sites-hint{display:none}
+  #rightPanel .metrics{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+  #rightPanel .metric .v{white-space:normal}
   .brand-sub,.qsel{display:none}
   .topbar{gap:8px;padding:0 8px}
   .top-controls{gap:6px}
@@ -338,7 +363,7 @@ input[type=range]:active::-webkit-slider-thumb{transform:scale(1.2)}
 @container scene (max-height: 560px){
   .panpad{display:none}
 }
-.stage.mode-map .maplibregl-ctrl-top-right{margin-top:40px}
+.stage.mode-map .maplibregl-ctrl-top-right{margin-right:78px} /* leave room for the floating icon bar */
 
 /* First-visit dashboard tour */
 #dashboardTour{
@@ -479,33 +504,66 @@ body.left-collapsed .map-legend,body.left-collapsed .map-readout,body.left-colla
   --input:#ffffff;
 }
 .panel.left,.panel.right{font-size:13px}
-#rightPanel .analysis-tabs{
-  position:sticky;
-  top:0;
-  z-index:2;
+#rightPanel{display:flex;overflow:visible}
+body.right-closed #rightPanel{border-left:0}
+#rightPanel .panel-scroll{flex:1 1 0;min-width:0}
+/* A floating card over the map that ends after the last option */
+#rightPanel .analysis-rail{
+  position:absolute;
+  top:10px;
+  right:calc(100% + 10px);
+  width:68px;
+  max-height:calc(100% - 20px);
   display:flex;
-  gap:4px;
-  padding:8px 12px;
+  flex-direction:column;
+  gap:2px;
+  padding:8px 5px;
+  overflow-y:auto;
   background:var(--panel);
-  border-bottom:1px solid var(--line);
+  border:1px solid var(--line2);
+  border-radius:8px;
+  box-shadow:0 6px 20px rgba(0,0,0,.35);
 }
-#rightPanel .analysis-tabs button{
-  flex:1;
-  min-width:0;
-  padding:8px 6px;
+#rightPanel .rail-title{flex:none;text-align:center;font-size:11px;font-weight:600;color:var(--text);padding:0 0 6px}
+#rightPanel .rail-sep{flex:none;height:1px;margin:3px 6px;background:var(--line2)}
+#rightPanel .analysis-rail button{
+  flex:none;
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  gap:4px;
+  padding:8px 2px;
   border:0;
-  border-radius:4px;
+  border-radius:5px;
   background:transparent;
   color:var(--text2);
   font:inherit;
+  font-size:10px;
+  line-height:1.2;
   cursor:pointer;
 }
-#rightPanel .analysis-tabs button:hover{background:var(--panel2);color:var(--text)}
-#rightPanel .analysis-tabs button[aria-selected="true"]{background:var(--panel2);color:var(--text)}
-#rightPanel .analysis-tabs button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+#rightPanel .analysis-rail svg{width:18px;height:18px}
+#rightPanel .analysis-rail button:hover{background:var(--panel2);color:var(--text)}
+#rightPanel .analysis-rail button[aria-pressed="true"]{background:var(--accent-weak);color:var(--accent)}
+#rightPanel .analysis-rail button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+body.right-closed #rightPanel .panel-scroll{display:none}
+/* One option at a time */
+#analysisContent[data-view="overview"] #summarySec>:not(#summaryMain),
+#analysisContent[data-view="yield"] #summarySec>:not(#yieldSec),
+#analysisContent[data-view="summary"] #summarySec>:not(#aiSummarySec),
+#analysisContent[data-view="finance"] #summarySec>:not(#financeSec),
+#analysisContent:not([data-view="overview"],[data-view="wind"])>:is(#turbineSec,#tableSec){display:none!important}
+.fin-form .field{margin:0 0 9px}
+#rightPanel .fin-site{margin:0 0 10px}
+.fin-form+.metrics{margin-top:4px}
+/* These sections hide themselves until a site is selected */
+#analysisContent[data-view="yield"] #yieldSec[hidden],
+#analysisContent[data-view="summary"] #aiSummarySec[hidden]{display:block!important}
+#yieldSec[hidden]::before,#aiSummarySec[hidden]::before{display:block;border:1px dashed var(--line2);border-radius:8px;padding:18px 14px;text-align:center;color:var(--text2);font-size:12px;line-height:1.5}
+#yieldSec[hidden]::before{content:"Select a site to see its screening yield."}
+#aiSummarySec[hidden]::before{content:"Select a site to get its AI summary."}
 #rightPanel .analysis-tab-panel[hidden]{display:none!important}
 #rightPanel .panel-scroll{display:flex;flex-direction:column;overflow:hidden}
-#rightPanel .analysis-tabs{flex:0 0 auto}
 #rightPanel #analysisContent{flex:1 1 auto;min-height:0;overflow-y:auto}
 #rightPanel #assistantSec{flex:1 1 auto;min-height:0;padding:0;display:flex;flex-direction:column;overflow:hidden}
 #rightPanel .analysis-tab-panel:not([hidden]){animation:analysis-panel-enter .18s var(--ease) both}

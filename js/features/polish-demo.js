@@ -359,13 +359,9 @@ function injectF7Styles() {
       #app, .workspace { overflow: hidden; max-width: 100vw; }
       .workspace { position: relative; }
       .panel { width: min(324px, 84vw); }
-      body.left-collapsed .panel.left,
-      body.right-collapsed .panel.right { visibility: hidden; pointer-events: none; }
+      body.left-collapsed .panel.left { visibility: hidden; pointer-events: none; }
       .edge-toggle { transition: left .28s var(--ease), right .28s var(--ease), top .28s var(--ease); }
       body:not(.left-collapsed) .edge-toggle.left { left: calc(min(324px, 84vw) + 6px); }
-      body:not(.right-collapsed) .edge-toggle.right { right: calc(min(324px, 84vw) + 6px); }
-      body:not(.left-collapsed).right-collapsed .edge-toggle.right { top: 48px; }
-      body:not(.right-collapsed).left-collapsed .edge-toggle.left { top: 48px; }
     }
 
     /* Consistent non-bankable screening disclaimer footer inside #dashboardView */

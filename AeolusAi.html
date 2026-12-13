@@ -23,7 +23,7 @@
 </script>
 <link rel="stylesheet" href="/css/app.css">
 </head>
-<body>
+<body class="right-closed">
 <div id="app">
   <header class="topbar">
     <a class="brand" href="/" aria-label="Aeolus AI home">
@@ -86,8 +86,8 @@
     </aside>
 
     <section class="stage mode-3d" id="stage">
-      <button class="edge-toggle left" id="toggleLeft" title="Toggle sites panel" aria-label="Toggle sites panel"><i data-lucide="panel-left"></i></button>
-      <button class="edge-toggle right" id="toggleRight" title="Toggle analysis panel" aria-label="Toggle analysis panel"><i data-lucide="panel-right"></i></button>
+      <button class="edge-toggle left" id="toggleLeft" title="Toggle sites panel" aria-label="Toggle sites panel"><i data-lucide="panel-left"></i><span class="et-label">Sites</span><span class="et-dot" aria-hidden="true"></span></button>
+      <div class="sites-hint" role="status"><b>Your sites are here</b>Click Sites to choose a site and change its settings.</div>
 
       <div class="pane map-pane" id="mapPane">
         <div id="map"></div>
@@ -150,19 +150,38 @@
     </section>
 
     <aside class="panel right" id="rightPanel" aria-label="Site analysis and assistant">
+      <div class="ai-resize" id="aiResize" role="separator" aria-orientation="vertical" aria-label="Resize AI panel" title="Drag to resize. Double-click to reset." tabindex="0"></div>
       <div class="panel-scroll">
-        <div class="analysis-tabs" id="analysisTabs" role="tablist" aria-label="Site analysis and assistant">
-          <button type="button" id="overviewTab" role="tab" aria-selected="true" aria-controls="summarySec" tabindex="0" data-analysis-tab="overview">Site overview</button>
-          <button type="button" id="windTab" role="tab" aria-selected="false" aria-controls="windSec" tabindex="-1" data-analysis-tab="wind">Wind conditions</button>
-          <button type="button" id="assistantTab" role="tab" aria-selected="false" aria-controls="assistantSec" tabindex="-1" data-analysis-tab="assistant">Assistant</button>
-        </div>
-        <div id="analysisContent">
-          <section class="psec analysis-tab-panel" id="summarySec" role="tabpanel" aria-labelledby="overviewTab" tabindex="0"><div id="summaryMain"></div><div id="yieldSec"></div><div id="aiSummarySec"></div><div id="whatIfSec"></div><div id="rankingSec"></div></section>
-          <section class="psec analysis-tab-panel" id="windSec" role="tabpanel" aria-labelledby="windTab" tabindex="0" hidden><div id="windResourceSec"></div><div id="windReadout"></div><div id="windControls"></div><div id="windCharts"></div></section>
+        <div id="analysisContent" data-view="overview" hidden>
+          <section class="psec analysis-tab-panel" id="summarySec" role="region" aria-labelledby="overviewTab" tabindex="0"><div id="summaryMain"></div><div id="yieldSec"></div><div id="aiSummarySec"></div><div id="whatIfSec"></div><div id="rankingSec"></div><div id="financeSec">
+              <div class="sec-h"><h3>Finance</h3><span class="badge warn">Estimate</span></div>
+              <p class="note fin-site" data-fin="site"></p>
+              <form id="financeForm" class="fin-form" novalidate>
+                <div class="field"><label for="fin-capexPerMW">Build cost, $ million per MW</label><input class="input" id="fin-capexPerMW" name="capexPerMW" type="number" step="any" inputmode="decimal" placeholder="Enter" min="0"></div>
+                <div class="field"><label for="fin-opexPerMW">Running cost, $ thousand per MW a year</label><input class="input" id="fin-opexPerMW" name="opexPerMW" type="number" step="any" inputmode="decimal" placeholder="Enter" min="0"></div>
+                <div class="field"><label for="fin-price">Electricity price, $ per MWh</label><input class="input" id="fin-price" name="price" type="number" step="any" inputmode="decimal" placeholder="Enter" min="0"></div>
+                <div class="field"><label for="fin-capacityFactor">Capacity factor, %</label><input class="input" id="fin-capacityFactor" name="capacityFactor" type="number" step="any" inputmode="decimal" placeholder="Enter" min="0" max="100"></div>
+                <div class="field"><label for="fin-life">Project life, years</label><input class="input" id="fin-life" name="life" type="number" step="any" inputmode="decimal" value="20" min="1" max="50"></div>
+                <div class="field"><label for="fin-discount">Discount rate, %</label><input class="input" id="fin-discount" name="discount" type="number" step="any" inputmode="decimal" value="8" min="0" max="50"></div>
+                <div class="field"><label for="fin-uncertainty">Energy uncertainty, %</label><input class="input" id="fin-uncertainty" name="uncertainty" type="number" step="any" inputmode="decimal" value="10" min="0" max="50"></div>
+              </form>
+              <div class="metrics">
+                <div class="metric"><div class="k">CAPEX</div><div class="v" data-fin="capex">—</div><div class="s">total build cost</div></div>
+                <div class="metric"><div class="k">OPEX</div><div class="v" data-fin="opex">—</div><div class="s">per year</div></div>
+                <div class="metric"><div class="k">LCOE</div><div class="v" data-fin="lcoe">—</div><div class="s">per MWh</div></div>
+                <div class="metric"><div class="k">IRR</div><div class="v" data-fin="irr">—</div><div class="s">project return</div></div>
+                <div class="metric"><div class="k">Payback</div><div class="v" data-fin="payback">—</div><div class="s">simple, undiscounted</div></div>
+                <div class="metric"><div class="k">Revenue</div><div class="v" data-fin="revenue">—</div><div class="s">per year</div></div>
+                <div class="metric"><div class="k">P50 energy</div><div class="v" data-fin="p50">—</div><div class="s">MWh a year</div></div>
+                <div class="metric"><div class="k">P90 energy</div><div class="v" data-fin="p90">—</div><div class="s">MWh a year</div></div>
+              </div>
+              <p class="note">Screening estimate from your inputs, not financial advice. Energy, price and running cost stay the same every year; tax, debt and inflation are left out. Life, discount rate and uncertainty start at example values you can change.</p>
+            </div></section>
+          <section class="psec analysis-tab-panel" id="windSec" role="region" aria-labelledby="windTab" tabindex="0" hidden><div id="windResourceSec"></div><div id="windReadout"></div><div id="windControls"></div><div id="windCharts"></div></section>
           <section class="psec" id="turbineSec"></section>
           <section class="psec" id="tableSec"></section>
         </div>
-        <section class="psec analysis-tab-panel ai-panel" id="assistantSec" role="tabpanel" aria-labelledby="assistantTab" tabindex="0" hidden>
+        <section class="psec analysis-tab-panel ai-panel" id="assistantSec" role="region" aria-labelledby="assistantTab" tabindex="0" hidden>
           <header class="ai-h"><span class="ai-av"><img class="ai-logo" src="/Resources/aeolus-mark.svg" alt="" aria-hidden="true" /></span><div><b>AEOLUS Assistant</b><span id="aiSubtitle">Site inputs, radius &amp; sizing</span></div><button class="icon-btn" id="aiClose" aria-label="Close assistant" title="Close assistant"><i data-lucide="x"></i></button></header>
           <section class="ai-context" id="aiContext" aria-label="Sites for assistant">
             <div class="ai-context-head"><div class="ai-context-title"><strong>Sites in chat</strong><small id="aiSiteCount">0 selected</small></div><div class="ai-context-actions"><button type="button" class="btn sm ghost" id="aiSitePickerToggle" aria-expanded="false" aria-controls="aiSitePicker">Choose sites</button><button type="button" class="btn sm" id="aiCreateSite" title="Add a site using the map">Add site</button></div></div>
@@ -175,6 +194,17 @@
           <div class="f4-disclaimer-strip" id="aiDisclaimerStrip" hidden></div>
           <form class="ai-form" id="aiForm"><input class="input" id="aiIn" placeholder="Ask e.g. “what radius for 15 turbines?”" autocomplete="off" maxlength="300"><button class="btn primary" id="aiSendBtn" type="submit" aria-label="Send"><i data-lucide="send-horizontal"></i></button><button class="btn danger ai-stop" id="aiStopBtn" type="button" aria-label="Stop response" title="Stop response" hidden><i data-lucide="square"></i><span>Stop</span></button></form>
         </section>
+      </div>
+      <div class="analysis-rail" id="analysisTabs" role="toolbar" aria-orientation="vertical" aria-label="Site analysis and assistant">
+        <div class="rail-title" aria-hidden="true">Analysis</div>
+        <button type="button" id="overviewTab" title="Site overview" aria-pressed="false" aria-controls="summarySec" data-analysis-tab="overview"><i data-lucide="layout-dashboard"></i><span>Overview</span></button>
+        <button type="button" id="windTab" title="Wind conditions" aria-pressed="false" aria-controls="windSec" data-analysis-tab="wind"><i data-lucide="wind"></i><span>Wind</span></button>
+        <button type="button" id="yieldTab" title="Screening yield" aria-pressed="false" aria-controls="summarySec" data-analysis-tab="yield"><i data-lucide="zap"></i><span>Yield</span></button>
+        <button type="button" id="financeTab" title="Finance" aria-pressed="false" aria-controls="summarySec" data-analysis-tab="finance"><i data-lucide="dollar-sign"></i><span>Finance</span></button>
+        <span class="rail-sep" aria-hidden="true"></span>
+        <button type="button" id="reportRailBtn" title="Open the site report"><i data-lucide="file-text"></i><span>Report</span></button>
+        <button type="button" id="summaryTab" title="AI executive summary" aria-pressed="false" aria-controls="summarySec" data-analysis-tab="summary"><i data-lucide="sparkles"></i><span>AI summary</span></button>
+        <button type="button" id="assistantTab" title="AI assistant" aria-pressed="false" aria-controls="assistantSec" data-analysis-tab="assistant"><i data-lucide="message-circle"></i><span>AI</span></button>
       </div>
     </aside>
   </main>
@@ -307,6 +337,7 @@
 <script type="module" src="/js/features/ai-summary.js"></script>
 <script type="module" src="/js/features/ranking-whatif.js"></script>
 <script type="module" src="/js/features/polish-demo.js"></script>
+<script type="module" src="/js/features/finance.js"></script>
 <script src="/js/app-2.js"></script>
 <!-- broken-img-handler -->
 <script src="/js/app-3.js"></script>

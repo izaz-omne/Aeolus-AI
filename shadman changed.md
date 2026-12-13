@@ -17,6 +17,11 @@ To change the receiving email later, repeat these steps with the new email. Whil
 
 ## Changes
 
+### 2026-12-13: Added a pricing section
+- **What changed:** A new "Plans for every project" section sits between the financial report and the demo form, with four cards: Explorer (free), Professional ($49/month), Business ($199/month) and Enterprise (custom, illustrative $500–2,000+/month). Each card has its own button ("Get Explorer", "Get Professional", "Get Business", "Get Enterprise") that goes to the demo form. The chat assistant now answers price questions with these plans.
+- **Files:** `index.html`, `js/faq-bot.js`
+- **Why:** Shadman wanted the price plan on the website, matching its design.
+
 ### 2026-12-12: Switched the demo form to Web3Forms
 - **What changed:** The form now sends through Web3Forms instead of FormSubmit, using an access key. The access key is filled in, and Web3Forms accepted a test request.
 - **Files:** `js/demo-form.js`

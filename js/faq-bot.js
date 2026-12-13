@@ -12,7 +12,8 @@
     { q: "Energy forecasts", keys: ["energy", "forecast", "yield", "outlook", "p50", "p90", "production", "power"], a: "One-year and ten-year energy yield outlooks, with P50 / P90 scenarios. Forecasts are estimates, not guaranteed output." },
     { q: "Costs and returns", keys: ["financ", "econom", "capex", "opex", "lcoe", "irr", "payback", "return", "profit", "invest", "report"], a: "The financial report covers CAPEX, OPEX, LCOE (cost of energy), IRR (project returns), payback period and P50 / P90 energy scenarios. Estimates depend on project inputs and assumptions." },
     { q: "Climate goals", keys: ["climate", "clean", "sustainab", "goal", "sdg", "environment", "renewable"], a: "Aeolus AI supports UN Sustainable Development Goal 7 (affordable and clean energy) and Goal 13 (climate action) by helping teams assess offshore wind potential." },
-    { q: "How can I use it?", book: true, keys: ["use", "using", "try", "start", "access", "demo", "book", "sign", "register", "account", "buy", "price", "pricing", "cost of aeolus", "subscri", "contact", "planner", "dashboard"], a: BOOK },
+    { q: "Pricing", book: true, keys: ["price", "pricing", "plans", "subscri", "how much", "fee", "free", "explorer", "professional", "business", "enterprise"], a: "Explorer: free\nProfessional: $49 per month\nBusiness: $199 per month\nEnterprise: custom (illustrative $500–2,000+ per month)\n\nThe Pricing section lists what each plan includes. To get started, book a demo." },
+    { q: "How can I use it?", book: true, keys: ["use", "using", "try", "start", "access", "demo", "book", "sign", "register", "account", "buy", "contact", "planner", "dashboard"], a: BOOK },
   ];
   const fallback = { book: true, a: "I can answer questions about this website. Pick a question below, or book a demo to talk about your project." };
   const greeting = { a: "Hi, I'm AI, the Aeolus AI assistant. Ask me about the platform." };
@@ -26,8 +27,10 @@
     const exact = faqs.find((faq) => clean(faq.q) === text);
     if (exact) return exact;
     if (/^ (hi|hello|hey|salam|assalamu alaikum) $/.test(text)) return greeting;
+    // Price questions get the plan list, which also offers booking.
+    if (/ (price|pricing|how much|subscri|cost of aeolus)/.test(text)) return faqs.find((faq) => faq.q === "Pricing");
     // Wanting to use or buy the product always leads to booking.
-    if (/ (i want|i d like|can i|how (can|do) i) (to )?(use|try|start|get|buy|access|book)| (price|pricing|demo|book|subscri)/.test(text)) return faqs.at(-1);
+    if (/ (i want|i d like|can i|how (can|do) i) (to )?(use|try|start|get|buy|access|book)| (demo|book)/.test(text)) return faqs.at(-1);
     let best = fallback;
     let bestScore = 0;
     for (const faq of faqs) {

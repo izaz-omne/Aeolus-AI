@@ -6,6 +6,11 @@ Earlier changes (up to the pricing section) are in `shadman changed.md`.
 
 ## Changes
 
+### 2026-12-14: Card for a whole site
+- **What changed:** Clicking a site name on the 2D map opens a card like the turbine card: status dot, installed size, and Analyze site, Compare nearby, View details and Monthly energy. The figures are estimates from modelled wind, before wake and electrical losses.
+- **Files:** `js/app.js`
+- **Why:** Shadman wanted the same details for a site as for each turbine.
+
 ### 2026-12-14: Questions type themselves into the ask bar
 - **What changed:** The ask bar on the landing page now types out common questions, holds each one still, then cuts straight to the next, to invite visitors. It stops while someone is using the bar, and does not animate if the computer asks for reduced motion.
 - **Files:** `js/faq-bot.js`, `css/faq-bot.css`

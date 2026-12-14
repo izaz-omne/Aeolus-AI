@@ -806,7 +806,7 @@ class MapView {
       let mk = this.labels.get(s.id);
       if (!mk) {
         const el = document.createElement('div'); el.className = 'site-label';
-        el.addEventListener('click', ev => { ev.stopPropagation(); st.selectSite(s.id); });
+        el.addEventListener('click', ev => { ev.stopPropagation(); st.selectSite(s.id); TurbineCard.show(s.id, null); });
         mk = new maplibregl.Marker({ element: el, anchor: 'bottom' }); this.labels.set(s.id, mk);
       }
       const [lon, lat] = Geo.destination(s.lat, s.lon, 0, s.radius);
@@ -4093,19 +4093,21 @@ function renderSceneSettings() {
   $('#ssExag').onchange = e => { sc.exag = +e.target.value; if (sc.data) { sc.buildTerrain(); sc.buildBoundary(); sc.placeAllTurbines(); sc.buildParticles(); sc.renderTitle(); sc.preset('reset', 600); } };
 }
 
-/* ---------- card shown when a turbine is clicked on the 2D map ---------- */
+/* ---------- card for a clicked turbine (map and 3D) or site name (map); tid is null for a site ---------- */
 const TurbineCard = (() => {
   let popup = null, floating = null, frame = 0, open = null; // open: { siteId, tid, view }
 
   const current = () => {
-    const site = open && store.site(open.siteId), turbine = site?.turbines.find(t => t.id === open.tid);
-    return turbine && store.selSite === site.id ? { site, turbine, model: MODELS[site.model], wind: siteWind(site) } : null;
+    const site = open && store.site(open.siteId);
+    if (!site || store.selSite !== site.id) return null;
+    const turbine = open.tid === null ? null : site.turbines.find(t => t.id === open.tid);
+    return turbine !== undefined ? { site, turbine, model: MODELS[site.model], wind: siteWind(site) } : null;
   };
   const statusOf = (model, wind) => !wind.available ? ['none', 'No wind data']
     : wind.hub >= model.vout ? ['strong', 'Stopped · wind too strong']
       : wind.hub < model.vin ? ['low', 'Idle · wind too low'] : ['on', 'Generating'];
 
-  const menuHtml = () => [['analyze', 'sparkles', 'Analyze turbine'], ['compare', 'arrow-left-right', 'Compare nearby'], ['details', 'eye', 'View details'], ['monthly', 'calendar', 'Monthly energy']]
+  const menuHtml = isSite => [['analyze', 'sparkles', isSite ? 'Analyze site' : 'Analyze turbine'], ['compare', 'arrow-left-right', 'Compare nearby'], ['details', 'eye', 'View details'], ['monthly', 'calendar', 'Monthly energy']]
     .map(([action, icon, label]) => `<button type="button" data-card="${action}"><i data-lucide="${icon}"></i>${label}</button>`).join('');
 
   function compareHtml({ site, turbine, model }) {
@@ -4124,14 +4126,53 @@ const TurbineCard = (() => {
       <p>Power is the same for each, because wake effects are not calculated.</p>`;
   }
 
-  function monthlyHtml({ site }) {
+  function monthlyHtml({ site, turbine }) {
     const year = reportYear(site);
     if (year.status === 'loading') { year.ready.then(() => { if (open?.view === 'monthly') render(); }); return '<p>Loading 12 months of wind…</p>'; }
     if (year.status !== 'ok') return `<p>Wind history is unavailable: ${esc(year.error)}. Open the report once to try again.</p>`;
-    const rows = monthStats(site, year.months).map(item => ({ key: item.key, mwh: item.energy / site.turbines.length }));
+    const rows = monthStats(site, year.months).map(item => ({ key: item.key, mwh: item.energy / (turbine ? site.turbines.length : 1) }));
     const top = Math.max(...rows.map(r => r.mwh)) || 1;
-    return `<ul>${rows.map(r => `<li><span>${esc(monthName(r.key, { month: 'short', year: '2-digit' }))}</span><em><i style="width:${Math.round(r.mwh / top * 100)}%"></i></em><b>${Math.round(r.mwh).toLocaleString('en-US')} MWh</b></li>`).join('')}</ul>
-      <p>12 months: <b>${Math.round(rows.reduce((sum, r) => sum + r.mwh, 0)).toLocaleString('en-US')} MWh</b>. Gross estimate from modelled wind. Each turbine here gets the same figure.</p>`;
+    return `<ul>${rows.map(r => `<li><span>${esc(monthName(r.key, { month: 'short', year: '2-digit' }))}</span><em><i style="width:${Math.round(r.mwh / top * 100)}%"></i></em><b>${mwh(r.mwh)} MWh</b></li>`).join('')}</ul>
+      <p>12 months: <b>${mwh(rows.reduce((sum, r) => sum + r.mwh, 0))} MWh</b>. Gross estimate from modelled wind. ${turbine ? 'Each turbine here gets the same figure.' : 'Wake and electrical losses are not taken off.'}</p>`;
+  }
+
+  const mwh = value => Math.round(value).toLocaleString('en-US');
+  const capacity = site => fmt(app.capacityMW(site), 1);
+  const otherSites = site => store.sites.filter(o => o.id !== site.id)
+    .map(o => ({ o, km: Geo.distance(site.lat, site.lon, o.lat, o.lon) / 1000 }))
+    .sort((a, b) => a.km - b.km).slice(0, 3);
+
+  function siteCompareHtml({ site }) {
+    const others = otherSites(site);
+    if (!others.length) return '<p>There is no other site to compare with.</p>';
+    const row = (o, km) => {
+      const wind = siteWind(o);
+      return `<tr><td>${km === null ? `<b>${esc(o.name)}</b>` : `<button type="button" data-site="${esc(o.id)}">${esc(o.name)}</button>`}</td>
+        <td>${km === null ? 'this one' : `${fmt(km, 0)} km`}</td><td>${capacity(o)} MW</td><td>${wind.available ? `${fmt(wind.hub, 1)} m/s` : '—'}</td></tr>`;
+    };
+    return `<table><thead><tr><th>Site</th><th>Distance</th><th>Size</th><th>Wind</th></tr></thead><tbody>${row(site, null)}${others.map(x => row(x.o, x.km)).join('')}</tbody></table>
+      <p>Wind is at hub height for the selected forecast hour.</p>`;
+  }
+
+  function analyzeSite({ site, model, wind }) {
+    const year = reportYear(site), nearest = otherSites(site)[0];
+    const months = year.status === 'ok' ? monthStats(site, year.months) : [];
+    const last = months[months.length - 1];
+    const power = wind.available ? powerKW(model, wind.hub) * site.turbines.length / 1000 : NaN;
+    const lines = [
+      `**${site.name}**`,
+      `• ${statusOf(model, wind)[1]}`,
+      `• ${site.turbines.length} turbines, **${capacity(site)} MW** installed, site radius ${fmt(site.radius / 1000, 2)} km`,
+      wind.available ? `• Wind at ${model.H} m hub: **${fmt(wind.hub, 1)} m/s** from ${Math.round(wind.dir)}° ${compassName(wind.dir)}` : '• Wind data is not loaded.',
+      wind.available ? `• Estimated output now: **${fmt(power, 1)} MW**` : null,
+      last ? `• ${monthName(last.key)}: about **${mwh(last.energy)} MWh** gross` : null,
+      months.length ? `• Last ${months.length} months: about **${mwh(months.reduce((sum, m) => sum + m.energy, 0))} MWh** gross` : null,
+      nearest ? `• Closest other site: ${nearest.o.name}, ${fmt(nearest.km, 0)} km` : null,
+      '_Estimates from modelled wind, before wake and electrical losses._',
+    ].filter(Boolean).join('\n');
+    const tab = $('#assistantTab');
+    if (tab.getAttribute('aria-pressed') !== 'true') tab.click();
+    Assistant.report(`Analyze site ${site.name}`, lines);
   }
 
   function analyze({ site, turbine, model, wind }) {
@@ -4156,12 +4197,12 @@ const TurbineCard = (() => {
   function act(action) {
     const data = current();
     if (!data) return close();
-    if (action === 'analyze') { close(); analyze(data); }
+    if (action === 'analyze') { close(); (data.turbine ? analyze : analyzeSite)(data); }
     else if (action === 'details') {
       close();
       const tab = $('#overviewTab');
       if (tab.getAttribute('aria-pressed') !== 'true') tab.click();
-      setTimeout(() => $('#turbineSec').scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' }), 350);
+      setTimeout(() => $(data.turbine ? '#turbineSec' : '#summaryMain').scrollIntoView({ block: 'start', behavior: reducedMotion ? 'auto' : 'smooth' }), 350);
     } else { open.view = action; render(); }
   }
 
@@ -4169,16 +4210,19 @@ const TurbineCard = (() => {
     if (!open || !app.map) return;
     const data = current();
     if (!data) { close(); return; }
-    const { turbine, model, wind } = data, [tone, label] = statusOf(model, wind);
+    const { site, turbine, model, wind } = data, [tone, label] = statusOf(model, wind);
+    if (!turbine && app.view === '3d') { close(); return; } // the site name is only on the map
     const titles = { compare: 'Compare nearby', monthly: 'Monthly energy' };
     const box = document.createElement('div');
-    box.innerHTML = `<div class="tc-head"><span class="tc-dot is-${tone}"></span><div><b>Turbine ${esc(turbine.id)}</b><small>${label}</small></div>
-        <button type="button" data-card="close" aria-label="Close turbine card"><i data-lucide="x"></i></button></div>
-      <div class="tc-body">${open.view === 'menu' ? menuHtml()
-        : `<button type="button" data-card="menu"><i data-lucide="chevron-left"></i>${titles[open.view]}</button>${open.view === 'compare' ? compareHtml(data) : monthlyHtml(data)}`}</div>`;
+    box.innerHTML = `<div class="tc-head"><span class="tc-dot is-${tone}"></span><div><b>${turbine ? `Turbine ${esc(turbine.id)}` : esc(site.name)}</b><small>${turbine ? label : `${label} · ${capacity(site)} MW`}</small></div>
+        <button type="button" data-card="close" aria-label="Close card"><i data-lucide="x"></i></button></div>
+      <div class="tc-body">${open.view === 'menu' ? menuHtml(!turbine)
+        : `<button type="button" data-card="menu"><i data-lucide="chevron-left"></i>${titles[open.view]}</button>${open.view === 'compare' ? (turbine ? compareHtml : siteCompareHtml)(data) : monthlyHtml(data)}`}</div>`;
     box.addEventListener('click', event => {
       const other = event.target.closest('[data-turbine]');
       if (other) { const siteId = open.siteId, tid = other.dataset.turbine; store.selectTurbine(tid, siteId, 'map'); show(siteId, tid); return; }
+      const site = event.target.closest('[data-site]');
+      if (site) { const id = site.dataset.site; store.selectSite(id); show(id, null); return; }
       const button = event.target.closest('[data-card]');
       if (!button) return;
       if (button.dataset.card === 'close') close(); else act(button.dataset.card);
@@ -4192,8 +4236,13 @@ const TurbineCard = (() => {
       floating.replaceChildren(box);
     } else {
       floating?.remove();
-      popup ||= new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'turbine-pop', offset: 18, maxWidth: 'none' });
-      popup.setLngLat([turbine.lon, turbine.lat]).setDOMContent(box);
+      if (popup && popup.forSite !== !turbine) { popup.remove(); popup = null; }
+      if (!popup) {
+        popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'turbine-pop', offset: turbine ? 18 : 0, maxWidth: 'none', ...(turbine ? {} : { anchor: 'top' }) });
+        popup.forSite = !turbine;
+      }
+      const [lon, lat] = turbine ? [turbine.lon, turbine.lat] : Geo.destination(site.lat, site.lon, 0, site.radius);
+      popup.setLngLat([lon, lat]).setDOMContent(box);
       if (!popup.isOpen()) popup.addTo(app.map.map);
     }
     icons();

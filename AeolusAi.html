@@ -183,6 +183,10 @@
         </div>
         <section class="psec analysis-tab-panel ai-panel" id="assistantSec" role="region" aria-labelledby="assistantTab" tabindex="0" hidden>
           <header class="ai-h"><span class="ai-av"><img class="ai-logo" src="/Resources/aeolus-mark.svg" alt="" aria-hidden="true" /></span><div><b>AEOLUS Assistant</b><span id="aiSubtitle">Site inputs, radius &amp; sizing</span></div><button class="icon-btn" id="aiClose" aria-label="Close assistant" title="Close assistant"><i data-lucide="x"></i></button></header>
+          <div class="pf1-mode-bar" id="aiModeSwitch" role="tablist" aria-label="Assistant mode">
+            <button type="button" class="pf1-mode-btn is-active" id="aiModeChatBtn" role="tab" data-ai-mode="chat" aria-selected="true">Chat</button>
+            <button type="button" class="pf1-mode-btn" id="aiModeAdvisorBtn" role="tab" data-ai-mode="advisor" aria-selected="false" aria-controls="advisorSec">Advisor</button>
+          </div>
           <section class="ai-context" id="aiContext" aria-label="Sites for assistant">
             <div class="ai-context-head"><div class="ai-context-title"><strong>Sites in chat</strong><small id="aiSiteCount">0 selected</small></div><div class="ai-context-actions"><button type="button" class="btn sm ghost" id="aiSitePickerToggle" aria-expanded="false" aria-controls="aiSitePicker">Choose sites</button><button type="button" class="btn sm" id="aiCreateSite" title="Add a site using the map">Add site</button></div></div>
             <div class="ai-site-chips" id="aiSiteChips" aria-live="polite"></div>
@@ -193,6 +197,7 @@
           <div class="ai-log" id="aiLog" aria-live="polite"></div>
           <div class="f4-disclaimer-strip" id="aiDisclaimerStrip" hidden></div>
           <form class="ai-form" id="aiForm"><input class="input" id="aiIn" placeholder="Ask e.g. “what radius for 15 turbines?”" autocomplete="off" maxlength="300"><button class="btn primary" id="aiSendBtn" type="submit" aria-label="Send"><i data-lucide="send-horizontal"></i></button><button class="btn danger ai-stop" id="aiStopBtn" type="button" aria-label="Stop response" title="Stop response" hidden><i data-lucide="square"></i><span>Stop</span></button></form>
+          <section class="pf1-advisor" id="advisorSec" role="tabpanel" aria-labelledby="aiModeAdvisorBtn" hidden></section>
         </section>
       </div>
       <div class="analysis-rail" id="analysisTabs" role="toolbar" aria-orientation="vertical" aria-label="Site analysis and assistant">
@@ -337,6 +342,7 @@
 <script type="module" src="/js/features/ranking-whatif.js"></script>
 <script type="module" src="/js/features/polish-demo.js"></script>
 <script type="module" src="/js/features/finance.js"></script>
+<script type="module" src="/js/features/advisor-panel.js"></script>
 <script src="/js/app-2.js"></script>
 <!-- broken-img-handler -->
 <script src="/js/app-3.js"></script>

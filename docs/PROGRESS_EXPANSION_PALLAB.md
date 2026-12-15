@@ -8,8 +8,8 @@
 
 Allowed states: `not started` | `built, awaiting commit` | `done`
 
-- **STEP 0** — Plan & progress docs (`docs/expansion-plan-pallab-frontend`): **built, awaiting commit**
-- **PF1** — Advisor panel, execution trace, financial results, Download report PDF (`feat/advisor-panel`): **not started**
+- **STEP 0** — Plan & progress docs (`docs/expansion-plan-pallab-frontend`): **done**
+- **PF1** — Advisor panel, execution trace, financial results, Download report PDF (`feat/advisor-panel`): **built, awaiting commit**
 - **PF2** — Forecast panel (`feat/forecast-panel`): **not started**
 
 ## Fixes made during testing

@@ -98,6 +98,82 @@ export function buildWhatIfPayload(count, turbineClassId = null) {
   return payload;
 }
 
+export const WHATIF_COUNT_MIN = 1;
+export const WHATIF_COUNT_MAX = 80;
+
+export const WHATIF_PRESETS = Object.freeze([
+  { id: 'half', kind: 'count', multiplier: 0.5, shortLabel: 'Half' },
+  { id: 'x1.5', kind: 'count', multiplier: 1.5, shortLabel: '+50%' },
+  { id: 'x2', kind: 'count', multiplier: 2, shortLabel: '×2' },
+  { id: 'g45', kind: 'class', turbineClassId: 'g45', label: 'Try 4.5 MW (g45)' },
+  { id: 'g62', kind: 'class', turbineClassId: 'g62', label: 'Try 6.2 MW (g62)' },
+]);
+
+/** Extract the saved baseline { count, turbine_class_id } for what-if presets. */
+export function getWhatIfBaseline(site, availableIds = null) {
+  const rawCount = Number(site?.count);
+  const count = Number.isFinite(rawCount) && rawCount >= WHATIF_COUNT_MIN
+    ? Math.min(WHATIF_COUNT_MAX, Math.round(rawCount))
+    : 10;
+  const turbine_class_id = normalizeTurbineClassId(site?.model, availableIds);
+  return { count, turbine_class_id };
+}
+
+/**
+ * Build one-click what-if presets starting fresh from the saved site baseline.
+ * Uses only WhatIfIn parameters (count, turbine_class_id) and never runs yield math.
+ */
+export function buildWhatIfPresets(site, availableIds = null) {
+  const baseline = getWhatIfBaseline(site, availableIds);
+  const validSet = Array.isArray(availableIds) && availableIds.length
+    ? new Set(availableIds.map((id) => String(id).trim()).filter(Boolean))
+    : new Set(DEFAULT_TURBINE_CLASSES.map((c) => c.id));
+
+  const presets = [];
+  for (const def of WHATIF_PRESETS) {
+    if (def.kind === 'count') {
+      const rawScaled = baseline.count * def.multiplier;
+      const rounded = Math.round(rawScaled);
+      const cappedMax = rounded > WHATIF_COUNT_MAX;
+      const cappedMin = rawScaled < WHATIF_COUNT_MIN;
+      const count = Math.min(WHATIF_COUNT_MAX, Math.max(WHATIF_COUNT_MIN, rounded));
+      let label;
+      if (cappedMax) label = `${def.shortLabel} · ${WHATIF_COUNT_MAX} max (capped)`;
+      else if (cappedMin) label = `${def.shortLabel} · ${WHATIF_COUNT_MIN} min (capped)`;
+      else label = `${def.shortLabel} (${count})`;
+      const payload = buildWhatIfPayload(count, baseline.turbine_class_id);
+      presets.push({
+        id: def.id,
+        label,
+        count,
+        turbine_class_id: baseline.turbine_class_id,
+        capped: cappedMax || cappedMin,
+        cappedMax,
+        cappedMin,
+        payload,
+      });
+    } else if (def.kind === 'class' && validSet.has(def.turbineClassId)) {
+      const payload = buildWhatIfPayload(baseline.count, def.turbineClassId);
+      presets.push({
+        id: def.id,
+        label: def.label,
+        count: baseline.count,
+        turbine_class_id: def.turbineClassId,
+        capped: false,
+        cappedMax: false,
+        cappedMin: false,
+        payload,
+      });
+    }
+  }
+  return presets;
+}
+
+/** Resolve a single preset by ID from the saved site baseline, or null if unavailable. */
+export function resolveWhatIfPreset(presetId, site, availableIds = null) {
+  return buildWhatIfPresets(site, availableIds).find((p) => p.id === presetId) || null;
+}
+
 /**
  * Build a minimal camelCase SitePatch containing ONLY changed keys from { count, model }.
  * Never emits turbine_class_id and never emits null/undefined values.
@@ -565,6 +641,8 @@ function injectF6Styles() {
     .f6-preset-btn{border:1px solid var(--line2);background:var(--panel2);color:var(--text2);font-size:10.5px;padding:2px 7px;border-radius:4px;cursor:pointer}
     .f6-preset-btn:hover:not(:disabled){border-color:var(--accent);color:var(--text)}
     .f6-preset-btn:disabled{opacity:.5;cursor:not-allowed}
+    .f6-preset-btn.is-active{border-color:var(--accent);background:var(--accent-weak);color:var(--text);font-weight:600}
+    .f6-preset-reset{border-style:dashed;color:var(--muted)}
     #rightPanel .f6-primary-btn{background:var(--accent);border-color:var(--accent);color:#04110f;font-weight:600}
     #rightPanel .f6-primary-btn:hover:not(:disabled){background:var(--accent2);border-color:var(--accent2)}
     [data-theme="light"] #rightPanel .f6-primary-btn{color:#ffffff}
@@ -708,6 +786,7 @@ function mountF6Features() {
   let whatIfSiteId = null;
   let whatIfCount = 10;
   let whatIfTurbineClass = 'g36';
+  let whatIfActivePreset = null;
   let whatIfState = { status: 'idle', data: null, error: null, dirty: false, stale: false };
   let whatIfAbort = null;
   let whatIfSeq = 0;
@@ -926,6 +1005,7 @@ function mountF6Features() {
     if (!site) {
       whatIfAbort?.abort();
       whatIfSiteId = null;
+      whatIfActivePreset = null;
       whatIfState = { status: 'idle', data: null, error: null, dirty: false, stale: false };
       applyState = { confirming: false, busy: false, error: '', success: '' };
       renderWhatIf();
@@ -936,12 +1016,14 @@ function mountF6Features() {
     if (!isSameSite || resetResults) {
       whatIfAbort?.abort();
       whatIfSiteId = site.id;
-      const rawCount = Number(site.count);
-      whatIfCount = Number.isInteger(rawCount) && rawCount >= 1 && rawCount <= 80 ? rawCount : 10;
-      whatIfTurbineClass = normalizeTurbineClassId(site.model, availableClassIds());
+      const base = getWhatIfBaseline(site, availableClassIds());
+      whatIfCount = base.count;
+      whatIfTurbineClass = base.turbine_class_id;
+      whatIfActivePreset = null;
       whatIfState = { status: 'idle', data: null, error: null, dirty: false, stale: false };
       applyState = { confirming: false, busy: false, error: '', success: '' };
     } else if (whatIfState.status === 'ok') {
+      whatIfActivePreset = null;
       whatIfState = { ...whatIfState, stale: true };
       applyState = { ...applyState, confirming: false, error: '', success: '' };
     }
@@ -1069,6 +1151,7 @@ function mountF6Features() {
 
       whatIfCount = Number(site.count) || whatIfCount;
       whatIfTurbineClass = normalizeTurbineClassId(site.model, availableClassIds());
+      whatIfActivePreset = null;
       whatIfState = {
         status: 'ok',
         data: {
@@ -1121,6 +1204,12 @@ function mountF6Features() {
     const selectedClassObj = turbineClasses.find((c) => c.id === whatIfTurbineClass) || DEFAULT_TURBINE_CLASSES[0];
     const previewMw = ((whatIfCount * (selectedClassObj?.rated || 3600)) / 1000).toFixed(1);
     const isLoading = whatIfState.status === 'loading';
+    const baseline = getWhatIfBaseline(site, availableClassIds());
+    const presets = buildWhatIfPresets(site, availableClassIds());
+    const atBaselineIdle = !whatIfActivePreset
+      && whatIfState.status === 'idle'
+      && whatIfCount === baseline.count
+      && whatIfTurbineClass === baseline.turbine_class_id;
 
     const controlsHtml = `<div class="f6-controls-grid">
       <div>
@@ -1140,9 +1229,12 @@ function mountF6Features() {
         </select>
       </div>
       <div class="f6-preset-row">
-        <button type="button" class="f6-preset-btn" data-f6-preset="x1.5" ${isLoading ? 'disabled' : ''}>+50% count</button>
-        <button type="button" class="f6-preset-btn" data-f6-preset="x2" ${isLoading ? 'disabled' : ''}>×2 count</button>
-        <button type="button" class="f6-preset-btn" data-f6-preset="g62" ${isLoading ? 'disabled' : ''}>Try 6.2 MW (g62)</button>
+        ${presets.map((preset) => {
+          const active = preset.id === whatIfActivePreset;
+          const title = `Baseline ${baseline.count} × ${baseline.turbine_class_id} → ${preset.count} × ${preset.turbine_class_id}`;
+          return `<button type="button" class="f6-preset-btn${active ? ' is-active' : ''}" data-f6-preset="${escapeHtml(preset.id)}" aria-pressed="${String(active)}" title="${escapeHtml(title)}" ${isLoading ? 'disabled' : ''}>${escapeHtml(preset.label)}</button>`;
+        }).join('')}
+        <button type="button" class="f6-preset-btn f6-preset-reset" id="f6WhatIfReset" ${(isLoading || atBaselineIdle) ? 'disabled' : ''}>Reset to baseline</button>
       </div>
       <div class="rowb">
         <button type="button" class="btn sm f6-primary-btn" id="f6WhatIfRun" ${isLoading ? 'disabled' : ''}>
@@ -1220,6 +1312,22 @@ function mountF6Features() {
     const rangeEl = el.querySelector('#f6WhatIfCountRange');
     const numEl = el.querySelector('#f6WhatIfCountNum');
     const capEl = el.querySelector('#f6WhatIfCapPreview');
+    const resetEl = el.querySelector('#f6WhatIfReset');
+
+    const clearActivePresetUi = () => {
+      whatIfActivePreset = null;
+      el.querySelectorAll('[data-f6-preset]').forEach((b) => {
+        b.classList.remove('is-active');
+        b.setAttribute('aria-pressed', 'false');
+      });
+      if (resetEl) {
+        const base = getWhatIfBaseline(site, availableClassIds());
+        const atBaseIdle = whatIfState.status === 'idle'
+          && whatIfCount === base.count
+          && whatIfTurbineClass === base.turbine_class_id;
+        resetEl.disabled = whatIfState.status === 'loading' || atBaseIdle;
+      }
+    };
 
     const updateCapLabel = () => {
       const selectedClassObj = turbineClasses.find((c) => c.id === whatIfTurbineClass) || DEFAULT_TURBINE_CLASSES[0];
@@ -1239,6 +1347,7 @@ function mountF6Features() {
       if (numEl) numEl.value = String(whatIfCount);
       setRangeProgress(rangeEl);
       updateCapLabel();
+      clearActivePresetUi();
       if (whatIfState.status === 'ok') whatIfState.dirty = true;
     });
 
@@ -1251,6 +1360,7 @@ function mountF6Features() {
           setRangeProgress(rangeEl);
         }
         updateCapLabel();
+        clearActivePresetUi();
         if (whatIfState.status === 'ok') whatIfState.dirty = true;
       }
     });
@@ -1265,18 +1375,31 @@ function mountF6Features() {
     el.querySelector('#f6WhatIfClass')?.addEventListener('change', (e) => {
       whatIfTurbineClass = normalizeTurbineClassId(e.target.value, availableClassIds());
       updateCapLabel();
+      clearActivePresetUi();
       if (whatIfState.status === 'ok') whatIfState.dirty = true;
     });
 
     el.querySelectorAll('[data-f6-preset]').forEach((btn) => {
       btn.addEventListener('click', () => {
-        const preset = btn.dataset.f6Preset;
-        const baseCount = Math.max(1, Number(site.count) || whatIfCount || 1);
-        if (preset === 'x1.5') whatIfCount = Math.min(80, Math.max(1, Math.round(baseCount * 1.5)));
-        else if (preset === 'x2') whatIfCount = Math.min(80, Math.max(1, baseCount * 2));
-        else if (preset === 'g62') whatIfTurbineClass = normalizeTurbineClassId('g62', availableClassIds());
+        const resolved = resolveWhatIfPreset(btn.dataset.f6Preset, site, availableClassIds());
+        if (!resolved) return;
+        whatIfCount = resolved.count;
+        whatIfTurbineClass = resolved.turbine_class_id;
+        whatIfActivePreset = resolved.id;
         runWhatIf();
       });
+    });
+
+    resetEl?.addEventListener('click', () => {
+      whatIfAbort?.abort();
+      whatIfSeq += 1;
+      const base = getWhatIfBaseline(site, availableClassIds());
+      whatIfCount = base.count;
+      whatIfTurbineClass = base.turbine_class_id;
+      whatIfActivePreset = null;
+      whatIfState = { status: 'idle', data: null, error: null, dirty: false, stale: false };
+      applyState = { confirming: false, busy: false, error: '', success: '' };
+      renderWhatIf();
     });
 
     el.querySelector('#f6WhatIfRun')?.addEventListener('click', runWhatIf);
@@ -1285,6 +1408,7 @@ function mountF6Features() {
     el.querySelector('#f6WhatIfCancel')?.addEventListener('click', () => {
       whatIfAbort?.abort();
       whatIfSeq += 1;
+      whatIfActivePreset = null;
       whatIfState = { status: 'idle', data: null, error: null, dirty: false, stale: false };
       renderWhatIf();
     });
@@ -1349,6 +1473,7 @@ function mountF6Features() {
       rankCache.clear();
       rankState = { status: 'signed_out', key: '', data: null, error: null };
       whatIfAbort?.abort();
+      whatIfActivePreset = null;
       whatIfState = { status: 'signed_out', data: null, error: null, dirty: false, stale: false };
       applyState = { confirming: false, busy: false, error: '', success: '' };
       renderRanking();

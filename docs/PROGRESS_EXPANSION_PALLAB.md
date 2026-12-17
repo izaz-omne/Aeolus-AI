@@ -11,6 +11,8 @@ Allowed states: `not started` | `built, awaiting commit` | `done`
 - **STEP 0** — Plan & progress docs (`docs/expansion-plan-pallab-frontend`): **done**
 - **PF1** — Advisor panel, execution trace, financial results, Download report PDF (`feat/advisor-panel`): **done**
 - **PF2** — Forecast panel (`feat/forecast-panel`): **built, awaiting commit**
+- **FIX1** — Route signed-in layout/create-site commands to `layoutIntent` (A1 + B2) while preserving backend AI chat (`fix/chat-layout-create-site`): **built, awaiting commit**
+  - Files changed: `js/app.js`, `tests/chat-layout-routing.test.mjs`, `docs/PROGRESS_EXPANSION_PALLAB.md`
 
 ## Fixes made during testing
 

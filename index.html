@@ -364,7 +364,7 @@
       color: var(--paper);
       background: var(--brand);
     }
-    .sustainability-inner { display: grid; grid-template-columns: .92fr 1.08fr; gap: 10vw; align-items: start; }
+    .sustainability-inner { display: grid; grid-template-columns: .92fr 1.08fr; column-gap: 10vw; row-gap: clamp(56px, 7vw, 96px); align-items: start; }
     .sustainability h2 { margin: 0; font-size: clamp(42px, 5.6vw, 80px); font-weight: 300; letter-spacing: -.06em; line-height: .98; }
     .clean-energy {
       position: relative;
@@ -385,10 +385,33 @@
       box-shadow: 0 0 14px rgba(136, 255, 207, .5);
       content: "";
     }
-    .sustainability-copy { padding-top: 42px; }
-    .sustainability-copy > p { max-width: 560px; margin: 0 0 36px; color: rgba(255,255,255,.85); font-size: clamp(17px, 1.7vw, 23px); line-height: 1.5; }
-    .sustainability-list { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24px; border-top: 1px solid rgba(255,255,255,.35); }
-    .sustainability-list span { padding: 14px 0; border-bottom: 1px solid rgba(255,255,255,.35); font-size: 13px; }
+    .sustainability-copy { padding-top: 8px; }
+    .sustainability-copy > p { max-width: 560px; margin: 0 0 32px; color: rgba(255,255,255,.85); font-size: clamp(17px, 1.7vw, 23px); line-height: 1.5; }
+    .sustainability-goals { display: flex; gap: 12px; }
+    .sustainability-goals img { width: 64px; height: 64px; border-radius: var(--radius); }
+    .sustainability-list { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 24px; }
+    .sustainability-list span { padding-top: 20px; border-top: 1px solid rgba(255,255,255,.35); font-size: clamp(14px, 1.3vw, 18px); line-height: 1.45; }
+    .sustainability-list span::before { display: block; width: 19px; height: 3px; margin-bottom: 16px; background: #d7ff9a; content: ""; }
+
+    .pricing { padding-block: clamp(82px, 10vw, 140px); background: #f0f2f4; }
+    .pricing-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; margin: 0; padding: 0; list-style: none; }
+    .plan { display: flex; flex-direction: column; padding: 28px 24px 24px; border: 1px solid var(--hairline); border-radius: var(--radius); background: var(--paper); }
+    .plan::before { width: 19px; height: 3px; margin-bottom: 18px; background: var(--brand); content: ""; }
+    .plan h3 { margin: 0; font-size: 13px; letter-spacing: .08em; text-transform: uppercase; }
+    .plan-price { min-height: 88px; margin: 18px 0 0; font-size: 48px; font-weight: 300; letter-spacing: -.05em; line-height: 1; }
+    .plan-price small { display: block; margin-top: 8px; color: #626873; font-size: 13px; letter-spacing: 0; line-height: 1.4; }
+    .plan ul { flex: 1; margin: 18px 0 24px; padding: 0; list-style: none; }
+    .plan li { padding: 11px 0; border-top: 1px solid var(--hairline); color: var(--body); font-size: 14px; line-height: 1.45; }
+    .plan-cta { display: flex; justify-content: space-between; padding: 13px 16px; border: 1px solid var(--ink); border-radius: var(--radius); font-size: 14px; text-decoration: none; }
+    .plan-cta:hover, .plan-cta:focus-visible { color: var(--paper); border-color: var(--brand); background: var(--brand); }
+    .plan-featured { color: var(--paper); border-color: var(--night); background: var(--night); }
+    .plan-featured::before { background: #d7ff9a; }
+    .plan-featured li { color: rgba(255,255,255,.82); border-color: rgba(255,255,255,.16); }
+    .plan-featured small { color: rgba(255,255,255,.6); }
+    .plan-featured .plan-cta { color: var(--ink); border-color: var(--paper); background: var(--paper); }
+    .plan-featured .plan-cta:hover, .plan-featured .plan-cta:focus-visible { border-color: #d7ff9a; background: #d7ff9a; }
+    @media (max-width: 1100px) { .pricing-grid { grid-template-columns: 1fr 1fr; } }
+    @media (max-width: 600px) { .pricing-grid { grid-template-columns: 1fr; } .plan-price { min-height: 0; } }
 
     .proof { padding-block: clamp(82px, 10vw, 140px); }
     .proof-heading { display: flex; align-items: end; justify-content: space-between; gap: 40px; margin-bottom: 38px; }
@@ -512,7 +535,7 @@
       .workflow-strip { grid-template-columns: 1fr 1fr; row-gap: 18px; }
       .workflow-step:nth-child(odd) { padding-left: 0; border-left: 0; }
       .workflow-step:nth-child(even) { padding-left: 15px; border-left: 1px solid var(--hairline); }
-      .sustainability-list { grid-template-columns: 1fr; }
+      .sustainability-list { grid-template-columns: 1fr; gap: 20px; }
       .intelligence-intro { grid-template-columns: 1fr; gap: 24px; }
       .model-grid { grid-template-columns: 1fr 1fr; }
       .model-card, .model-card + .model-card { min-height: 255px; padding: 18px 12px 20px 0; }
@@ -543,6 +566,7 @@
       *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
     }
   </style>
+  <link rel="stylesheet" href="css/faq-bot.css">
 </head>
 <body>
   <header class="site-header">
@@ -556,7 +580,7 @@
         <a href="#approach">Approach</a>
         <a href="#intelligence">Artificial Intelligence</a>
         <a href="/dashboard">Dashboard</a>
-        <a class="nav-cta" href="#contact">Request a demo <span aria-hidden="true">↗</span></a>
+        <a class="nav-cta" href="#contact">Book Demo <span aria-hidden="true">↗</span></a>
       </nav>
     </div>
   </header>
@@ -568,6 +592,19 @@
       </video>
       <div class="wrap hero-copy">
         <h1 id="hero-title">Artificial Intelligence for a cleaner energy future.</h1>
+        <div class="ask">
+          <form class="ask-bar" id="hero-ask">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4c.9 4.6 2.9 6.6 7.5 7.5C12.9 12.4 10.9 14.4 10 19c-.9-4.6-2.9-6.6-7.5-7.5C7.1 10.6 9.1 8.6 10 4z"/><path d="M18 2.5c.4 2.1 1.4 3.1 3.5 3.5-2.1.4-3.1 1.4-3.5 3.5-.4-2.1-1.4-3.1-3.5-3.5 2.1-.4 3.1-1.4 3.5-3.5z"/></svg>
+            <input type="text" aria-label="Ask Aeolus AI" placeholder="Ask AeolusAI anything…" maxlength="200" autocomplete="off">
+            <button type="submit" aria-label="Ask"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16M13 5l7 7-7 7"/></svg></button>
+          </form>
+          <div class="ask-chips">
+            <button type="button" data-q="Best offshore site?"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 9.5V21M12 9.5V3M12 9.5l-6 3.8M12 9.5l6 3.8M9 21h6"/></svg>Best offshore site?</button>
+            <button type="button" data-q="Estimate generation"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M7 17v-6M12 17V5M17 17v-9"/></svg>Estimate generation</button>
+            <button type="button" data-q="Optimize layout"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-6.5-5.8-6.5-11a6.5 6.5 0 0 1 13 0c0 5.2-6.5 11-6.5 11z"/><circle cx="12" cy="10" r="2.3"/></svg>Optimize layout</button>
+            <button type="button" data-q="Compare costs"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 3 5 13.5h6L10 21l8-10.5h-6z"/></svg>Compare costs</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -759,12 +796,16 @@
         </div>
         <div class="sustainability-copy">
           <p>By helping teams assess offshore wind potential, Aeolus AI supports the global ambitions for affordable clean energy and climate action expressed in UN Sustainable Development Goals 7 and 13.</p>
-          <div class="sustainability-list" aria-label="Aeolus AI contribution to offshore wind planning">
-            <span>Explore renewable energy potential</span>
-            <span>Make data-informed site decisions</span>
-            <span>Plan machine-learning-led turbine layouts</span>
-            <span>Understand energy and project outlooks</span>
+          <div class="sustainability-goals">
+            <img src="Resources/sdg-7-clean-energy.png" width="320" height="320" loading="lazy" alt="UN Sustainable Development Goal 7: Affordable and clean energy">
+            <img src="Resources/sdg-13-climate-action.png" width="320" height="320" loading="lazy" alt="UN Sustainable Development Goal 13: Climate action">
           </div>
+        </div>
+        <div class="sustainability-list" aria-label="Aeolus AI contribution to offshore wind planning">
+          <span>Explore renewable energy potential</span>
+          <span>Make data-informed site decisions</span>
+          <span>Plan machine-learning-led turbine layouts</span>
+          <span>Understand energy and project outlooks</span>
         </div>
       </div>
     </section>
@@ -818,6 +859,67 @@
       <p class="intelligence-note">Illustrative visual only. Financial estimates depend on project inputs and assumptions.</p>
     </section>
 
+    <section class="pricing" id="pricing">
+      <div class="wrap">
+        <div class="proof-heading">
+          <h2>Plans for every project.</h2>
+          <p>Start free, then add assessments, reports, and team tools as your project grows.</p>
+        </div>
+        <ul class="pricing-grid">
+          <li class="plan">
+            <h3>Explorer</h3>
+            <p class="plan-price">Free<small>No monthly fee</small></p>
+            <ul>
+              <li>Limited site assessments</li>
+              <li>Basic wind resource visualization</li>
+              <li>Branded reports</li>
+            </ul>
+            <a class="plan-cta" href="#contact">Get Explorer <span aria-hidden="true">→</span></a>
+          </li>
+          <li class="plan plan-featured">
+            <h3>Professional</h3>
+            <p class="plan-price">$49<small>per month</small></p>
+            <ul>
+              <li>5 assessments per month</li>
+              <li>PDF reports</li>
+              <li>Financial scenarios</li>
+              <li>AI Copilot</li>
+              <li>Project history</li>
+              <li>Standard support</li>
+            </ul>
+            <a class="plan-cta" href="#contact">Get Professional <span aria-hidden="true">→</span></a>
+          </li>
+          <li class="plan">
+            <h3>Business</h3>
+            <p class="plan-price">$199<small>per month</small></p>
+            <ul>
+              <li>25 assessments per month</li>
+              <li>Multi-site comparison</li>
+              <li>Team access</li>
+              <li>Advanced financial analysis</li>
+              <li>AI technical assistant</li>
+              <li>Portfolio export</li>
+              <li>Priority support</li>
+            </ul>
+            <a class="plan-cta" href="#contact">Get Business <span aria-hidden="true">→</span></a>
+          </li>
+          <li class="plan">
+            <h3>Enterprise</h3>
+            <p class="plan-price">Custom<small>Illustrative: $500–2,000+ per month</small></p>
+            <ul>
+              <li>Custom limits</li>
+              <li>API</li>
+              <li>Multi-project accounts</li>
+              <li>Custom regional models</li>
+              <li>Advanced agents</li>
+              <li>Dedicated support and SLA</li>
+            </ul>
+            <a class="plan-cta" href="#contact">Get Enterprise <span aria-hidden="true">→</span></a>
+          </li>
+        </ul>
+      </div>
+    </section>
+
     <section class="contact" id="contact">
       <div class="wrap contact-inner">
         <div>
@@ -833,7 +935,7 @@
             <label for="email">Work email</label>
             <input id="email" name="email" type="email" autocomplete="email" placeholder="you@company.com" required>
           </div>
-          <button class="button" type="submit">Request a demo <span class="arrow" aria-hidden="true">→</span></button>
+          <button class="button" type="submit">Book Demo <span class="arrow" aria-hidden="true">→</span></button>
           <p class="form-note">Frontend preview only. This form does not send or store your information.</p>
           <p class="form-status" id="form-status" role="status" aria-live="polite"></p>
         </form>
@@ -1066,11 +1168,8 @@
     });
     renderSitePreview();
 
-    document.querySelector("#demo-form").addEventListener("submit", event => {
-      event.preventDefault();
-      document.querySelector("#form-status").textContent =
-        "This preview does not send requests yet. A contact service can be connected later.";
-    });
   </script>
+  <script src="js/demo-form.js"></script>
+  <script src="js/faq-bot.js"></script>
 </body>
 </html>

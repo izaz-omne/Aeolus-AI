@@ -580,7 +580,7 @@ body.right-closed #rightPanel{border-left:0}
 body.right-closed #rightPanel .panel-scroll{display:none}
 /* One option at a time */
 #analysisContent[data-view="overview"] #summarySec>:not(#summaryMain,#yieldSec,#aiSummarySec),
-#analysisContent[data-view="yield"] #summarySec>:not(#yieldSec),
+#analysisContent[data-view="yield"] #summarySec>:not(#yieldSec,#whatIfSec),
 #analysisContent[data-view="finance"] #summarySec>:not(#financeSec),
 #analysisContent:not([data-view="overview"],[data-view="wind"])>:is(#turbineSec,#tableSec){display:none!important}
 /* The AI summary sits at the top of the overview, so its divider goes below it */

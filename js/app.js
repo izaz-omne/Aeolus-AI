@@ -1800,6 +1800,22 @@ const Assistant = (() => {
     return err;
   }
 
+  const SIGNED_IN_QUESTION_RE = /\?|^\s*(?:what|why|how|which|who|when|where|explain|can|could|should|would|is|are|does|do|whether)\b|\b(?:how\s+(?:to|do\s+|can\s+|should\s+|would\s+)|whether\s+|if\s+(?:i|we|you)\s+(?:can|could|should|would))\b/i;
+  const SIGNED_IN_LAYOUT_CMD_RE = /\b(?:layout|lay\s+out|(?:create|add|make|build|new)\s+(?:a\s+|an\s+|new\s+)?(?:wind\s+)?site|design\s+(?:a\s+|an\s+)?(?:wind\s+)?(?:site|farm|layout))\b/i;
+  const SIGNED_IN_CHAT_TOPIC_RE = /\b(?:compare|rank|summari[sz]\w*|summary|what-?if|simulate|yield|aep|lcoe|npv|forecast|extrapolat\w*|weibull|rag|docs?)\b/i;
+
+  function signedInLayoutIntent(raw) {
+    if (SIGNED_IN_QUESTION_RE.test(raw)) { draft = null; return null; }
+    if (draft) {
+      if (SIGNED_IN_CHAT_TOPIC_RE.test(raw) && !SIGNED_IN_LAYOUT_CMD_RE.test(raw)) { draft = null; return null; }
+      return layoutIntent(raw);
+    }
+    const f = parseLayoutQuery(raw);
+    const hasAllThree = f.dir != null && f.lat != null && f.lon != null && f.count != null;
+    if (!hasAllThree && !SIGNED_IN_LAYOUT_CMD_RE.test(raw)) return null;
+    return layoutIntent(raw);
+  }
+
   function layoutIntent(raw) {
     const f = parseLayoutQuery(raw);
     const have = [f.dir != null, f.lat != null || f.lon != null, f.count != null].filter(Boolean).length;
@@ -1809,7 +1825,7 @@ const Assistant = (() => {
     if (f.dir == null && /\b(speed|performance|capacity factor|cf|output|production|energy|power)\b/i.test(raw)) { draft = null; return null; }
     if (!draft) {
       // one value alone starts a request only as a short statement, or when the message says "layout"/"calculate"
-      const wantsLayout = /\b(layout|lay out|calculate|compute|design)\b/i.test(raw) || raw.trim().split(/\s+/).length <= 6;
+      const wantsLayout = /\b(layout|lay out|calculate|compute|design)\b/i.test(raw) || SIGNED_IN_LAYOUT_CMD_RE.test(raw) || raw.trim().split(/\s+/).length <= 6;
       if (have < 2 && !(have === 1 && wantsLayout)) return null;
     } else if (!have && !f.model) {
       // a bare reply ("12", "270", "SW") fills the one value still missing
@@ -2476,7 +2492,7 @@ const Assistant = (() => {
       renderMode();
       signedInHandler?.onAuthChange?.(signedIn, expired);
       if (expired) return; // keep the conversation for after signing in again
-      if (!signedIn) { busy?.abort(); chatHistory.length = 0; input.value = ''; }
+      if (!signedIn) { busy?.abort(); draft = null; chatHistory.length = 0; input.value = ''; }
       const hasHistory = chatHistory.length > 0 || !!signedInHandler?.hasHistory?.();
       if (!hasHistory) { log.replaceChildren(); welcome(); }
     });
@@ -2525,7 +2541,12 @@ const Assistant = (() => {
     const ask = q => {
       if (!q.trim() || busy || signedInHandler?.isBusy?.()) return;
       if (Api.signedIn) {
-        if (signedInHandler?.ask) { signedInHandler.ask(q); return; }
+        if (signedInHandler?.ask) {
+          let r = null; try { r = signedInLayoutIntent(q); } catch (e) { console.error(e); }
+          if (!r) { signedInHandler.ask(q); return; }
+          deliver(q, r);
+          return;
+        }
         // layout and site maths run here first (the server can't see sites and its arithmetic is unreliable);
         // the LLM only gets involved for other questions, or to explain these numbers on request
         let r = null; try { r = layoutIntent(q) || siteQueryIntent(q); } catch (e) { console.error(e); }

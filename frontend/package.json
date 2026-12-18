@@ -1,0 +1,9 @@
+{
+  "name": "windai-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "node dev-server.mjs",
+    "test": "node --test tests/"
+  }
+}

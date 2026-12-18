@@ -1,0 +1,39 @@
+# Not part of the project
+/ignore/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# ML datasets, caches and model binaries (backend/ml/gen_ml/data is ~13 GB): never committed.
+# Re-create them with the gen_ml download/processing scripts (backend/ml/gen_ml/README).
+backend/ml/**/data/
+backend/ml/**/models/
+backend/ml/**/outputs/
+backend/ml/**/results/
+backend/ml/**/catboost_info/
+*.pkl
+*.joblib
+*.cbm
+*.ubj
+*.h5
+*.pt
+*.onnx
+*.nc
+*.grib
+*.grib2
+*.parquet
+*.tif
+*.tiff
+*.zip
+
+# Environments and caches
+.venv/
+venv/
+node_modules/
+__pycache__/
+.ipynb_checkpoints/
+
+# The ML pipeline is its own git repository (branch `ml` of the same GitHub repo)
+/backend/ml/

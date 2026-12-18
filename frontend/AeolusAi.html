@@ -1,0 +1,350 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>AEOLUS — Wind Farm Digital Twin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet" />
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<!-- AI chat replies: Markdown + LaTeX -->
+<link href="https://unpkg.com/katex@0.16.22/dist/katex.min.css" rel="stylesheet" />
+<script src="https://unpkg.com/katex@0.16.22/dist/katex.min.js"></script>
+<script src="https://unpkg.com/marked@12.0.2/marked.min.js"></script>
+<script src="https://unpkg.com/dompurify@3.2.6/dist/purify.min.js"></script>
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+} }
+</script>
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body class="right-closed">
+<div id="app">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Aeolus AI home">
+      <img class="logo" src="/Resources/aeolus-mark.svg" alt="" aria-hidden="true" />
+      <div class="brand-text"><span class="brand-name">AEOLUS</span><span class="brand-sub">Wind Farm Digital Twin</span></div>
+    </a>
+    <div class="crumb" id="crumb"></div>
+    <div class="top-controls">
+      <div class="seg" id="viewSeg" role="tablist" aria-label="Workspace view">
+        <button data-view="map" title="Full-screen 2D geographic map"><i data-lucide="map"></i><span>2D</span></button>
+        <button data-view="3d" title="Full-screen 3D digital twin"><i data-lucide="box"></i><span>3D</span></button>
+        <button data-view="wind" title="Wind map: Global Wind Atlas mean wind speed at 100 m (display only)"><i data-lucide="wind"></i><span>Wind map</span></button>
+      </div>
+      <div class="seg" aria-label="Camera controls">
+        <button type="button" id="orbitBtn" title="Available only in 3D view" aria-label="Toggle automatic 3D camera orbit" aria-pressed="false" disabled><i data-lucide="rotate-cw"></i><span>Orbit</span></button>
+      </div>
+      <div class="seg" id="baseSeg" aria-label="Basemap">
+        <button data-base="satellite" title="Satellite imagery (Esri)"><i data-lucide="satellite"></i><span>Satellite</span></button>
+        <button data-base="streets" title="Street map (CARTO / OSM)"><i data-lucide="route"></i><span>Streets</span></button>
+        <button data-base="topo" title="Topographic map (OpenTopoMap)"><i data-lucide="mountain"></i><span>Topo</span></button>
+        <button data-base="dark" title="Dark (CARTO / OSM)"><i data-lucide="moon-star"></i><span>Dark</span></button>
+      </div>
+      <div class="seg" id="terrainSeg" aria-label="Terrain display">
+        <button type="button" id="mapTerrainToggle" hidden title="Toggle 3D terrain relief; elevation from AWS Terrain Tiles" aria-label="Toggle 3D terrain" aria-pressed="false"><i data-lucide="mountain-snow"></i><span>3D Terrain</span></button>
+      </div>
+      <label class="qsel" title="Rendering quality"><i data-lucide="gauge"></i>
+        <select id="qualitySel" aria-label="Rendering quality">
+          <option value="auto">Auto</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+        </select>
+      </label>
+      <button type="button" class="btn sm auth-btn" id="authStatusBtn" popovertarget="settingsMenu" title="Account and sign in"><span class="auth-dot" aria-hidden="true"></span><span id="authStatusLabel">Sign in</span></button>
+      <button type="button" class="icon-btn" id="settingsBtn" popovertarget="settingsMenu" title="Settings" aria-label="Settings"><i data-lucide="settings"></i></button>
+      <div class="settings-menu" id="settingsMenu" popover aria-label="Settings">
+        <label class="switch"><input type="checkbox" id="themeToggle">Dark mode</label>
+        <section class="account" id="account" hidden>
+          <div class="account-text" id="accountText"></div>
+          <form class="login" id="loginForm" aria-label="Sign in">
+            <input class="input" id="loginEmail" type="email" placeholder="Email" aria-label="Email" autocomplete="username" maxlength="254" required>
+            <input class="input" id="loginPassword" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" maxlength="128" required>
+            <div class="login-status" id="loginStatus" role="status" aria-live="polite" hidden></div>
+            <div class="login-error" id="loginError" role="alert" hidden></div>
+            <button class="btn sm" id="loginSubmit">Sign in</button>
+          </form>
+          <button type="button" class="btn sm block" id="signOutBtn">Sign out</button>
+        </section>
+      </div>
+    </div>
+  </header>
+  <div class="waking-banner" id="wakingBanner" role="status" aria-live="polite" hidden>
+    <i data-lucide="loader-circle" class="spin"></i>
+    <span id="wakingBannerText">Server is waking up — on the free plan the first request after idle can take up to 2 minutes.</span>
+  </div>
+
+  <main class="workspace" id="workspace">
+    <aside class="panel left" id="leftPanel" aria-label="Sites">
+      <div class="panel-scroll">
+        <section class="psec" id="sitesSec"></section>
+        <section class="psec" id="siteExtrasSec" hidden></section>
+        <section class="psec" id="configSec"></section>
+      </div>
+    </aside>
+
+    <section class="stage mode-3d" id="stage">
+      <button class="edge-toggle left" id="toggleLeft" title="Toggle sites panel" aria-label="Toggle sites panel"><i data-lucide="panel-left"></i><span class="et-label">Sites</span><span class="et-dot" aria-hidden="true"></span></button>
+      <div class="sites-hint" role="status"><b>Your sites are here</b>Click Sites to choose a site and change its settings.</div>
+
+      <div class="pane map-pane" id="mapPane">
+        <div id="map"></div>
+        <div class="pick-banner" id="pickBanner" hidden><i data-lucide="crosshair"></i><span id="pickText">Click the map to place the new site</span><button class="btn ghost sm" id="pickCancel">Cancel</button></div>
+        <div class="map-readout mono" id="mapReadout">—</div>
+        <div class="map-legend" id="mapLegend"></div>
+      </div>
+
+      
+
+      <div class="pane scene-pane" id="scenePane">
+        <div id="scene"></div>
+        <div class="scene-hud tl" id="sceneTitle"></div>
+        <div class="scene-hud tr">
+          <button class="compass" id="compass" title="Reset to north-up" aria-label="Reset north">
+            <svg viewBox="0 0 100 100" aria-hidden="true">
+              <circle cx="50" cy="50" r="47" class="c-ring"/>
+              <g id="compassRose">
+                <g class="c-ticks"></g>
+                <path d="M50 9 L56 50 L50 46 L44 50 Z" class="c-north"/>
+                <path d="M50 91 L56 50 L50 54 L44 50 Z" class="c-south"/>
+                <text x="50" y="25" class="c-lbl n">N</text><text x="79" y="54" class="c-lbl">E</text><text x="50" y="84" class="c-lbl">S</text><text x="21" y="54" class="c-lbl">W</text>
+                <g id="compassWind"><path d="M50 4 L50 30 M44 23 L50 31 L56 23" class="c-wind"/></g>
+              </g>
+            </svg>
+          </button>
+          <div class="wind-chip mono" id="windChip">—</div>
+        </div>
+        <div class="scene-toolbar" id="sceneToolbar">
+          <button data-cam="reset" title="Reset camera"><i data-lucide="rotate-ccw"></i></button>
+          <button data-cam="top" title="Top view (north up)"><i data-lucide="square-dashed"></i></button>
+          <button data-cam="side" title="Side view (from south)"><i data-lucide="panel-bottom"></i></button>
+          <button data-cam="north" title="North orientation reset"><i data-lucide="compass"></i></button>
+          <button data-cam="free" title="Free inspection mode (WASD / QE)" class="toggle"><i data-lucide="scan-eye"></i></button>
+          <span class="tb-sep"></span>
+          <button data-cam="zin" title="Zoom in"><i data-lucide="plus"></i></button>
+          <button data-cam="zout" title="Zoom out"><i data-lucide="minus"></i></button>
+          <div class="panpad" aria-label="Pan">
+            <button data-pan="0,1" title="Pan forward"><i data-lucide="chevron-up"></i></button>
+            <button data-pan="-1,0" title="Pan left"><i data-lucide="chevron-left"></i></button>
+            <button data-pan="1,0" title="Pan right"><i data-lucide="chevron-right"></i></button>
+            <button data-pan="0,-1" title="Pan back"><i data-lucide="chevron-down"></i></button>
+          </div>
+          <span class="tb-sep"></span>
+          <button data-cam="move" title="Reposition turbine (drag on terrain). Shortcut: Shift-drag" class="toggle"><i data-lucide="move"></i></button>
+          <button data-cam="particles" title="Toggle wind flow particles" class="toggle on"><i data-lucide="wind"></i></button>
+          <button data-cam="settings" title="Scene settings"><i data-lucide="sliders-horizontal"></i></button>
+        </div>
+        <div class="scene-settings" id="sceneSettings" hidden></div>
+        <div class="scene-hud bl" id="sceneLegend"></div>
+        <div class="scene-hud br hint" id="sceneHint">Drag orbit · Right-drag pan · Scroll zoom · Double-click turbine to focus</div>
+        <div class="turbine-label mono" id="turbineLabel" hidden></div>
+        <div class="hover-tip mono" id="hoverTip" hidden></div>
+        <div class="scene-loading" id="sceneLoading" hidden>
+          <div class="sl-card"><div class="sl-title" id="slTitle">Building digital twin</div><div class="sl-bar"><span id="slBar"></span></div><div class="sl-step mono" id="slStep">Preparing…</div></div>
+        </div>
+        <div class="scene-empty" id="sceneEmpty" hidden></div>
+      </div>
+      <div class="fallback" id="fallback" hidden></div>
+    </section>
+
+    <aside class="panel right" id="rightPanel" aria-label="Site analysis and assistant">
+      <div class="ai-resize" id="aiResize" role="separator" aria-orientation="vertical" aria-label="Resize AI panel" title="Drag to resize. Double-click to reset." tabindex="0"></div>
+      <div class="panel-scroll">
+        <div id="analysisContent" data-view="overview" hidden>
+          <section class="psec analysis-tab-panel" id="summarySec" role="region" aria-labelledby="overviewTab" tabindex="0"><div id="aiSummarySec"></div><div id="summaryMain"></div><div id="yieldSec"></div><div id="whatIfSec"></div><div id="rankingSec"></div><div id="financeSec">
+              <div class="sec-h"><h3>Finance</h3><span class="badge warn">Estimate</span></div>
+              <p class="note fin-site" data-fin="site"></p>
+              <form id="financeForm" class="fin-form" novalidate>
+                <div class="field"><label for="fin-capexPerMW">Build cost, $ million per MW</label><input class="input" id="fin-capexPerMW" name="capexPerMW" type="number" step="any" inputmode="decimal" placeholder="Enter" min="0"></div>
+                <div class="field"><label for="fin-opexPerMW">Running cost, $ thousand per MW a year</label><input class="input" id="fin-opexPerMW" name="opexPerMW" type="number" step="any" inputmode="decimal" placeholder="Enter" min="0"></div>
+                <div class="field"><label for="fin-price">Electricity price, $ per MWh</label><input class="input" id="fin-price" name="price" type="number" step="any" inputmode="decimal" placeholder="Enter" min="0"></div>
+                <div class="field"><label for="fin-capacityFactor">Capacity factor, %</label><input class="input" id="fin-capacityFactor" name="capacityFactor" type="number" step="any" inputmode="decimal" placeholder="Enter" min="0" max="100"></div>
+                <div class="field"><label for="fin-life">Project life, years</label><input class="input" id="fin-life" name="life" type="number" step="any" inputmode="decimal" value="20" min="1" max="50"></div>
+                <div class="field"><label for="fin-discount">Discount rate, %</label><input class="input" id="fin-discount" name="discount" type="number" step="any" inputmode="decimal" value="8" min="0" max="50"></div>
+                <div class="field"><label for="fin-uncertainty">Energy uncertainty, %</label><input class="input" id="fin-uncertainty" name="uncertainty" type="number" step="any" inputmode="decimal" value="10" min="0" max="50"></div>
+              </form>
+              <div class="metrics">
+                <div class="metric"><div class="k">CAPEX</div><div class="v" data-fin="capex">—</div><div class="s">total build cost</div></div>
+                <div class="metric"><div class="k">OPEX</div><div class="v" data-fin="opex">—</div><div class="s">per year</div></div>
+                <div class="metric"><div class="k">LCOE</div><div class="v" data-fin="lcoe">—</div><div class="s">per MWh</div></div>
+                <div class="metric"><div class="k">IRR</div><div class="v" data-fin="irr">—</div><div class="s">project return</div></div>
+                <div class="metric"><div class="k">Payback</div><div class="v" data-fin="payback">—</div><div class="s">simple, undiscounted</div></div>
+                <div class="metric"><div class="k">Revenue</div><div class="v" data-fin="revenue">—</div><div class="s">per year</div></div>
+                <div class="metric"><div class="k">P50 energy</div><div class="v" data-fin="p50">—</div><div class="s">MWh a year</div></div>
+                <div class="metric"><div class="k">P90 energy</div><div class="v" data-fin="p90">—</div><div class="s">MWh a year</div></div>
+              </div>
+              <p class="note">Screening estimate from your inputs, not financial advice. Energy, price and running cost stay the same every year; tax, debt and inflation are left out. Life, discount rate and uncertainty start at example values you can change.</p>
+            </div></section>
+          <section class="psec analysis-tab-panel" id="windSec" role="region" aria-labelledby="windTab" tabindex="0" hidden><div id="windResourceSec"></div><div id="windReadout"></div><div id="windControls"></div><div id="windCharts"></div></section>
+          <section class="psec" id="turbineSec"></section>
+          <section class="psec" id="tableSec"></section>
+        </div>
+        <section class="psec analysis-tab-panel ai-panel" id="assistantSec" role="region" aria-labelledby="assistantTab" tabindex="0" hidden>
+          <header class="ai-h"><span class="ai-av"><img class="ai-logo" src="/Resources/aeolus-mark.svg" alt="" aria-hidden="true" /></span><div><b>AEOLUS Assistant</b><span id="aiSubtitle">Site inputs, radius &amp; sizing</span></div><button class="icon-btn" id="aiClose" aria-label="Close assistant" title="Close assistant"><i data-lucide="x"></i></button></header>
+          <section class="ai-context" id="aiContext" aria-label="Sites for assistant">
+            <div class="ai-context-head"><div class="ai-context-title"><strong>Sites in chat</strong><small id="aiSiteCount">0 selected</small></div><div class="ai-context-actions"><button type="button" class="btn sm ghost" id="aiSitePickerToggle" aria-expanded="false" aria-controls="aiSitePicker">Choose sites</button><button type="button" class="btn sm" id="aiCreateSite" title="Add a site using the map">Add site</button></div></div>
+            <div class="ai-site-chips" id="aiSiteChips" aria-live="polite"></div>
+            <div class="ai-site-picker" id="aiSitePicker" aria-label="Choose sites for assistant" hidden></div>
+          </section>
+          <section class="f4-site-bar" id="aiSiteContextBar" aria-label="Active site context" hidden></section>
+          <section class="f4-docs-drawer" id="aiDocsDrawer" aria-label="Methodology and documentation search" hidden></section>
+          <div class="ai-log" id="aiLog" aria-live="polite"></div>
+          <div class="f4-disclaimer-strip" id="aiDisclaimerStrip" hidden></div>
+          <form class="ai-form" id="aiForm"><input class="input" id="aiIn" placeholder="Ask e.g. “what radius for 15 turbines?”" autocomplete="off" maxlength="300"><button class="btn primary" id="aiSendBtn" type="submit" aria-label="Send"><i data-lucide="send-horizontal"></i></button><button class="btn danger ai-stop" id="aiStopBtn" type="button" aria-label="Stop response" title="Stop response" hidden><i data-lucide="square"></i><span>Stop</span></button></form>
+        </section>
+      </div>
+      <div class="analysis-rail" id="analysisTabs" role="toolbar" aria-orientation="vertical" aria-label="Site analysis and assistant">
+        <div class="rail-title" aria-hidden="true">Analysis</div>
+        <button type="button" id="overviewTab" title="Site overview" aria-pressed="false" aria-controls="summarySec" data-analysis-tab="overview"><i data-lucide="layout-dashboard"></i><span>Overview</span></button>
+        <button type="button" id="windTab" title="Wind conditions" aria-pressed="false" aria-controls="windSec" data-analysis-tab="wind"><i data-lucide="wind"></i><span>Wind</span></button>
+        <button type="button" id="yieldTab" title="Screening yield" aria-pressed="false" aria-controls="summarySec" data-analysis-tab="yield"><i data-lucide="zap"></i><span>Yield</span></button>
+        <button type="button" id="financeTab" title="Finance" aria-pressed="false" aria-controls="summarySec" data-analysis-tab="finance"><i data-lucide="dollar-sign"></i><span>Finance</span></button>
+        <span class="rail-sep" aria-hidden="true"></span>
+        <button type="button" id="reportRailBtn" title="Open the site report"><i data-lucide="file-text"></i><span>Report</span></button>
+        <button type="button" id="assistantTab" title="AI assistant" aria-pressed="false" aria-controls="assistantSec" data-analysis-tab="assistant"><i data-lucide="sparkles"></i><span>AI</span></button>
+      </div>
+    </aside>
+  </main>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+</div>
+<dialog id="dashboardTour" aria-labelledby="dashboardTourTitle" aria-describedby="dashboardTourDescription">
+  <svg class="dashboard-tour-scrim" id="dashboardTourScrim" aria-hidden="true">
+    <defs>
+      <mask id="dashboardTourMask" maskUnits="userSpaceOnUse">
+        <rect id="dashboardTourMaskBase" fill="white"></rect>
+        <rect id="dashboardTourMaskHole" fill="black" rx="8"></rect>
+      </mask>
+    </defs>
+    <rect id="dashboardTourShade" fill="rgba(3,8,13,.76)" mask="url(#dashboardTourMask)"></rect>
+  </svg>
+  <section class="dashboard-tour-card" id="dashboardTourCard" role="status" aria-live="polite">
+    <h2 id="dashboardTourTitle"></h2>
+    <p id="dashboardTourDescription"></p>
+    <div class="dashboard-tour-progress" id="dashboardTourProgress" aria-hidden="true"></div>
+    <p class="dashboard-tour-step" id="dashboardTourStep"></p>
+    <div class="dashboard-tour-actions">
+      <button type="button" class="dashboard-tour-skip" id="dashboardTourSkip">Skip tour</button>
+      <div class="dashboard-tour-nav">
+        <button type="button" id="dashboardTourBack">Back</button>
+        <button type="button" class="dashboard-tour-next" id="dashboardTourNext" autofocus>Start tour</button>
+      </div>
+    </div>
+  </section>
+</dialog>
+<dialog id="reportDialog" class="report-dialog" aria-label="Wind site dashboard">
+  <div class="report-shell">
+    <header class="pdf-header">
+      <div class="pdf-brand">
+        <img class="pdf-brand-mark" src="/Resources/aeolus-mark.svg" alt="" aria-hidden="true" />
+        <div class="pdf-brand-copy"><strong>Aeolus</strong><span>Wind site analysis</span></div>
+      </div>
+      <div class="pdf-header-actions">
+        <span class="pdf-source-state" id="reportSourceState">Loading report PDF</span>
+        <span class="pdf-screening-badge"><i></i>Screening-level analysis</span>
+        <button type="button" class="pdf-download" id="dashboardViewToggle" aria-label="Open original PDF report"><i data-lucide="file-text"></i><span>Open PDF</span></button>
+        <a class="pdf-download" id="reportDownload" href="#" download aria-label="Download report PDF"><i data-lucide="download"></i><span>Download PDF</span></a>
+        <button type="button" class="pdf-icon-btn" id="reportClose" aria-label="Close report" title="Close report"><i data-lucide="x"></i></button>
+      </div>
+    </header>
+    <div class="report-workspace">
+      <div class="dashboard-view" id="dashboardView">
+        <aside class="dashboard-sidebar" aria-label="Dashboard sections">
+          <div class="dashboard-sidebar-label">Site analysis</div>
+          <nav class="dashboard-nav" id="dashboardNav">
+            <button type="button" data-dashboard-view="overview" aria-current="page"><i data-lucide="layout-dashboard"></i>Overview</button>
+            <button type="button" data-dashboard-view="resource" aria-current="false"><i data-lucide="map-pin"></i>Site &amp; wind resource</button>
+            <button type="button" data-dashboard-view="direction" aria-current="false"><i data-lucide="wind"></i>Wind direction</button>
+            <button type="button" data-dashboard-view="turbines" aria-current="false"><i data-lucide="fan"></i>Turbine selection &amp; layout</button>
+            <button type="button" data-dashboard-view="aep" aria-current="false"><i data-lucide="zap"></i>10-year AEP analysis</button>
+            <button type="button" data-dashboard-view="climate" aria-current="false"><i data-lucide="cloud-sun"></i>Climate adjustment</button>
+            <button type="button" data-dashboard-view="limitations" aria-current="false"><i data-lucide="clipboard-list"></i>Limitations &amp; next steps</button>
+            <button type="button" data-dashboard-view="lab" aria-current="false"><i data-lucide="flask-conical"></i>Analytics lab</button>
+            <button type="button" data-dashboard-view="agents" aria-current="false"><i data-lucide="bot"></i>AI agents</button>
+            <button type="button" data-dashboard-view="basis" aria-current="false"><i data-lucide="file-text"></i>Method &amp; data</button>
+          </nav>
+          <div class="dashboard-site-summary">
+            <span>Active site</span>
+            <strong id="dashboardSiteName">—</strong>
+            <span id="dashboardSiteCoords">—</span>
+            <span id="dashboardSiteStatus">—</span>
+          </div>
+        </aside>
+        <main class="dashboard-main">
+          <header class="dashboard-title-row">
+            <div>
+              <h1 id="dashboardTitle">Wind site overview</h1>
+              <p id="dashboardDescription">Live site configuration and short-range wind analysis.</p>
+            </div>
+            <label class="dashboard-site-picker">Selected site
+              <select id="dashboardSiteSelect" aria-label="Select site"></select>
+            </label>
+          </header>
+          <div id="dashboardContent"></div>
+        </main>
+      </div>
+      <div class="pdf-viewer" id="reportViewer" hidden>
+        <button type="button" class="pdf-sidebar-scrim" id="reportSidebarScrim" aria-label="Close report sections"></button>
+        <aside class="pdf-sidebar" id="reportSidebar" aria-label="Report sections">
+          <div class="pdf-sidebar-heading">Report sections</div>
+          <nav class="pdf-section-nav" id="reportNav"></nav>
+          <section class="pdf-site-card" aria-label="Selected site">
+            <div class="pdf-site-card-label">Selected site</div>
+            <strong id="reportSiteName">—</strong>
+            <span id="reportSiteCoords">—</span>
+            <div class="pdf-site-capacity"><span id="reportCapacityLabel">Configured capacity</span><strong id="reportSiteCapacity">—</strong></div>
+          </section>
+        </aside>
+        <main class="pdf-main">
+          <div class="pdf-toolbar" role="toolbar" aria-label="PDF controls">
+            <button type="button" class="pdf-toolbar-btn mobile-only" id="reportMenu" aria-label="Open report sections" aria-expanded="false" title="Report sections"><i data-lucide="panel-left"></i></button>
+            <button type="button" class="pdf-toolbar-btn" id="reportPrev" aria-label="Previous page" title="Previous page"><i data-lucide="chevron-left"></i></button>
+            <button type="button" class="pdf-toolbar-btn" id="reportNext" aria-label="Next page" title="Next page"><i data-lucide="chevron-right"></i></button>
+            <label class="pdf-page-field"><input id="reportPageInput" type="number" min="1" value="1" aria-label="Current PDF page"><span>/ <b id="reportTotalPages">—</b></span></label>
+            <span class="pdf-toolbar-separator"></span>
+            <button type="button" class="pdf-toolbar-btn" id="reportZoomOut" aria-label="Zoom out" title="Zoom out"><i data-lucide="minus"></i></button>
+            <span class="pdf-zoom-label" id="reportZoomLabel">Fit width</span>
+            <button type="button" class="pdf-toolbar-btn" id="reportZoomIn" aria-label="Zoom in" title="Zoom in"><i data-lucide="plus"></i></button>
+            <span class="pdf-toolbar-separator"></span>
+            <button type="button" class="pdf-toolbar-btn" id="reportFitWidth" aria-label="Fit to width" title="Fit to width" aria-pressed="true"><i data-lucide="rectangle-horizontal"></i></button>
+            <button type="button" class="pdf-toolbar-btn" id="reportFitPage" aria-label="Fit page" title="Fit page" aria-pressed="false"><i data-lucide="scan"></i></button>
+            <span class="pdf-toolbar-separator"></span>
+            <button type="button" class="pdf-toolbar-btn" id="reportPrint" aria-label="Print PDF" title="Print PDF"><i data-lucide="printer"></i></button>
+            <button type="button" class="pdf-toolbar-btn" id="reportFullscreen" aria-label="Enter full screen" title="Full screen"><i data-lucide="maximize"></i></button>
+          </div>
+          <div class="pdf-scroll" id="reportPdfScroll" tabindex="0" aria-label="PDF pages">
+            <div class="pdf-viewer-state" id="reportViewerState" role="status">
+              <span class="pdf-loader"></span>
+              <strong>Loading assessment report</strong>
+              <span id="reportViewerMessage">Preparing the original PDF pages…</span>
+            </div>
+            <div class="pdf-pages" id="reportPdfPages" aria-live="off"></div>
+          </div>
+        </main>
+      </div>
+    </div>
+    <aside class="report-tour-finish" id="reportTourFinish" hidden aria-labelledby="reportTourFinishTitle">
+      <h2 id="reportTourFinishTitle">Close the report</h2>
+      <p>When you’re done reviewing, close the report to return to the main dashboard.</p>
+      <button type="button" id="reportTourClose">Close report</button>
+    </aside>
+  </div>
+</dialog>
+<script type="module" src="/js/app.js"></script>
+<script type="module" src="/js/features/sites-resource.js"></script>
+<script type="module" src="/js/features/yield-panel.js"></script>
+<script type="module" src="/js/features/assistant-chat.js"></script>
+<script type="module" src="/js/features/ai-summary.js"></script>
+<script type="module" src="/js/features/ranking-whatif.js"></script>
+<script type="module" src="/js/features/polish-demo.js"></script>
+<script type="module" src="/js/features/finance.js"></script>
+<script type="module" src="/js/features/lab-agents.js"></script>
+<script type="module" src="/js/features/wind-map.js"></script>
+<script type="module" src="/js/features/dashboard-commands.js"></script>
+<script src="/js/app-2.js"></script>
+<!-- broken-img-handler -->
+<script src="/js/app-3.js"></script>
+</body>
+</html>

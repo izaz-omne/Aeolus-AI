@@ -203,7 +203,7 @@ function startTalk() {
   bar.className = 'talk-bar';
   bar.innerHTML = `<button type="button" class="b" data-t="len"></button><span class="deck-name-bar">${DECK}</span><span class="dots"></span><span class="clock" title="Click to restart the clock"><b>0:00</b><small></small></span><button type="button" class="b" data-t="-1" aria-label="Previous slide">←</button><button type="button" class="b" data-t="1" aria-label="Next slide">→</button><a class="b is-live" href="/dashboard" target="_blank" rel="noopener">Live demo</a><button type="button" class="b" data-t="end">Close</button>`;
   document.body.append(bar);
-  talk = { all, short, isShort: true, at: 0, start: Date.now(), bar, y: scrollY };
+  talk = { all, short, isShort: false, at: 0, start: Date.now(), bar, y: scrollY };
   document.body.classList.add('is-talk');
   document.documentElement.requestFullscreen?.().catch(() => {});
   bar.onclick = e => {
@@ -227,7 +227,7 @@ async function slide() {
   const list = ids(), id = list[talk.at];
   for (const el of root.querySelectorAll('.slide')) { el.classList.toggle('is-now', el.id === id); if (el.id !== id) el.querySelectorAll('[data-visual]').forEach(v => v.stop?.()); }
   talk.bar.querySelector('.dots').textContent = `${talk.at + 1} / ${list.length}`;
-  talk.bar.querySelector('[data-t=len]').textContent = talk.isShort ? '3-minute version' : 'All slides';
+  talk.bar.querySelector('[data-t=len]').textContent = talk.isShort ? `Show all ${talk.all.length} slides` : 'Use the 3-minute version';
   clock();
   const now = document.getElementById(id);
   now.scrollTop = 0;

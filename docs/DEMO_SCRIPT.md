@@ -9,7 +9,8 @@ Two scripts: the 180-second pitch from the docs page, then the older wind-planni
 1. Open `/docs`, press **Admin**, sign in, and choose **On for everyone** (or today's dates).
 2. Open `/health` on the API, then load `/docs` once. On the free plan the first visit can take a minute.
 3. Open the demo once, so the first plan is ready.
-4. Press **Present**. Use the arrow keys. The clock starts at once; click it to restart it when you begin to speak.
+4. Press **Present**. It shows all 13 slides. For this script press **Use the 3-minute version**: eight slides with a clock.
+   Use the arrow keys. Click the clock to restart it when you begin to speak.
    The bar shows when to leave each slide.
 
 | Time | Slide | Say | Do |
@@ -27,7 +28,7 @@ Two scripts: the 180-second pitch from the docs page, then the older wind-planni
 | 2:45 | 12 Team | Names, and one sentence on what you ask for: one utility that lets us watch for a month. | |
 | 2:55 | | Stop. | |
 
-**All slides:** press **3-minute version** in the bar to switch to all 13. **Live demo** in the bar opens the platform in a new tab.
+**All slides:** press **Show all 13 slides** in the bar to go back to the full deck. **Live demo** in the bar opens the platform in a new tab.
 
 If the live demo is slow, press **Savings** at once and speak over that one picture.
 

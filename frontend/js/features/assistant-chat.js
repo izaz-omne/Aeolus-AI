@@ -674,7 +674,7 @@ function mountF4Features() {
           <div>Search the AEOLUS methodology and data caveat docs, or pick a topic below.</div>
         </div>
         <div class="f4-docs-chips">
-          ${['data caveats', 'ML correction', 'physics Weibull AEP', 'Sirajganj extrapolating']
+          ${['data caveats', 'AI correction', 'physics Weibull AEP', 'Sirajganj extrapolating']
             .map((q) => `<button type="button" class="f4-docs-chip" data-doc-q="${escapeHtml(q)}">${escapeHtml(q)}</button>`)
             .join('')}
         </div>
@@ -744,7 +744,7 @@ function mountF4Features() {
         <button type="button" class="f4-docs-close" id="f4DocsClose" aria-label="Close documentation search" title="Close"><i data-lucide="x"></i></button>
       </div>
       <form class="f4-docs-form" id="f4DocsForm">
-        <input class="input" id="f4DocsInput" type="search" maxlength="500" placeholder="Search methodology, caveats, ML model…" value="${escapeHtml(queryVal)}" aria-label="Search methodology documentation">
+        <input class="input" id="f4DocsInput" type="search" maxlength="500" placeholder="Search methodology, caveats, AI model…" value="${escapeHtml(queryVal)}" aria-label="Search methodology documentation">
         <button type="submit" class="btn sm primary">Search</button>
       </form>
       ${contentHtml}

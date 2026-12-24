@@ -2,7 +2,7 @@
 
 > **Live Frontend:** `https://aeolusai.vercel.app/dashboard`  
 > **Live Backend:** `https://aeolus-api.onrender.com` (`GET /health`, `/api/v1/*`)  
-> **Scope Reminder:** Every screening output carries `"disclaimer": "demo screening data, not bankable"`. Physics yield is always presented as the conservative lower screening baseline alongside the US-trained ML upper-range scenario — never as bankable P50/P75/P90 predictions.
+> **Scope Reminder:** Every screening output carries `"disclaimer": "demo screening data, not bankable"`. Physics yield is always presented as the conservative lower screening baseline alongside the US-trained AI upper-range scenario — never as bankable P50/P75/P90 predictions.
 
 ---
 
@@ -31,39 +31,39 @@ Render's free plan sleeps after 15 minutes of inactivity (~30–60 s cold start;
   - Clearly point out the divider separating long-term ERA5 screening data from the **Live 48-hour forecast · Open-Meteo** below it.
 - **Talking point:** *"AEOLUS pairs a live 2D/3D digital twin with long-term ERA5 screening parameters across 10 Bangladesh wind sites, clearly separated from short-range 48-hour forecasts and marked as demo screening data, not bankable."*
 
-### 0:30 – 1:15 · Side-by-Side Physics & ML Screening Yield + Sirajganj `EXTRAPOLATING` Warning
+### 0:30 – 1:15 · Side-by-Side Physics & AI Screening Yield + Sirajganj `EXTRAPOLATING` Warning
 - **Click:** Switch to **Site overview** on **Cox's Bazar**.
 - **Show:**
-  - **Screening yield** (`GET /api/v1/sites/{id}/yield/ml`): **Physics screening** (`Conservative Lower Estimate`) side-by-side with **ML upper-range** (`Upper-range scenario learned from US wind farms`), correction factor, uncertainty band (`range_cf.low` – `range_cf.high`), capacity factor spread bar, model provenance (`30 US farms`, Physics MAE vs LOO ML MAE), and mandatory disclaimer.
+  - **Screening yield** (`GET /api/v1/sites/{id}/yield/ml`): **Physics screening** (`Conservative Lower Estimate`) side-by-side with **AI upper-range** (`Upper-range scenario learned from US wind farms`), correction factor, uncertainty band (`range_cf.low` – `range_cf.high`), capacity factor spread bar, model provenance (`30 US farms`, Physics MAE vs LOO AI MAE), and mandatory disclaimer.
 - **Click:** Select **Sirajganj** (`f8d05bec-477f-48d1-9bff-8053595d3615`) in the left panel.
 - **Show:**
   - `OUTSIDE_STUDY_REGION` warning card in `#siteExtrasSec` (`24.45°N` vs `15.5–23°N` coastal study box).
   - Prominent **`EXTRAPOLATING`** warning banner (`role="alert"`) and card pill in **Screening yield**, explaining that Sirajganj's mean wind speed (`3.75 m/s`) falls below the US training wind-speed range (`4.06–7.30 m/s`).
-- **Talking point:** *"Because we have no measured generation labels in Bangladesh, we never show an ML yield alone: Physics sits side-by-side as the conservative baseline, the ML output is framed as an upper-range scenario learned from 30 US farms, and out-of-range sites like Sirajganj raise an explicit EXTRAPOLATING alert."*
+- **Talking point:** *"Because we have no measured generation labels in Bangladesh, we never show an AI yield alone: Physics sits side-by-side as the conservative baseline, the AI output is framed as an upper-range scenario learned from 30 US farms, and out-of-range sites like Sirajganj raise an explicit EXTRAPOLATING alert."*
 
 ### 1:15 – 2:00 · Site-Aware Assistant Chat with Cited RAG Document (Cox's Bazar)
 - **Click:** Re-select **Cox's Bazar**, then click the **Assistant** tab.
 - **Show:** Active site bar (`Cox's Bazar` green live dot) confirming `site_id` is attached to `POST /api/v1/chat/stream`.
 - **Type / Click prompt:**
-  > `What are the physics and ML yields for Cox's Bazar, and what data caveats apply?`
+  > `What are the physics and AI yields for Cox's Bazar, and what data caveats apply?`
 - **Show:**
   - Pre-token `"Checking site data & methodology…"` state while Groq executes backend tool calls (`get_resource`, `get_yield_ml`) + RAG context retrieval.
-  - Streamed Markdown response showing Cox's Bazar physics & ML figures and caveats, followed by clickable **Sources** chips (e.g., `04_ml_correction_model.md`, `05_data_notes_and_caveats.md`).
+  - Streamed Markdown response showing Cox's Bazar physics & AI figures and caveats, followed by clickable **Sources** chips (e.g., `04_ml_correction_model.md`, `05_data_notes_and_caveats.md`).
   - Click a source chip to open the **Methodology & Docs** drawer (`GET /api/v1/docs/search`) showing the scored Markdown chunk and similarity score.
 - **Talking point:** *"The assistant queries real database metrics via tool calling and cites our methodology markdown docs via pgvector semantic search."*
 
 ### 2:00 – 2:30 · Bilingual (`en` / `bn`) AI Executive Summary & Print-to-PDF Report
 - **Click:** Switch back to **Site overview** on **Cox's Bazar** and scroll to **AI executive summary**.
 - **Action:** Click **Generate English summary**, wait for the `POST /api/v1/sites/{id}/summary` response, then click **বাংলা** to switch to Bangla (`"bn"`).
-- **Show:** Clean Bengali UTF-8 summary narrative, `model_used` badge, embedded side-by-side Physics + ML snapshot, and `"demo screening data, not bankable"` disclaimer.
+- **Show:** Clean Bengali UTF-8 summary narrative, `model_used` badge, embedded side-by-side Physics + AI snapshot, and `"demo screening data, not bankable"` disclaimer.
 - **Click:** Scroll to top of **Site overview** -> click **View report** (`#reportDialog`) -> show the synced `#dashboardView` report (including AI Executive Summary, Screening Yield, and unpopulated bankable P50/P75/P90 fields) -> point out **Print / Save PDF** (`#f7PrintReportBtn`) and close the dialog.
 - **Talking point:** *"Stakeholders can generate grounded executive briefs in English or Bangla and export a clean screening report directly from the browser."*
 
 ### 2:30 – 3:00 · 10-Site BD Ranking & Non-Mutating What-If Preview
 - **Click:** In **Site overview**, scroll to **BD 10-site ranking** (`GET /api/v1/reference-sites/rank`).
-- **Show:** All 10 Bangladesh sites ranked side-by-side (switch `Rank by` to `ML Upper-Range CF` or `Turbine class` to `6.2 MW (g62)`), highlighting Sirajganj's `EXTRAPOLATING` badge.
+- **Show:** All 10 Bangladesh sites ranked side-by-side (switch `Rank by` to `AI Upper-Range CF` or `Turbine class` to `6.2 MW (g62)`), highlighting Sirajganj's `EXTRAPOLATING` badge.
 - **Click:** Scroll up slightly to **What-if simulator** (`POST /api/v1/sites/{id}/what-if`) and click a quick preset such as **`+50% count`** or **`Try 6.2 MW (g62)`**.
-- **Show:** **"Preview only — saved site layout is unchanged"** banner, baseline vs scenario side-by-side Physics & ML deltas, and point out that the left-panel configuration stays untouched unless the user explicitly clicks **Apply Scenario to Site -> Confirm & Save**.
+- **Show:** **"Preview only — saved site layout is unchanged"** banner, baseline vs scenario side-by-side Physics & AI deltas, and point out that the left-panel configuration stays untouched unless the user explicitly clicks **Apply Scenario to Site -> Confirm & Save**.
 - **Closing line:** *"What-if lets planners test turbine counts and rotor classes non-destructively in seconds while keeping screening caveats front and center."*
 
 ---
@@ -87,7 +87,7 @@ Run this checklist after merging `f7-polish-demo-prep` to `main` and confirming 
 - [ ] **Page & Assets:** `https://aeolusai.vercel.app/dashboard` loads with HTTP `200`, `0` console errors, 2D map & 3D scene both render.
 - [ ] **Auth & Cold Start:** Signing in via top-right **Sign in** succeeds (`GET /api/v1/auth/me` hydrated, green dot); if Render was asleep, `#wakingBanner` appears after 4 s and clears on response.
 - [ ] **F2 Sites & Resource:** All 10 Bangladesh sites load in `#sitesSec`; **Sirajganj** shows `Outside region` pill & warning card; **Cox's Bazar** Wind conditions tab shows ERA5 Weibull `A`/`k`, Q1–Q4 chart, direction dial, and `"demo screening data, not bankable"` disclaimer above the Open-Meteo divider.
-- [ ] **F3 Screening Yield:** Cox's Bazar shows Physics (`Conservative Lower Estimate`) side-by-side with ML (`Upper-range scenario learned from US wind farms`), CF spread bar, provenance, and disclaimer; Sirajganj shows prominent `EXTRAPOLATING` banner & badge.
+- [ ] **F3 Screening Yield:** Cox's Bazar shows Physics (`Conservative Lower Estimate`) side-by-side with AI (`Upper-range scenario learned from US wind farms`), CF spread bar, provenance, and disclaimer; Sirajganj shows prominent `EXTRAPOLATING` banner & badge.
 - [ ] **F4 Site-Aware Chat & Docs:** Cox's Bazar chat sends `site_id`, streams Markdown reply, renders clickable `.md` source chips, and **Docs** drawer Search button has crisp readable contrast in both **Dark** and **Light** themes.
 - [ ] **F5 Bilingual AI Summary & Report:** **English** and **বাংলা** summaries render cleanly with embedded side-by-side yields and disclaimer; **View report** (`#reportDialog`) renders cleanly in both **Dark** and **Light** themes; **Print / Save PDF** opens a clean light-mode printable report; **Open PDF** shows the calm `"No legacy PDF attached"` fallback notice with **Back to Dashboard** and **Print / Save PDF** actions; bankable P50/P75/P90 fields remain `"Not calculated"`.
 - [ ] **F6 Ranking & What-If:** **BD 10-site ranking** lists all 10 sites, supports `sort_by` & `turbine_class_id` changes, and shows Sirajganj `EXTRAPOLATING`; **What-if simulator** runs non-mutating previews (`"Preview only — saved site layout is unchanged"`) and optional confirmed `PATCH` save.

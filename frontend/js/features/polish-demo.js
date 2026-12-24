@@ -54,14 +54,14 @@ export function buildReportDisclaimerMarkup(siteName = '', view = 'overview') {
     <i data-lucide="info"></i>
     <div>
       <strong>Screening Notice · ${escapeHtml(DEFAULT_DISCLAIMER)}</strong>
-      <span>All resource, physics yield, ML upper-range, and AI summary figures shown for ${escapeHtml(scopeLabel)} are screening-level estimates (${escapeHtml(DEFAULT_DISCLAIMER)}). Physics yield is the conservative lower baseline; ML-corrected yield is an upper-range scenario learned from US wind farms; bankable P50/P75/P90 exceedance figures remain unassessed.</span>
+      <span>All resource, physics yield, AI upper-range, and AI summary figures shown for ${escapeHtml(scopeLabel)} are screening-level estimates (${escapeHtml(DEFAULT_DISCLAIMER)}). Physics yield is the conservative lower baseline; AI-corrected yield is an upper-range scenario learned from US wind farms; bankable P50/P75/P90 exceedance figures remain unassessed.</span>
     </div>
   </div>`;
 }
 
 /**
  * Build a self-contained, light-background, print-ready HTML document for #dashboardView.
- * Preserves Bengali UTF-8 summaries, side-by-side Physics + ML cards, EXTRAPOLATING badges,
+ * Preserves Bengali UTF-8 summaries, side-by-side Physics + AI cards, EXTRAPOLATING badges,
  * SVG charts, and mandatory "demo screening data, not bankable" header/footer notices.
  */
 export function buildPrintableReportHtml({
@@ -311,7 +311,7 @@ export function buildPrintableReportHtml({
 <body>
   <div class="print-shell">
     <div class="print-banner">
-      <div><strong>Screening Report · ${safeDisclaimer}</strong> — Physics yield is the conservative lower estimate; ML yield is an upper-range scenario learned from US wind farms.</div>
+      <div><strong>Screening Report · ${safeDisclaimer}</strong> — Physics yield is the conservative lower estimate; AI yield is an upper-range scenario learned from US wind farms.</div>
       <div class="mono">${safeTime}</div>
     </div>
     <header class="print-head">

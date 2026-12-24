@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#000000">
-  <meta name="description" content="Aeolus AI uses machine learning to plan offshore wind sites, turbine layouts, and energy forecasts in support of a cleaner global energy future.">
+  <meta name="description" content="Aeolus AI uses AI to plan offshore wind sites, turbine layouts, and energy forecasts in support of a cleaner global energy future.">
   <title>Aeolus AI | A cleaner future starts offshore</title>
   <style>
     :root {
@@ -693,7 +693,7 @@
             <button class="button button-dark" id="preview-layout" type="button">Preview turbine array <span class="arrow" aria-hidden="true">→</span></button>
             <button class="button" id="reset-site" type="button">Reset example</button>
           </div>
-          <p class="lab-status" id="layout-status" role="status" aria-live="polite">Illustrative layout preview. Machine-learning optimization is not connected.</p>
+          <p class="lab-status" id="layout-status" role="status" aria-live="polite">Illustrative layout preview. AI optimization is not connected.</p>
           <div class="lab-results" aria-label="Illustrative site summary">
             <div class="lab-result"><span>Candidate points</span><strong id="candidate-count">0</strong></div>
             <div class="lab-result"><span>Range area</span><strong id="range-area">0 km²</strong></div>
@@ -749,7 +749,7 @@
       <div class="wrap">
         <div class="intelligence-intro">
           <div>
-            <h2>Machine learning for offshore wind.</h2>
+            <h2>AI for offshore wind.</h2>
           </div>
           <p>Models help refine wind estimates, turbine placement, and expected energy yield.</p>
         </div>
@@ -804,7 +804,7 @@
         <div class="sustainability-list" aria-label="Aeolus AI contribution to offshore wind planning">
           <span>Explore renewable energy potential</span>
           <span>Make data-informed site decisions</span>
-          <span>Plan machine-learning-led turbine layouts</span>
+          <span>Plan AI-led turbine layouts</span>
           <span>Understand energy and project outlooks</span>
         </div>
       </div>
@@ -1157,14 +1157,14 @@
     longitudeInput.addEventListener("input", renderSitePreview);
     document.querySelector("#preview-layout").addEventListener("click", () => {
       renderSitePreview();
-      layoutStatus.textContent = "Concept array updated for this coordinate and range. Production ML optimization, wake analysis, and engineering checks are not connected in this preview.";
+      layoutStatus.textContent = "Concept array updated for this coordinate and range. Production AI optimization, wake analysis, and engineering checks are not connected in this preview.";
     });
     document.querySelector("#reset-site").addEventListener("click", () => {
       latitudeInput.value = defaultSite.latitude.toFixed(2);
       longitudeInput.value = defaultSite.longitude.toFixed(2);
       radiusInput.value = defaultSite.radius;
       renderSitePreview();
-      layoutStatus.textContent = "Illustrative layout preview. Machine-learning optimization is not connected.";
+      layoutStatus.textContent = "Illustrative layout preview. AI optimization is not connected.";
     });
     renderSitePreview();
 

@@ -2864,7 +2864,7 @@ const PDF_REPORT_SECTIONS = [
   { title: 'Wind Direction Analysis', subtitle: 'Annual and monthly wind patterns', icon: 'wind', matches: ['wind direction analysis'] },
   { title: 'Turbine Selection', subtitle: 'Model selection and placement', icon: 'fan', matches: ['turbine selection'] },
   { title: '10-Year AEP Analysis', subtitle: 'Energy yield and exceedance', icon: 'zap', matches: ['10 year aep analysis'] },
-  { title: 'ML Climate Adjustment', subtitle: 'ENSO + IOD impact', icon: 'cloud-sun', matches: ['ml climate adjustment enso iod', 'climate adjustment'] },
+  { title: 'AI Climate Adjustment', subtitle: 'ENSO + IOD impact', icon: 'cloud-sun', matches: ['ml climate adjustment enso iod', 'climate adjustment'] },
   { title: 'Limitations & Next Steps', subtitle: 'Assumptions and recommendations', icon: 'clipboard-list', matches: ['limitations recommended next steps', 'limitations next steps'] },
 ];
 const PDFJS_VERSION = '4.10.38';
@@ -3287,12 +3287,7 @@ function renderAssessmentDashboard(site) {
     <div class="dashboard-grid">
       <section class="dashboard-panel">
         <div class="dashboard-panel-head"><div><h2>Exceedance outlook</h2><p>Annual energy confidence levels across long-term modeled conditions.</p></div></div>
-        <dl class="dashboard-reading">
-          <dt>P50 · median annual energy estimate</dt><dd>Not calculated</dd>
-          <dt>P75 · conservative exceedance estimate</dt><dd>Not calculated</dd>
-          <dt>P90 · downside-risk estimate</dt><dd>Not calculated</dd>
-        </dl>
-        <p class="dashboard-note">These estimates require a representative wind record and quantified uncertainty; none can be derived from one year of wind data.</p>
+        <p class="dashboard-note">P50, P75 and P90 exceedance estimates require a representative wind record and quantified uncertainty; none can be derived from one year of wind data.</p>
       </section>
       <section class="dashboard-panel">
         <div class="dashboard-panel-head"><div><h2>Gross-to-net energy</h2><p>Production before and after plant losses.</p></div></div>
@@ -3310,7 +3305,6 @@ function renderAssessmentDashboard(site) {
           <dt>Annual history and P50 reference</dt><dd>Not available</dd>
           <dt>Interannual variability</dt><dd>Not calculated</dd>
           <dt>Best / worst production years</dt><dd>Not available</dd>
-          <dt>P90-to-P50 ratio</dt><dd>Not calculated</dd>
         </dl>
         <p class="dashboard-note">A complete assessment plots each year's modeled energy against P50 and reports the spread between strong and weak wind years.</p>
       </section>
@@ -3333,8 +3327,6 @@ function renderAssessmentDashboard(site) {
         <div class="dashboard-panel-head"><div><h2>Climate-adjusted yield</h2><p>Long-term baseline adjustment</p></div></div>
         <dl class="dashboard-reading">
           <dt>Combined climate adjustment</dt><dd>Not calculated</dd>
-          <dt>Base P50 annual AEP</dt><dd>Not calculated</dd>
-          <dt>Climate-adjusted P50</dt><dd>Not calculated</dd>
         </dl>
         <p class="dashboard-note">No climate model or historical indices are connected to this site. One year of wind is not a climate adjustment.</p>
       </section>

@@ -257,7 +257,7 @@ function mount() {
           <p class="dashboard-note">${esc(d.disclaimer)}</p>`;
       }
     }
-    return panel('Project economics (server)', 'LCOE, NPV and IRR in BDT from the physics and the ML-corrected yield. Illustrative assumptions.', body);
+    return panel('Project economics (server)', 'LCOE, NPV and IRR in BDT from the physics and the AI-corrected yield. Illustrative assumptions.', body);
   }
 
   function lakePanel() {
@@ -325,7 +325,7 @@ function mount() {
       const d = a.data;
       body += `<div class="lab-answer">${esc(d.answer)}</div>`;
       body += insightBlock('Financial sensitivity (LLM commentary over computed cases)', d.financial_insight, (facts) => facts.map((f) => `<p class="dashboard-note">${esc(f.site)} · ${num(f.capacity_mw, 1)} MW · break-even tariff (physics) ${num(f.physics_breakeven_tariff_bdt_per_mwh, 0)} BDT/MWh vs base ${num(f.base_tariff_bdt_per_mwh, 0)}</p>`
-        + table(['Case', 'Physics LCOE', 'Physics NPV (BDT)', 'Physics IRR %', 'ML NPV (BDT)', 'ML IRR %'],
+        + table(['Case', 'Physics LCOE', 'Physics NPV (BDT)', 'Physics IRR %', 'AI NPV (BDT)', 'AI IRR %'],
           f.cases.map((c) => [c.case, num(c.physics_lcoe_bdt_per_mwh, 0), num(c.physics_npv_bdt, 0), c.physics_irr_pct ?? 'n/a', num(c.ml_npv_bdt, 0), c.ml_irr_pct ?? 'n/a']))).join(''));
       body += insightBlock('Peer comparison (Bangladesh and international reference sites)', d.comparison_insight, (facts) => facts.map((f) => {
         const rows = ['bangladesh', 'international_us_eia923'].flatMap((grp) => f[grp].nearest_by_wind_speed.map((r) => [grp === 'bangladesh' ? 'Bangladesh' : 'International (US, measured)', r.name, r.state, num(r.mean_wind_speed_ms), pct(r.physics_capacity_factor), r.measured_capacity_factor == null ? 'n/a' : pct(r.measured_capacity_factor)]));
@@ -359,7 +359,7 @@ function mount() {
       const d = b.data.brief;
       body += `<dl class="dashboard-reading"><dt>Site</dt><dd>${esc(d.site_name)}</dd><dt>Mean wind speed</dt><dd>${num(d.mean_ws_ms)} m/s</dd>
         <dt>Physics AEP (baseline)</dt><dd>${num(d.physics_aep_mwh, 0)} MWh</dd><dt>Physics CF</dt><dd>${pct(d.physics_cf)}</dd>
-        <dt>ML-corrected AEP (upper range)</dt><dd>${num(d.ml_aep_mwh, 0)} MWh</dd><dt>ML CF range</dt><dd>${pct(d.ml_cf_low)} – ${pct(d.ml_cf_high)}</dd>
+        <dt>AI-corrected AEP (upper range)</dt><dd>${num(d.ml_aep_mwh, 0)} MWh</dd><dt>AI CF range</dt><dd>${pct(d.ml_cf_low)} – ${pct(d.ml_cf_high)}</dd>
         <dt>Extrapolating</dt><dd>${d.extrapolating ? 'yes (less reliable)' : 'no'}</dd></dl>
         <ul class="dashboard-note">${d.caveats.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="lab-answer">${esc(d.summary)}</div>
         <div class="lab-chips">${b.data.tools_called.map((x) => `<span class="lab-chip ${x.ok ? 'ok' : 'bad'}">${esc(x.tool)}</span>`).join('')}<span class="lab-chip off">${esc(b.data.model_used)}</span></div>`;

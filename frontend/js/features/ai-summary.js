@@ -76,7 +76,7 @@ export function formatPercent(fraction, decimals = 1) {
   return `${(fraction * 100).toFixed(decimals)}%`;
 }
 
-/** Format ML correction scaling factor (e.g. 2.46×). */
+/** Format AI correction scaling factor (e.g. 2.46×). */
 export function formatFactor(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
   return `${value.toFixed(2)}×`;
@@ -232,7 +232,7 @@ export function classifySummaryError(err, fallbackMsg = 'Could not generate AI e
  * Pure HTML builder for SiteSummaryOut (POST /api/v1/sites/{site_id}/summary).
  * - Renders `summary` (sanitized Markdown with UTF-8/Bengali support), `model_used` badge,
  *   all `warnings[]` (`string[]`), embedded side-by-side `physics_yield` and `ml_yield`
- *   (never ML alone; prominent `EXTRAPOLATING` warning when `extrapolating === true`),
+ *   (never AI alone; prominent `EXTRAPOLATING` warning when `extrapolating === true`),
  *   and the mandatory API `disclaimer` (`"demo screening data, not bankable"`).
  */
 export function buildSummaryMarkup(data, options = {}) {
@@ -268,7 +268,7 @@ export function buildSummaryMarkup(data, options = {}) {
         <i data-lucide="triangle-alert"></i>
         <div>
           <span class="f5-extrap-badge">EXTRAPOLATING</span>
-          <span>Site mean wind speed (${escapeHtml(formatNumber(meanWs, 2))} m/s) is below the US training wind-speed range (4.06–7.30 m/s). Treat the ML upper-range estimate with extra caution.</span>
+          <span>Site mean wind speed (${escapeHtml(formatNumber(meanWs, 2))} m/s) is below the US training wind-speed range (4.06–7.30 m/s). Treat the AI upper-range estimate with extra caution.</span>
         </div>
       </div>`
     : '';
@@ -297,9 +297,9 @@ export function buildSummaryMarkup(data, options = {}) {
     const mlRange = ml?.range_cf || {};
     const mlGwh = formatGwhHint(ml?.corrected_aep_mwh);
     const mlCard = ml
-      ? `<article class="f5-yield-card is-ml${isExtrapolating ? ' is-extrap' : ''}" aria-label="ML-Corrected Upper-Range Scenario">
+      ? `<article class="f5-yield-card is-ml${isExtrapolating ? ' is-extrap' : ''}" aria-label="AI-Corrected Upper-Range Scenario">
           <div class="f5-yield-head">
-            <span class="f5-yield-title">ML upper-range</span>
+            <span class="f5-yield-title">AI upper-range</span>
             ${isExtrapolating
               ? '<span class="f5-extrap-pill">EXTRAPOLATING</span>'
               : '<span class="f5-yield-tag is-ml">US wind farms</span>'}
@@ -313,9 +313,9 @@ export function buildSummaryMarkup(data, options = {}) {
             <div><dt>Uncertainty band</dt><dd class="mono">${escapeHtml(formatPercent(mlRange.low, 1))} – ${escapeHtml(formatPercent(mlRange.high, 1))}</dd></div>
           </dl>
         </article>`
-      : `<article class="f5-yield-card is-ml" aria-label="ML-Corrected Upper-Range Scenario">
+      : `<article class="f5-yield-card is-ml" aria-label="AI-Corrected Upper-Range Scenario">
           <div class="f5-yield-head">
-            <span class="f5-yield-title">ML upper-range</span>
+            <span class="f5-yield-title">AI upper-range</span>
             <span class="f5-yield-tag">Unavailable</span>
           </div>
           <div class="f5-yield-sub">Upper-range scenario learned from US wind farms</div>
@@ -642,7 +642,7 @@ function mountF5Features() {
     const btnLabel = waitSecs > 0 ? `Wait ${waitSecs}s` : 'Generate summary';
     return `<div class="f5-state-box">
       <div class="f5-state-title"><i data-lucide="sparkles"></i><span>AI Executive Summary</span></div>
-      <div>Generate a screening executive summary for <strong>${escapeHtml(site.name || 'this site')}</strong> using verified wind resource, physics yield, and ML upper-range figures${hasWarn ? ' (including site warnings)' : ''}.</div>
+      <div>Generate a screening executive summary for <strong>${escapeHtml(site.name || 'this site')}</strong> using verified wind resource, physics yield, and AI upper-range figures${hasWarn ? ' (including site warnings)' : ''}.</div>
       <div class="rowb" style="margin-top:9px">
         <button type="button" class="btn sm primary" data-f5-generate ${waitSecs > 0 ? 'disabled' : ''}><i data-lucide="sparkles"></i>${escapeHtml(btnLabel)}</button>
       </div>
@@ -712,7 +712,7 @@ function mountF5Features() {
       <div class="dashboard-panel-head">
         <div>
           <h2>AI executive summary</h2>
-          <p>Screening executive brief grounded in site wind resource, physics yield, and ML upper-range metrics</p>
+          <p>Screening executive brief grounded in site wind resource, physics yield, and AI upper-range metrics</p>
         </div>
         <div class="f5-head-actions">
           ${canGenerate && !isLoading

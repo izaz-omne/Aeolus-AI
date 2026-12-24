@@ -1,5 +1,5 @@
 /**
- * Step F3: Screening Yield Panel (Physics Lower Estimate + ML Upper-Range Scenario).
+ * Step F3: Screening Yield Panel (Physics Lower Estimate + AI Upper-Range Scenario).
  * Loaded after /js/app.js as a separate ES module in js/features/.
  *
  * Consumes verified backend endpoint (snake_case):
@@ -47,7 +47,7 @@ export function formatPercent(fraction, decimals = 1) {
   return `${(fraction * 100).toFixed(decimals)}%`;
 }
 
-/** Format ML correction scaling factor (e.g. 2.46×). */
+/** Format AI correction scaling factor (e.g. 2.46×). */
 export function formatFactor(value) {
   if (typeof value !== 'number' || !Number.isFinite(value)) return '—';
   return `${value.toFixed(2)}×`;
@@ -74,7 +74,7 @@ export function formatMaePercent(fraction) {
 }
 
 /**
- * Compute clamped percentage positions for the compact Physics vs ML CF comparison bar.
+ * Compute clamped percentage positions for the compact Physics vs AI CF comparison bar.
  */
 export function computeCfBarPositions(physicsCf, correctedCf, rangeCf) {
   const toPct = (v) => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v * 100) : null);
@@ -169,7 +169,7 @@ export function classifyYieldError(err, fallbackMsg = 'Unable to load screening 
 
 /**
  * Pure HTML builder for SiteYieldMLOut (GET /api/v1/sites/{site_id}/yield/ml).
- * Always renders Physics Screening Yield side-by-side with the ML-Corrected Upper-Range Scenario.
+ * Always renders Physics Screening Yield side-by-side with the AI-Corrected Upper-Range Scenario.
  */
 export function buildYieldMarkup(data, options = {}) {
   if (!data || typeof data !== 'object') {
@@ -197,7 +197,7 @@ export function buildYieldMarkup(data, options = {}) {
         <i data-lucide="triangle-alert"></i>
         <div>
           <span class="f3-extrap-badge">EXTRAPOLATING</span>
-          <span>Site mean wind speed (${formatNumber(data.mean_ws_ms, 2)} m/s) is below the US training wind-speed range (4.06–7.30 m/s). Treat the ML upper-range estimate with extra caution.</span>
+          <span>Site mean wind speed (${formatNumber(data.mean_ws_ms, 2)} m/s) is below the US training wind-speed range (4.06–7.30 m/s). Treat the AI upper-range estimate with extra caution.</span>
         </div>
       </div>`
     : '';
@@ -217,19 +217,19 @@ export function buildYieldMarkup(data, options = {}) {
       </div>
       <div class="f3-cf-track">
         ${bar.rangeLeftPct !== null && bar.rangeWidthPct !== null
-          ? `<div class="f3-cf-band" style="left:${bar.rangeLeftPct.toFixed(1)}%;width:${bar.rangeWidthPct.toFixed(1)}%" title="ML uncertainty band: ${formatPercent(range.low, 1)} – ${formatPercent(range.high, 1)}"></div>`
+          ? `<div class="f3-cf-band" style="left:${bar.rangeLeftPct.toFixed(1)}%;width:${bar.rangeWidthPct.toFixed(1)}%" title="AI uncertainty band: ${formatPercent(range.low, 1)} – ${formatPercent(range.high, 1)}"></div>`
           : ''}
         ${bar.physicsPct !== null
           ? `<div class="f3-cf-mark is-physics" style="left:${bar.physicsPct.toFixed(1)}%" title="Physics CF: ${formatPercent(data.physics_cf, 1)}"></div>`
           : ''}
         ${bar.correctedPct !== null
-          ? `<div class="f3-cf-mark is-ml" style="left:${bar.correctedPct.toFixed(1)}%" title="ML upper-range CF: ${formatPercent(data.corrected_cf, 1)}"></div>`
+          ? `<div class="f3-cf-mark is-ml" style="left:${bar.correctedPct.toFixed(1)}%" title="AI upper-range CF: ${formatPercent(data.corrected_cf, 1)}"></div>`
           : ''}
       </div>
       <div class="f3-cf-legend">
         <span><i class="is-physics"></i>Physics ${formatPercent(data.physics_cf, 1)}</span>
-        <span><i class="is-band"></i>ML band ${formatPercent(range.low, 1)}–${formatPercent(range.high, 1)}</span>
-        <span><i class="is-ml"></i>ML ${formatPercent(data.corrected_cf, 1)}</span>
+        <span><i class="is-band"></i>AI band ${formatPercent(range.low, 1)}–${formatPercent(range.high, 1)}</span>
+        <span><i class="is-ml"></i>AI ${formatPercent(data.corrected_cf, 1)}</span>
       </div>
     </div>
   `;
@@ -237,7 +237,7 @@ export function buildYieldMarkup(data, options = {}) {
   const provenanceRows = [
     model.trained_on != null ? `<span><b>Trained on:</b> ${escapeHtml(model.trained_on)} US farms</span>` : '',
     model.physics_mae_cf != null ? `<span><b>Physics MAE:</b> ${formatMaePercent(model.physics_mae_cf)} CF</span>` : '',
-    model.loo_mae_cf != null ? `<span><b>LOO ML MAE:</b> ${formatMaePercent(model.loo_mae_cf)} CF</span>` : '',
+    model.loo_mae_cf != null ? `<span><b>LOO AI MAE:</b> ${formatMaePercent(model.loo_mae_cf)} CF</span>` : '',
   ].filter(Boolean).join('');
 
   return `
@@ -267,9 +267,9 @@ export function buildYieldMarkup(data, options = {}) {
           <div><dt>Basis</dt><dd>ERA5 Weibull + power curve</dd></div>
         </dl>
       </article>
-      <article class="f3-card is-ml${isExtrapolating ? ' is-extrap' : ''}" aria-label="ML-Corrected Upper-Range Scenario">
+      <article class="f3-card is-ml${isExtrapolating ? ' is-extrap' : ''}" aria-label="AI-Corrected Upper-Range Scenario">
         <div class="f3-card-head">
-          <span class="f3-card-title">ML upper-range</span>
+          <span class="f3-card-title">AI upper-range</span>
           ${isExtrapolating
             ? '<span class="f3-extrap-pill">EXTRAPOLATING</span>'
             : '<span class="f3-card-tag is-ml">US wind farms</span>'}
@@ -433,7 +433,7 @@ function mountF3Features() {
     if (!Api.signedIn || site.isSample) {
       return `<div class="f3-state-box">
         <div class="f3-state-title"><i data-lucide="lock"></i><span>Sample site (signed out)</span></div>
-        <div>Sign in to view screening physics yield and the ML-corrected upper-range scenario (with uncertainty range and extrapolation warnings) for saved Bangladesh sites.</div>
+        <div>Sign in to view screening physics yield and the AI-corrected upper-range scenario (with uncertainty range and extrapolation warnings) for saved Bangladesh sites.</div>
         <div class="rowb" style="margin-top:8px"><button type="button" class="btn sm" data-f3-signin>Sign in</button></div>
       </div>`;
     }
@@ -443,7 +443,7 @@ function mountF3Features() {
         ? 'Saving site changes before recalculating screening yield…'
         : Api.isWaking
           ? 'Server is waking up — on the free plan the first request after idle can take up to 2 minutes.'
-          : 'Loading screening yield (physics + ML)…';
+          : 'Loading screening yield (physics + AI)…';
       return `<div class="f3-state-box">
         <div class="f3-state-title"><i data-lucide="loader-circle" class="f3-spin"></i><span>${escapeHtml(msg)}</span></div>
       </div>
@@ -504,7 +504,7 @@ function mountF3Features() {
     const header = `<div class="sec-h">
       <h3>Screening yield</h3>
       <div class="f3-yield-actions">
-        <span class="badge acc"><i></i>Physics + ML</span>
+        <span class="badge acc"><i></i>Physics + AI</span>
         ${canRefresh ? '<button type="button" class="btn sm ghost" id="f3YieldRefresh" data-f3-refresh title="Refresh screening yield"><i data-lucide="refresh-cw"></i></button>' : ''}
       </div>
     </div>`;
@@ -522,8 +522,8 @@ function mountF3Features() {
     panel.innerHTML = `
       <div class="dashboard-panel-head">
         <div>
-          <h2>Screening yield (physics vs ML upper-range)</h2>
-          <p>Conservative ERA5 physics baseline alongside the US-trained ML upper-range scenario</p>
+          <h2>Screening yield (physics vs AI upper-range)</h2>
+          <p>Conservative ERA5 physics baseline alongside the US-trained AI upper-range scenario</p>
         </div>
         ${canRefresh ? '<button type="button" class="btn sm ghost" data-f3-refresh title="Refresh screening yield"><i data-lucide="refresh-cw"></i>Refresh</button>' : ''}
       </div>
@@ -543,7 +543,7 @@ function mountF3Features() {
       const highlight = container.querySelector('.dashboard-aep-highlight');
       const statusEl = container.querySelector('.dashboard-aep-status');
       if (statusEl && Api.signedIn && !site.isSample && yieldState.status === 'ok' && yieldState.data) {
-        statusEl.innerHTML = '<strong>Screening yield loaded (not bankable)</strong><span>Physics and ML screening estimates are shown below; bankable P50/P75/P90 exceedance figures remain unassessed.</span>';
+        statusEl.innerHTML = '<strong>Screening yield loaded (not bankable)</strong><span>Physics and AI screening estimates are shown below; bankable P50/P75/P90 exceedance figures remain unassessed.</span>';
       }
       const panel = buildReportYieldPanel(site);
       if (highlight) {

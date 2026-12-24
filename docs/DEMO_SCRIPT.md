@@ -14,34 +14,36 @@ Two scripts: the 180-second pitch from the docs page, then the older wind-planni
 
 | Time | Slide | Say | Do |
 |---|---|---|---|
-| 0:00 | Power was cut on 246 of 340 days | "Bangladesh lost 3,666 gigawatt-hours to power cuts this year. New wind should help, but our biggest plant makes 41 percent less than planned." | |
-| 0:15 | Put wind in the right place. Use it at the right hour | "AEOLUS finds the site, forecasts tomorrow, and plans which use can wait. A person decides." | |
-| 0:25 | Demo, Usage | "A real day, 23 September. The orange dots are ten new wind farms, at the best places on our Sea Atlas. The black line is what the country used." | |
-| 0:40 | Demo, Forecast | "The evening before, the AI saw only earlier days and the weather forecast. It missed by 2.4 percent." | Press **Forecast** |
-| 0:55 | Demo, Control | "Rickshaw charging, cooling and factories move out of the evening. Six grid rules are checked. And the control room can stop it." | Press **Control**, press **Stop**, press it again |
-| 1:20 | Demo, Savings | "This was a windy day, better than most: almost all cuts avoided. Green is the wind, blue is the moved use. The result is scored on what the power plants really did." | Press **Savings** |
-| 1:40 | Over 335 days, 28 % smaller | "One good day proves nothing, so we ran the whole year. Power cuts are 28 percent smaller. Today's fixed rule makes the peak worse on 63 days, ours on 4. This is a simulation, and the likely range is 22 to 36 percent." | |
-| 2:00 | Nine ways to break our plan | "We attack our own plan, live: false data, a changed plan, all wind farms gone. Nine of nine are stopped." | Press **Run again** |
-| 2:15 | Moving electricity use pays back in 6 years | "Moving use pays back in about 6 years, wind at sea in about 20. A utility pays us 600 taka per kilowatt a year. That price is our assumption." | |
-| 2:30 | First we only watch | "We start with one month of only watching. Then 10 megawatts. Nobody has signed yet." | |
-| 2:45 | Team | Names, and one sentence on what you ask for: one utility that lets us watch for a month. | |
+| 0:00 | 2 Problem | "Bangladesh lost 3,666 gigawatt-hours to power cuts this year. Each dark window is a day with cuts: 246 of 340. New wind should help, but our biggest plant makes 41 percent less than planned." | |
+| 0:15 | 3 Solution | "AEOLUS finds the site, forecasts tomorrow, and plans which use can wait. A person decides." | |
+| 0:25 | 5 Product Demo, Usage | "A real day, 23 September. The orange dots are ten new wind farms, at the best places on our Sea Atlas. The black line is what the country used." | |
+| 0:40 | Forecast | "The evening before, the AI saw only earlier days and the weather forecast. It missed by 2.4 percent." | Press **Forecast** |
+| 0:55 | Control | "Rickshaw charging, cooling and factories move out of the evening. Six grid rules are checked. And the control room can stop it." | Press **Control**, press **Stop**, press it again |
+| 1:20 | Savings | "This was a windy day, better than most: almost all cuts avoided. Green is the wind, blue is the moved use. The result is scored on what the power plants really did." | Press **Savings** |
+| 1:40 | 7 Business Model | "Wind developers pay first, from 49 dollars a month. Later a utility pays 600 taka a year for each kilowatt we help to move. Moving use pays back in about 6 years. These prices are our assumptions." | |
+| 1:55 | 8 Traction | "One good day proves nothing, so we ran the whole year. Of 100 units cut off, 28 come back: blue from the wind, yellow from our plan. Today's fixed rule makes the peak worse on 63 days, ours on 4. This is a simulation, and the likely range is 22 to 36." | |
+| 2:15 | 10 Unique Advantage | "We attack our own plan, live: false data, a changed plan, all wind farms gone. Nine of nine are stopped." | Press **Attack again** |
+| 2:30 | 11 Go-To-Market | "We start with wind developers. With a utility we begin by only watching, then 10 megawatts. Nobody has signed yet." | |
+| 2:45 | 12 Team | Names, and one sentence on what you ask for: one utility that lets us watch for a month. | |
 | 2:55 | | Stop. | |
+
+**All slides:** press **3-minute version** in the bar to switch to all 13. **Live demo** in the bar opens the platform in a new tab.
 
 If the live demo is slow, press **Savings** at once and speak over that one picture.
 
 ### Where each judging point is answered
 
-The slide titles do not name the points. The section *Where each answer is proven* on `/docs` lists every question, our answer,
-where to see it, and what is still missing. Open it if a judge asks for evidence.
+The slide labels are the 13 pitch sections, not the judging points. *Answers to the marking points*, the first section under
+**Proof** on `/docs`, lists every point by name with our answer, a link to the proof, and what is still missing.
 
 | Point | Slides | Sections on the page |
 |---|---|---|
-| Impact: energy, cost, peak | 1, 4 | Who gains, The test year |
-| Creativity: demand-response optimisation | 2, 3, 8 | What is new here, How a plan is made and checked |
-| Validity: baseline, simulation, savings, payback | 4, 6, 7 | The test year, How sure we are, Savings cost and payback |
-| Technical: grid limits, cyber and operational safety | 3, 9 | Security and safety of the grid, The control room is in charge |
-| Presentation: usage, forecast, control, savings in 180 seconds | 3 | One day, step by step |
-| Environment, uncertainty, measuring, resilience | 4, 9, 12 | Nature and climate, How savings would be measured, When things go wrong |
+| Impact: energy, cost, peak | 1, 2, 8 | Who gains, The test year |
+| Creativity: demand-response optimisation | 3, 5, 9 | What is new here, How a plan is made and checked |
+| Validity: baseline, simulation, savings, payback | 7, 8 | The test year, Checked a second time, Savings cost and payback, First customers |
+| Technical: grid limits, cyber and operational safety | 5, 10 | Security and safety of the grid, The control room is in charge |
+| Presentation: usage, forecast, control, savings in 180 seconds | 3, 5 | One day, step by step |
+| Environment, uncertainty, measuring, resilience | 1, 8, 13 | Nature and climate, How sure we are, How savings would be measured, When things go wrong |
 | 100 million dollars | 6 | The 100 million dollar case |
 
 ### Likely questions
@@ -52,7 +54,8 @@ where to see it, and what is still missing. Open it if a judge asks for evidence
 - **Can it cause a blackout?** It has no connection to any switch. If people follow a bad plan the peak could rise. That is why there are seven rules, a limit and a stop button.
 - **What if people do not follow?** With a quarter of them the cuts are still 24 % smaller. If everyone acts an hour late, 16 days get a worse peak. That is the biggest risk, so we start with 10 MW.
 - **Do false numbers always get caught?** No. An hour that is wrong by 30 % is noticed 98 % of the time, by 15 % only 17 %.
-- **100 million dollars?** It needs 20,500 MW of managed use. Bangladesh alone is too small. We say so on the slide.
+- **100 million dollars?** One mix: 15,000 MW of managed use (73 million), 1,000 large companies (18), 3,000 teams (7) and 500 regional studies (2). On the yearly fee alone it is 20,500 MW. Bangladesh alone is too small. It is a sum, not a forecast.
+- **Who buys first?** A company that develops wind farms, when it has a new site or must compare sites. Target for year one: 100 companies, 40 talks, 15 demos, 5 paid pilots, 3 customers.
 - **Who checked your savings?** Nobody outside yet. One command repeats the whole test.
 - **Which part is AI?** The demand forecast, the wind correction, the grouping of the sea, and the agents. The plan, the rules and the money are plain, tested code.
 - **Does your wind estimate hold at a real plant?** Cox's Bazar makes 16 % of full power. We said 22, the owner 28. It is one plant and our range is wide.

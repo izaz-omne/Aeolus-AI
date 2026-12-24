@@ -16,11 +16,15 @@ export function shade(cf, lo = 18, hi = 24.5) {
   return `rgb(${RAMP[i].map((c, k) => Math.round(c + (RAMP[i + 1][k] - c) * (t - i))).join(' ')})`;
 }
 
+/** For a dark slide: dark to bright blue over the same range. */
+const glow = cf => { const t = Math.min(1, Math.max(0, (cf - 18) / 6.5)); return `rgb(${[[38, 128], [84, 214], [150, 255]].map(([a, b]) => Math.round(a + (b - a) * t)).join(' ')})`; };
+
 /**
  * The sea of Bangladesh, one square per 5 km cell. Blue cells can be built on.
  * `marks`: [{ lat, lon, text, on }]. Numbered marks are buttons when `pick` is given.
+ * `dark` turns the scale round for a dark slide. Returns `farms(cells)`, which paints those cells orange.
  */
-export function seaMap(el, d, { marks = [], south = 20.3, north = 23.1, pick, label }) {
+export function seaMap(el, d, { marks = [], south = 20.3, north = 23.1, pick, label, dark = false }) {
   const west = 88.95, east = 92.75, half = d.step_deg / 2, W = 1000, scale = W / ((east - west) * SHAPE), H = Math.round((north - south) * scale);
   const X = lon => (lon - west) * SHAPE * scale, Y = lat => (north - lat) * scale;
   el.innerHTML = `<div class="sea" style="aspect-ratio:${W}/${H}"><canvas width="${W}" height="${H}" role="img" aria-label="${esc(label)}"></canvas>
@@ -28,12 +32,16 @@ export function seaMap(el, d, { marks = [], south = 20.3, north = 23.1, pick, la
     ${marks.map((m, i) => `<${pick ? 'button type="button"' : 'i'} class="pin${m.on ? ' is-on' : ''}" data-i="${i}" style="left:${X(m.lon) / W * 100}%;top:${Y(m.lat) / H * 100}%"${pick ? ` aria-label="${esc(m.name)}" aria-pressed="${!!m.on}"` : ''}>${m.text || ''}</${pick ? 'button' : 'i'}>`).join('')}</div>`;
   const c = el.querySelector('canvas').getContext('2d'), size = d.step_deg * scale;
   const open = d.blocks.indexOf('open');
-  d.lat.forEach((lat, i) => {
-    if (lat < south - half || lat > north + half) return;
-    c.fillStyle = d.block[i] === open ? shade(d.cf_pct[i]) : '#e6eaf0';
-    c.fillRect(X(d.lon[i] - half), Y(lat + half), size * SHAPE + 0.6, size + 0.6);
-  });
+  const cell = (i, colour) => {
+    if (d.lat[i] < south - half || d.lat[i] > north + half) return;
+    c.fillStyle = colour;
+    c.fillRect(X(d.lon[i] - half), Y(d.lat[i] + half), size * SHAPE + 0.6, size + 0.6);
+  };
+  const colour = i => (d.block[i] !== open ? (dark ? '#22314f' : '#e6eaf0') : dark ? glow(d.cf_pct[i]) : shade(d.cf_pct[i]));
+  const base = () => d.lat.forEach((_, i) => cell(i, colour(i)));
+  base();
   if (pick) el.querySelectorAll('.pin').forEach(b => { b.onclick = () => pick(Number(b.dataset.i)); });
+  return { farms: cells => { base(); cells.forEach(i => cell(i, '#ffab2e')); } };
 }
 export const KEY = '<div class="legend sea-key"><span><i class="ramp"></i>Turbines can stand here. Darker means more energy.</span><span><i class="shut"></i>Ruled out</span></div>';
 

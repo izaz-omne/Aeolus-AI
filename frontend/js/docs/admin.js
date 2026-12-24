@@ -57,7 +57,7 @@ function frame() {
   $('.saved').textContent = isDirty ? 'Saving…' : s.unpublishedChanges ? 'Draft saved, not published' : 'Everything is published';
   const item = (kind, id, text, extra = '') => `<button type="button" data-v="${kind}" data-id="${id}" ${view.kind === kind && (view.id || '') === id ? 'aria-current="true"' : ''}>${text}</button>${extra}`;
   $('aside nav').innerHTML = `${item('access', '', 'Who can see it')}${item('team', '', `Team${s.missing.length ? ' <em>to do</em>' : ''}`)}${item('page', '', 'Title and tagline')}${item('versions', '', 'Versions')}
-    ${PARTS.map(([p, name]) => `<b>${name}</b><ul data-part="${p}">${s.draft.sections.filter(x => x.part === p).map(x => `<li draggable="true" data-id="${x.id}" class="${x.hidden ? 'is-hidden' : ''}"><span class="grip" aria-hidden="true">⠿</span>${item('section', x.id, `${esc(x.title)}${x.hidden ? ' <em>hidden</em>' : ''}`)}<span class="mv"><button type="button" data-mv="-1" data-id="${x.id}" aria-label="Move ${esc(x.title)} up">↑</button><button type="button" data-mv="1" data-id="${x.id}" aria-label="Move ${esc(x.title)} down">↓</button></span></li>`).join('')}</ul><button type="button" class="add" data-add="${p}">+ Add a section</button>`).join('')}`;
+    ${PARTS.map(([p, name]) => `<b>${name}</b><ul data-part="${p}">${s.draft.sections.filter(x => x.part === p).map(x => `<li draggable="true" data-id="${x.id}" class="${x.hidden ? 'is-hidden' : ''}"><span class="grip" aria-hidden="true">⠿</span>${item('section', x.id, `${x.label ? `${esc(x.label)}: ` : ''}${esc(x.title)}${x.hidden ? ' <em>hidden</em>' : ''}`)}<span class="mv"><button type="button" data-mv="-1" data-id="${x.id}" aria-label="Move ${esc(x.title)} up">↑</button><button type="button" data-mv="1" data-id="${x.id}" aria-label="Move ${esc(x.title)} down">↓</button></span></li>`).join('')}</ul><button type="button" class="add" data-add="${p}">+ Add a section</button>`).join('')}`;
   drag($('aside nav'));
 }
 
@@ -104,7 +104,7 @@ async function clicks(e) {
     $(`[data-mv="${d.mv}"][data-id="${d.id}"]`)?.focus();
   }
   if (d.add) {
-    const x = { id: `section-${uid()}`, part: d.add, title: 'New section', lead: '', body: '', visual: null, diagram: '', hidden: false };
+    const x = { id: `section-${uid()}`, part: d.add, title: 'New section', label: '', lead: '', body: '', visual: null, diagram: '', hidden: false };
     s.draft.sections.push(x); view = { kind: 'section', id: x.id }; changed(); show();
   }
   if (d.a === 'preview') {
@@ -171,7 +171,7 @@ function sectionView(el) {
   const x = s.draft.sections.find(y => y.id === view.id);
   if (!x) { view = { kind: 'access' }; frame(); return show(); }
   el.innerHTML = `<h1>Edit section</h1>
-    <label>Title <input name="title" maxlength="140" value="${esc(x.title)}"></label>
+    ${x.part === 'pitch' ? `<label>Section name on the slide, such as Problem <input name="label" maxlength="30" value="${esc(x.label)}"></label>` : ''}<label>Title <input name="title" maxlength="140" value="${esc(x.title)}"></label>
     <label>The one idea, in one sentence <textarea name="lead" rows="2" maxlength="400">${esc(x.lead)}</textarea></label>
     <div class="field"><span id="bodyLabel">Text</span><div class="tools" role="toolbar" aria-label="Text tools">${TOOLS.map(([c, t, n]) => `<button type="button" data-c="${c}" title="${n}" aria-label="${n}">${t}</button>`).join('')}
       <select aria-label="Insert a live number"><option value="">Live number…</option>${Object.entries(s.values).map(([k, v]) => `<option value="{{${k}}}">${esc(k)}: ${esc(v)}</option>`).join('')}</select></div>

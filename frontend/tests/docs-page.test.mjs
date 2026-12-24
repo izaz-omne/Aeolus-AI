@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { blocks } from '../js/docs/blocks.js';
 import { advice, legend, lineChart, longest } from '../js/docs/demo.js';
 import { company, monthly } from '../js/docs/grid.js';
+import { PITCH, shares, themeOf } from '../js/docs/pitch.js';
 import { bdt, esc, hourRanges } from '../js/docs/util.js';
 import { shade, verdict } from '../js/docs/wind.js';
 
@@ -37,8 +38,45 @@ test('every chart named in the built-in page exists', () => {
 
 test('the built-in page has every part the docs page must show', () => {
   const ids = new Set(doc.sections.map(s => s.id));
-  for (const id of ['problem', 'solution', 'why-now', 'demo', 'market', 'business-model', 'traction', 'competition', 'advantage', 'go-to-market', 'team', 'vision',
+  for (const id of ['background', 'problem', 'solution', 'why-now', 'demo', 'market', 'business-model', 'traction', 'competition', 'advantage', 'go-to-market', 'team', 'vision',
     'overview', 'features', 'architecture', 'data-flow', 'stack', 'api', 'data-layer', 'ai-layer', 'roadmap', 'performance', 'security', 'analytics', 'contributors', 'changelog', 'limits']) assert.ok(ids.has(id), id);
+});
+
+test('the pitch has the 13 named sections, in order, each with a figure and a colour', () => {
+  const pitch = doc.sections.filter(s => s.part === 'pitch');
+  assert.deepEqual(pitch.map(s => s.label), ['Background', 'Problem', 'Solution', 'Why Now', 'Product Demo', 'Market Opportunity', 'Business Model', 'Traction', 'Competition', 'Unique Advantage', 'Go-To-Market', 'Team', 'Vision']);
+  for (const [i, s] of pitch.entries()) { assert.ok(s.visual, s.id); assert.match(themeOf(s.id, i), /^th-[a-z]+/); }
+  assert.match(themeOf('made-in-admin', 3), /^th-[a-z]+$/);
+});
+
+test('every link to a section on the built-in page has a target', () => {
+  const ids = new Set(doc.sections.map(s => s.id));
+  for (const [, id] of JSON.stringify(doc).matchAll(/href=\\"#([a-z0-9-]+)/g)) assert.ok(ids.has(id), id);
+});
+
+test('the dashboard is one click away, also while presenting', () => {
+  const read = f => readFileSync(new URL(f, import.meta.url), 'utf8');
+  assert.match(read('../docs/index.html'), /href="\/dashboard">Live demo/);
+  assert.equal(read('../js/docs/main.js').match(/href="\/dashboard"/g).length >= 4, true);
+});
+
+test('shares add up exactly, also for tiny parts', () => {
+  assert.deepEqual(shares([377.29, 344.7, 158.41, 97.28, 21.42, 0.8], 1000).reduce((a, b) => a + b), 1000);
+  assert.deepEqual(shares([73.3, 18, 7.2, 1.75], 100), [73, 18, 7, 2]);
+});
+
+test('pitch figures draw the numbers of the server, and never print NaN', () => {
+  const cutGwh = Array.from({ length: 357 }, (_, i) => (i % 9 ? 1 : i % 2 ? null : 0));
+  const live = { grid: { alone: { cutDays: 246, days: 340 }, facts: { recordMw: 19027, recordDay: '27 August 2026', windTodayMw: 62, windTargetMw: 1370, eveningTk: 14.14, otherTk: 10.18 },
+    picture: { perThousand: { gas: 377.29, liquid: 97.28, coal: 344.7, hydro: 8.52, solar: 12.9, wind: 0.8, nuclear: 0.09, imports: 158.41 }, monthPeakMw: [11976, 12997, 14955, 16802, 17592, 18255, 17229, 18995, 18460, 18179, 16316, 12503], cutGwh },
+    business: JSON.parse(readFileSync(new URL('../../backend/app/data/demand_assumptions.json', import.meta.url), 'utf8')).business,
+    year: { ...JSON.parse(readFileSync(new URL('../../backend/app/data/demand_wind_backtest.json', import.meta.url), 'utf8')) } },
+  wind: { check: { measured: { gwhPerYear: 86 }, plant: { expectedGwhPerYear: 146, url: 'https://example.org' } } } };
+  for (const name of ['pitch-mix', 'pitch-city', 'pitch-scene', 'pitch-now', 'pitch-income', 'pitch-plans', 'pitch-lights', 'pitch-venn', 'pitch-path']) {
+    const el = {}; PITCH.find(p => p[0] === name)[2](el, { live });
+    assert.ok(el.innerHTML.length > 300, name); assert.doesNotMatch(el.innerHTML, /NaN|undefined|null/, name);
+    assert.doesNotMatch(el.innerHTML, /style="[^"]*"[^<>]*style="/, `${name}: two style attributes`);
+  }
 });
 
 test('pitch slides stay short: one title, one sentence or two, little text', () => {

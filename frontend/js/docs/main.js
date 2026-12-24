@@ -1,16 +1,18 @@
 /** The /docs page: pitch, documentation and live system, all from one published document. */
 import { blocks, drawDiagram } from './blocks.js';
+import { countUp, themeOf } from './pitch.js';
 import { Api, esc, timeName, toast } from './util.js';
 
 const PARTS = [['pitch', 'Pitch'], ['proof', 'Proof'], ['product', 'Product'], ['technical', 'Technical']];
 /** The slides for a three-minute talk, in order, with the seconds each one gets. */
-const SHORT = [['problem', 15], ['solution', 10], ['demo', 75], ['traction', 20], ['advantage', 15], ['business-model', 15], ['go-to-market', 15], ['team', 10]];
+const SHORT = [['problem', 15], ['solution', 10], ['demo', 75], ['business-model', 15], ['traction', 20], ['advantage', 15], ['go-to-market', 15], ['team', 10]];
+const DECK = 'YC-STYLE PITCH DECK';
 const REFRESH_MS = 60_000;
 const $ = id => document.getElementById(id);
 const root = $('content');
 const query = new URLSearchParams(location.search);
 const isPreview = query.has('preview');
-let page = null, watcher = null, refreshTimer = 0;
+let page = null, watcher = null, seen = null, refreshTimer = 0;
 
 const plain = html => { const d = document.createElement('template'); d.innerHTML = html; for (const n of d.content.querySelectorAll('p,li,td,th,h3,h4')) n.append(' '); return d.content.textContent.replace(/\s+/g, ' ').trim(); };
 const of = part => page.doc.sections.filter(s => s.part === part);
@@ -35,6 +37,14 @@ async function fill(el) {
   return el.ready;
 }
 
+/** Play the figure of a slide, once it is drawn. */
+async function enter(el) {
+  await Promise.all([...el.querySelectorAll('[data-visual]')].map(fill));
+  el.classList.remove('is-in'); void el.offsetWidth; el.classList.add('is-in');
+  countUp(el);
+  el.querySelectorAll('[data-visual]').forEach(v => v.play?.());
+}
+
 function draw() {
   const { doc } = page;
   document.title = `${doc.title} | ${doc.tagline}`.slice(0, 120);
@@ -43,17 +53,23 @@ function draw() {
   $('parts').innerHTML = PARTS.filter(([p]) => of(p).length).map(([p, name]) => `<a href="#part-${p}">${name}</a>`).join('');
   $('parts').hidden = false; $('actions').hidden = false;
   root.innerHTML = `
-    <section class="hero"><div><h1>${esc(doc.tagline)}</h1>
-      <p><button type="button" class="b is-main" data-go="demo">Try the live demo</button> <a class="b" href="#part-pitch">Read the pitch</a> <a class="b" href="#part-technical">Read the documentation</a></p></div><div class="viz" data-visual="wind-hero"></div></section>
-    <div class="deck" id="part-pitch">${pitch.map((s, i) => `<section class="slide" id="${s.id}" data-section="${s.id}"><header><span class="no">${i + 1}</span><h2>${esc(s.title)}${anchor(s)}</h2></header>${inner(s)}</section>`).join('')}</div>
+    <section class="hero th th-night"><div><p class="deck-name">${DECK}</p><h1>${esc(doc.tagline)}</h1>
+      <p><a class="b is-main" href="/dashboard">Live demo</a> <button type="button" class="b" data-present>Present the pitch</button> <a class="b" href="#part-proof">See the proof</a></p></div><div class="viz" data-visual="pitch-hero"></div></section>
+    <nav class="index" aria-label="${DECK}"><ol>${pitch.map((s, i) => `<li><a class="${themeOf(s.id, i)} th" href="#${s.id}"><b>${i + 1}</b>${esc(s.label || s.title)}</a></li>`).join('')}</ol></nav>
+    <div class="deck" id="part-pitch">${pitch.map((s, i) => `<section class="slide th ${themeOf(s.id, i)}" id="${s.id}" data-section="${s.id}"><header><p class="no"><b>${i + 1}</b> ${esc(s.label)}</p><h2>${esc(s.title)}${anchor(s)}</h2></header>${s.id === 'demo' ? '<p class="live-link"><a class="b is-main" href="/dashboard" target="_blank" rel="noopener">Open the full platform</a></p>' : ''}${inner(s)}</section>`).join('')}</div>
     ${rest.length ? `<div class="docs"><details class="toc" ${innerWidth > 900 ? 'open' : ''}><summary>Sections</summary><nav aria-label="Sections">${rest.map(([p, name]) => `<b>${name}</b>${of(p).map(s => `<a href="#${s.id}">${esc(s.title)}</a>`).join('')}`).join('')}</nav></details>
       <div class="articles">${rest.map(([p, name]) => `<div class="part" id="part-${p}"><p class="part-name">${name}</p>${of(p).map(s => `<article id="${s.id}" data-section="${s.id}"><h2>${esc(s.title)}${anchor(s)}</h2>${inner(s)}</article>`).join('')}</div>`).join('')}</div></div>` : ''}`;
 
   watcher?.disconnect();
   watcher = new IntersectionObserver(seen => { for (const e of seen) if (e.isIntersecting) { fill(e.target); watcher.unobserve(e.target); } }, { rootMargin: '500px' });
   root.querySelectorAll('[data-visual],[data-diagram]').forEach(el => watcher.observe(el));
-  const spy = new IntersectionObserver(seen => {
-    for (const e of seen) if (e.isIntersecting) for (const a of document.querySelectorAll('.toc a')) a.toggleAttribute('aria-current', a.hash === `#${e.target.id}`);
+  seen?.disconnect();
+  seen = new IntersectionObserver(list => {
+    for (const e of list) { e.target.classList.toggle('is-near', e.isIntersecting); if (e.isIntersecting && !e.target.classList.contains('is-in') && !talk) enter(e.target); }
+  }, { threshold: 0.2 });
+  root.querySelectorAll('.slide, .hero').forEach(el => { el.classList.add('is-armed'); seen.observe(el); });
+  const spy = new IntersectionObserver(near => {
+    for (const e of near) if (e.isIntersecting) for (const a of document.querySelectorAll('.toc a')) a.toggleAttribute('aria-current', a.hash === `#${e.target.id}`);
   }, { rootMargin: '-15% 0px -75%' });
   root.querySelectorAll('article').forEach(a => spy.observe(a));
   fresh();
@@ -103,14 +119,14 @@ document.addEventListener('visibilitychange', refresh);
 // --- search -----------------------------------------------------------------------------
 function results(q) {
   const words = q.toLowerCase().split(/\s+/).filter(Boolean);
-  if (!words.length) return page.doc.sections.map(s => ({ id: s.id, title: s.title, kind: PARTS.find(p => p[0] === s.part)[1] }));
+  if (!words.length) return page.doc.sections.map(s => ({ id: s.id, title: s.title, kind: s.label || PARTS.find(p => p[0] === s.part)[1] }));
   const hit = text => { const t = text.toLowerCase(); return words.every(w => t.includes(w)); };
   const out = [];
   for (const s of page.doc.sections) {
     const text = `${s.lead} ${plain(s.body)}`;
-    if (!hit(`${s.title} ${text}`)) continue;
+    if (!hit(`${s.label} ${s.title} ${text}`)) continue;
     const at = Math.max(0, text.toLowerCase().indexOf(words[0]) - 40);
-    out.push({ id: s.id, title: s.title, kind: PARTS.find(p => p[0] === s.part)[1], text: hit(s.title) ? s.lead : `${at ? '…' : ''}${text.slice(at, at + 110)}…`, score: hit(s.title) ? 0 : 1 });
+    out.push({ id: s.id, title: s.title, kind: s.label || PARTS.find(p => p[0] === s.part)[1], text: hit(s.title) ? s.lead : `${at ? '…' : ''}${text.slice(at, at + 110)}…`, score: hit(s.title) ? 0 : 1 });
   }
   const has = id => page.doc.sections.some(s => s.id === id);
   if (has('features')) for (const f of page.live.features?.features || []) if (hit(`${f.name} ${f.group}`)) out.push({ id: 'features', title: f.name, kind: 'Feature', score: 2 });
@@ -154,6 +170,7 @@ const act = {
     const opened = [...root.querySelectorAll('.api details')].filter(d => !d.open);
     opened.forEach(d => { d.open = true; });
     // The paper copy shows the result of the demo, not its first step.
+    root.querySelectorAll('[data-visual]').forEach(v => v.finish?.());
     document.querySelector('#demo [data-step=savings]')?.click(); await new Promise(done => setTimeout(done, 300));
     $('toast').hidden = true; print();
     opened.forEach(d => { d.open = false; });
@@ -172,6 +189,7 @@ $('shareMenu').onclick = e => { const b = e.target.closest('[data-act]'); if (b)
 document.addEventListener('click', e => {
   if (!e.target.closest('#shareMenu')) $('shareMenu').open = false;
   const go = e.target.closest('[data-go]');
+  if (e.target.closest('[data-present]')) startTalk();
   if (go) document.getElementById(go.dataset.go)?.scrollIntoView({ behavior: 'smooth' });
   if (e.target.closest('.toc a') && innerWidth <= 900) document.querySelector('.toc').open = false;
 });
@@ -183,7 +201,7 @@ function startTalk() {
   const all = of('pitch').map(s => s.id), short = SHORT.filter(([id]) => all.includes(id));
   const bar = document.createElement('div');
   bar.className = 'talk-bar';
-  bar.innerHTML = `<button type="button" class="b" data-t="len"></button><span class="dots"></span><span class="clock" title="Click to restart the clock"><b>0:00</b><small></small></span><button type="button" class="b" data-t="-1" aria-label="Previous slide">←</button><button type="button" class="b" data-t="1" aria-label="Next slide">→</button><button type="button" class="b" data-t="end">Close</button>`;
+  bar.innerHTML = `<button type="button" class="b" data-t="len"></button><span class="deck-name-bar">${DECK}</span><span class="dots"></span><span class="clock" title="Click to restart the clock"><b>0:00</b><small></small></span><button type="button" class="b" data-t="-1" aria-label="Previous slide">←</button><button type="button" class="b" data-t="1" aria-label="Next slide">→</button><a class="b is-live" href="/dashboard" target="_blank" rel="noopener">Live demo</a><button type="button" class="b" data-t="end">Close</button>`;
   document.body.append(bar);
   talk = { all, short, isShort: true, at: 0, start: Date.now(), bar, y: scrollY };
   document.body.classList.add('is-talk');
@@ -207,7 +225,7 @@ function clock() {
 }
 async function slide() {
   const list = ids(), id = list[talk.at];
-  for (const el of root.querySelectorAll('.slide')) el.classList.toggle('is-now', el.id === id);
+  for (const el of root.querySelectorAll('.slide')) { el.classList.toggle('is-now', el.id === id); if (el.id !== id) el.querySelectorAll('[data-visual]').forEach(v => v.stop?.()); }
   talk.bar.querySelector('.dots').textContent = `${talk.at + 1} / ${list.length}`;
   talk.bar.querySelector('[data-t=len]').textContent = talk.isShort ? '3-minute version' : 'All slides';
   clock();
@@ -215,15 +233,16 @@ async function slide() {
   now.scrollTop = 0;
   fit(now);
   await Promise.all([...now.querySelectorAll('[data-visual],[data-diagram]')].map(fill));
-  if (talk && ids()[talk.at] === id) fit(now);
+  if (talk && ids()[talk.at] === id) { fit(now); now.classList.add('is-near'); enter(now); }
   if (talk) { talk.size?.disconnect(); talk.size = new ResizeObserver(() => { if (talk) fit(now); }); now.querySelectorAll('.stage').forEach(el => talk.size.observe(el)); }
   const next = document.getElementById(list[talk ? talk.at + 1 : -1]);
   next?.querySelectorAll('[data-visual],[data-diagram]').forEach(fill);
 }
 /** Shrink a slide a little when it is taller than the screen; below 60 % it scrolls instead. */
 function fit(el) {
-  el.style.zoom = 1;
-  for (let z = 0.95; el.scrollHeight > el.clientHeight + 2 && z >= 0.6; z -= 0.05) el.style.zoom = z;
+  const zoom = z => { el.style.zoom = z; el.style.setProperty('--z', z); };
+  zoom(1);
+  for (let z = 0.95; el.scrollHeight > el.clientHeight + 2 && z >= 0.6; z -= 0.05) zoom(z);
 }
 function step(n) { const next = talk.at + n; if (next >= 0 && next < ids().length) { talk.at = next; slide(); } }
 function stopTalk() {

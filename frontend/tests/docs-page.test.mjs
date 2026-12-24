@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import { blocks } from '../js/docs/blocks.js';
 import { advice, legend, lineChart, longest } from '../js/docs/demo.js';
 import { bdt, esc, hourRanges } from '../js/docs/util.js';
+import { shade, verdict } from '../js/docs/wind.js';
 
 const doc = JSON.parse(readFileSync(new URL('../../backend/app/data/showcase_default.json', import.meta.url), 'utf8'));
 const flat = v => Array(24).fill(v);
@@ -68,4 +69,20 @@ test('the page shell holds no content that a closed page would leak', () => {
   const html = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
   assert.doesNotMatch(html, /GWh|MW|payback|pilot/i);
   assert.ok(readdirSync(new URL('../docs', import.meta.url)).includes('index.html'));
+});
+
+test('the site finder gives a clear next step for each price', () => {
+  const money = { physics: { bdtPerKwh: 16.6 }, ai: { bdtPerKwh: 9.6 } };
+  assert.deepEqual([20, 16.6, 12, 9.5].map(price => verdict(money, price)[0]), ['good', 'good', 'maybe', 'bad']);
+});
+
+test('the map colour stays in range for any energy value', () => {
+  assert.equal(shade(0), shade(18)); assert.equal(shade(99), shade(24.5));
+  assert.doesNotMatch(shade(21), /NaN|undefined/);
+});
+
+test('the pitch is about wind, not about moving electricity use', () => {
+  const pitch = JSON.stringify(doc.sections.filter(s => s.part === 'pitch'));
+  assert.doesNotMatch(pitch, /demand response|rickshaw|pumps|peak hours|dr\./i);
+  assert.ok(doc.sections.every(s => !/{{dr\./.test(JSON.stringify(s))));
 });

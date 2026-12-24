@@ -13,27 +13,29 @@ Two scripts: the 180-second pitch from the docs page, then the older wind-planni
 
 | Time | Slide | Say | Do |
 |---|---|---|---|
-| 0:00 | Bangladesh cut power on 246 of 340 days | "The grid operator's own log shows it. Oil plants, the dearest, fill the evening." | |
-| 0:15 | Some use can wait | "A pump or a rickshaw battery needs energy, not a fixed hour." | |
-| 0:25 | Demo | "This is a real day, 12 October, close to the average day of the year." | Usage |
-| 0:40 | | "The evening before, our AI expected this. Over the year it misses by 3.7 percent." | Forecast |
-| 0:55 | | "It moves flexible use to better hours. Five grid checks must pass. A person decides." | Control, drag one slider |
-| 1:20 | | "Here is what it would have saved, scored on what the plants really did. Here is the message in Bangla." | Savings |
-| 1:40 | Tested on 340 days | "14 percent less electricity cut off. This is a simulation. We have no pilot yet." | |
-| 2:00 | The fixed rule | "Today's advice is one rule for all days. It made the peak worse on 143 days. Ours: 5." | |
-| 2:15 | Who pays | "The utility pays for power that really moves. The factory saves too." | |
-| 2:30 | One utility first | "Four weeks of watching, then 10 megawatts." | |
+| 0:00 | Our biggest wind plant makes 41 % less than expected | "Cox's Bazar cost 116 million dollars. The grid's own log shows it makes far less than planned. The next plant must be judged better." | |
+| 0:15 | Know what a site is worth before you pay | "AEOLUS judges a wind site before the money is spent." | |
+| 0:25 | Demo | "I want 100 megawatts. AEOLUS checks 3,615 places in our sea and rules out most: too deep, too near a border, next to the Sundarbans." | Search. Press *Near the coast*, then *Best balance* |
+| 0:45 | | "Two numbers for the energy: careful physics, and what our AI expects. And the wind for each month." | Energy |
+| 1:00 | | "This is the price each unit needs. Sea building costs more, so I raise the cost." | Money, drag *Build cost* up |
+| 1:20 | | "And a clear answer: measure here, or walk away." | Decision |
+| 1:40 | Our estimate is closer than the owner's | "We tested ourselves on the real plant. It makes 16 percent of full power. We said 22. The owner said 28. It is one plant, and our range is wide." | |
+| 2:00 | Our AI cuts the energy error by 39 % | "It learned from 30 US wind farms with measured output." | |
+| 2:15 | Free to look, paid when serious | "Planners use it free. Developers pay for a site study." | |
+| 2:30 | Give it to planners first | "What we need next is one year of measured wind." | |
 | 2:45 | Team | Names, and one sentence on what you ask for. | |
 | 2:55 | | Stop. | |
 
 ### Likely questions
 
-- **Is this real?** The data and the forecast test are real. The savings are a simulation. Show *What we do not claim*.
-- **Does it cut CO2?** Not alone. Coal often fills the night. Clean power does that part.
-- **Payback?** 6.2 years for the country, between 2.2 and 12.5. The set-up cost is a US figure.
-- **What if the forecast is wrong?** On 5 of 340 days the peak rose. Usual error is shown on every plan.
-- **Can someone hack the grid with it?** It has no link to any equipment. It only advises.
-- **Which part is AI?** The demand forecast, and the agents that explain it. The plan and the money are plain, tested code.
+- **Is this real?** The software, the wind data and the plant check are real. There is no pilot or customer yet. Show *What we do not know yet*.
+- **You learned from US farms. Why trust it here?** Do not trust it alone. That is why physics stands beside it, and why we need a mast in Bangladesh.
+- **Your range is wide.** Yes, about 6 points each way. The owner's figure also fits at its top. Our middle is closer.
+- **Maybe the plant was broken or switched off?** Possible. The log shows zero output in 36 % of hours, and we cannot see why. It is on the page.
+- **Why not the Global Wind Atlas?** It is a good map and we show it. It does not rule out places, design a farm or give a cost in taka.
+- **Did you use sea prices?** No. The start price is what the plant on land cost. Move the slider: at a much higher price the answer becomes no.
+- **Which part is AI?** The energy correction, the grouping of the sea, and the agents that search, design and explain. Physics and money are plain, tested code.
+- **What about the grid planner?** A side tool on its own page, `/grid/`.
 
 If the network fails: use the PDF (**Share**, **Save as PDF**), saved before the talk.
 

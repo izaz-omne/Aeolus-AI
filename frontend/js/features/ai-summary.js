@@ -6,6 +6,7 @@
  * - POST /api/v1/sites/{site_id}/summary  ({ language: "en" | "bn" })
  */
 
+import { sayAi } from '../wording.js';
 import { Api } from '../api.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -102,6 +103,7 @@ export function formatRatedPower(kw) {
  * Falls back to escaped paragraphs when Markdown/sanitizer libraries are unavailable.
  */
 export function renderSummaryMarkdown(text, libs = {}) {
+  text = sayAi(text);
   const raw = String(text ?? '').trim();
   if (!raw) return '<p class="f5-muted">No summary text returned.</p>';
 

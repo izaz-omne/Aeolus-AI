@@ -6,7 +6,7 @@ import { test } from 'node:test';
 const root = new URL('../', import.meta.url);
 const files = [
   ...readdirSync(root).filter((f) => f.endsWith('.html')),
-  ...readdirSync(new URL('js/', root)).filter((f) => f.endsWith('.js')).map((f) => `js/${f}`),
+  ...readdirSync(new URL('js/', root)).filter((f) => f.endsWith('.js') && f !== 'wording.js').map((f) => `js/${f}`),
   ...readdirSync(new URL('js/features/', root)).filter((f) => f.endsWith('.js')).map((f) => `js/features/${f}`),
 ];
 

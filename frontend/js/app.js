@@ -2860,12 +2860,15 @@ const UI = {
 };
 
 const PDF_REPORT_SECTIONS = [
-  { title: 'Site & Wind Resource', subtitle: 'Location, terrain and wind summary', icon: 'map-pin', matches: ['site wind resource'] },
-  { title: 'Wind Direction Analysis', subtitle: 'Annual and monthly wind patterns', icon: 'wind', matches: ['wind direction analysis'] },
-  { title: 'Turbine Selection', subtitle: 'Model selection and placement', icon: 'fan', matches: ['turbine selection'] },
-  { title: '10-Year AEP Analysis', subtitle: 'Energy yield and exceedance', icon: 'zap', matches: ['10 year aep analysis'] },
-  { title: 'AI Climate Adjustment', subtitle: 'ENSO + IOD impact', icon: 'cloud-sun', matches: ['ml climate adjustment enso iod', 'climate adjustment'] },
-  { title: 'Limitations & Next Steps', subtitle: 'Assumptions and recommendations', icon: 'clipboard-list', matches: ['limitations recommended next steps', 'limitations next steps'] },
+  { title: 'Executive summary', subtitle: 'AI assessment, key figures and score', icon: 'sparkles', matches: ['executive summary'] },
+  { title: 'Site & wind resource', subtitle: 'Map, location and monthly wind', icon: 'map-pin', matches: ['site wind resource'] },
+  { title: 'Wind direction', subtitle: 'Wind rose and monthly pattern', icon: 'wind', matches: ['wind direction analysis'] },
+  { title: 'Turbines & layout', subtitle: 'Turbine class, spacing, better versions', icon: 'fan', matches: ['turbine selection'] },
+  { title: '10-year energy', subtitle: 'Good and bad wind years', icon: 'zap', matches: ['10 year aep analysis'] },
+  { title: 'Seasons & climate', subtitle: 'Monsoon and month-by-month wind', icon: 'cloud-sun', matches: ['seasons climate'] },
+  { title: 'Economics', subtitle: 'Value, cost of energy, break-even', icon: 'landmark', matches: ['economics'] },
+  { title: 'Limitations & next steps', subtitle: 'What is not covered yet', icon: 'clipboard-list', matches: ['limitations recommended next steps'] },
+  { title: 'Method & data', subtitle: 'Sources and turbine coordinates', icon: 'file-text', matches: ['method data'] },
 ];
 const PDFJS_VERSION = '4.10.38';
 const PDFJS_BASE_URL = `https://cdn.jsdelivr.net/npm/pdfjs-dist@${PDFJS_VERSION}/build`;
@@ -2916,7 +2919,12 @@ async function loadReportYear(siteId, lat, lon, entry) {
     const now = new Date(), year = now.getUTCFullYear(), month = now.getUTCMonth();
     const day = time => new Date(time).toISOString().slice(0, 10);
     const url = `https://archive-api.open-meteo.com/v1/archive?latitude=${lat.toFixed(4)}&longitude=${lon.toFixed(4)}&start_date=${day(Date.UTC(year, month - 12, 1))}&end_date=${day(Date.UTC(year, month, 0))}&hourly=wind_speed_100m,wind_direction_100m&wind_speed_unit=ms&timezone=GMT`;
-    const response = await fetchWithTimeout(url, 30000);
+    let response = await fetchWithTimeout(url, 30000);
+    // Too many calls in this minute: the free archive answers again shortly after.
+    for (let i = 0; response.status === 429 && i < 3; i++) {
+      await new Promise(done => setTimeout(done, 20000));
+      response = await fetchWithTimeout(url, 30000);
+    }
     if (!response.ok) throw new Error('HTTP ' + response.status);
     const json = await response.json();
     const hourly = json.hourly, months = new Map();
@@ -3121,8 +3129,9 @@ function renderAssessmentDashboard(site) {
     resource: ['Site & wind resource', 'Site configuration and the wind data currently available for this location.'],
     direction: ['Wind direction analysis', `Direction distribution · ${period}.`],
     turbines: ['Turbine selection & layout', 'Configured generic turbine class, model comparison, spacing and current positions.'],
-    aep: ['10-year AEP analysis', 'Long-term energy, uncertainty, annual history and monthly profile.'],
-    climate: ['Climate adjustment', 'Climate indices and adjustments are shown only when supporting data are available.'],
+    aep: ['10-year energy', 'What this site would have made in each of the last ten years.'],
+    economics: ['Economics', 'Project value, cost of energy and what would change them.'],
+    climate: ['Seasons & climate', 'The monsoon, the calm months and ten years of monthly wind.'],
     limitations: ['Limitations & next steps', 'What this screening view cannot establish and what a fuller assessment needs.'],
     lab: ['Analytics lab', 'Server-side economics, lakehouse analytics and the simulated anomaly lab.'],
     agents: ['AI agents', 'Specialist agents that answer only from the platform’s own tools.'],
@@ -3225,10 +3234,10 @@ function renderAssessmentDashboard(site) {
       <section class="dashboard-panel dashboard-panel-wide">
         <div class="dashboard-panel-head"><div><h2>Daily wind · ${esc(period)}</h2><p>Daily average wind speed at hub height · UTC</p></div></div>
         ${dashboardMonthChart(site, month, true)}
-        <p class="dashboard-note">One year of modelled wind is not a multi-year wind-resource analysis. No Weibull fit or long-term statistics are available.</p>
+        <p class="dashboard-note">One year of modelled wind is not a multi-year wind-resource analysis. See 10-year energy and Seasons &amp; climate for the long-term record.</p>
       </section>
       <section class="dashboard-panel dashboard-panel-wide">
-        <div class="dashboard-source-note">Long-term measurements, terrain classification and site-specific bias correction are not loaded for this site. Values from the Cox’s Bazar example report are not applied here.</div>
+        <div class="dashboard-source-note">Long-term measurements, terrain classification and site-specific bias correction are not loaded for this site. </div>
       </section>
     </div>`,
     direction: `<div class="dashboard-grid">
@@ -3280,65 +3289,13 @@ function renderAssessmentDashboard(site) {
         <div class="report-table-wrap"><table class="dashboard-table"><thead><tr><th>Turbine</th><th class="numeric">Latitude, longitude</th><th class="numeric">Nearest neighbour</th><th>Placement</th></tr></thead><tbody>${allRows || '<tr><td colspan="4">No turbines placed.</td></tr>'}</tbody></table></div>
       </section>
     </div>`,
-    aep: `<section class="dashboard-aep-highlight" aria-label="10-year AEP forecast">
-      <div><h2>10-year AEP forecast</h2><p>Long-term annual energy production is assessed across historical wind conditions, not projected from one year of wind data.</p></div>
-      <div class="dashboard-aep-status"><strong>Not assessed for ${esc(site.name || 'this site')}</strong><span>Long-term wind history and validated loss modelling are not connected.</span></div>
-    </section>
-    <div class="dashboard-grid">
-      <section class="dashboard-panel">
-        <div class="dashboard-panel-head"><div><h2>Exceedance outlook</h2><p>Annual energy confidence levels across long-term modeled conditions.</p></div></div>
-        <p class="dashboard-note">P50, P75 and P90 exceedance estimates require a representative wind record and quantified uncertainty; none can be derived from one year of wind data.</p>
-      </section>
-      <section class="dashboard-panel">
-        <div class="dashboard-panel-head"><div><h2>Gross-to-net energy</h2><p>Production before and after plant losses.</p></div></div>
-        <dl class="dashboard-reading">
-          <dt>Gross annual AEP</dt><dd>Not calculated</dd>
-          <dt>Wake-loss deduction</dt><dd>Not modelled</dd>
-          <dt>Net annual AEP</dt><dd>Not calculated</dd>
-          <dt>Net capacity factor</dt><dd>Not calculated</dd>
-        </dl>
-        <p class="dashboard-note">A net yield needs turbine-specific performance, wake modelling and electrical-loss assumptions.</p>
-      </section>
-      <section class="dashboard-panel dashboard-panel-wide">
-        <div class="dashboard-panel-head"><div><h2>10-year annual energy record</h2><p>Year-by-year production compared with the long-term P50 reference.</p></div></div>
-        <dl class="dashboard-reading">
-          <dt>Annual history and P50 reference</dt><dd>Not available</dd>
-          <dt>Interannual variability</dt><dd>Not calculated</dd>
-          <dt>Best / worst production years</dt><dd>Not available</dd>
-        </dl>
-        <p class="dashboard-note">A complete assessment plots each year's modeled energy against P50 and reports the spread between strong and weak wind years.</p>
-      </section>
-      ${monthTable(stats, month.data?.key)}
-      <section class="dashboard-panel dashboard-panel-wide">
-        <div class="dashboard-source-note">The report-style 10-year analysis is highlighted here, but its results are intentionally left unfilled until site-specific historical wind data, turbine performance, uncertainty analysis and loss modelling are available. No figures from the Cox’s Bazar example are reused.</div>
-      </section>
-    </div>`,
-    climate: `<div class="dashboard-grid">
-      <section class="dashboard-panel">
-        <div class="dashboard-panel-head"><div><h2>Climate indices</h2><p>ENSO and Indian Ocean Dipole (IOD)</p></div></div>
-        <dl class="dashboard-reading">
-          <dt>ENSO index and adjustment</dt><dd>Not available</dd>
-          <dt>IOD index and adjustment</dt><dd>Not available</dd>
-          <dt>Climate model / training period</dt><dd>Not available</dd>
-          <dt>Validation and confidence</dt><dd>Not available</dd>
-        </dl>
-      </section>
-      <section class="dashboard-panel">
-        <div class="dashboard-panel-head"><div><h2>Climate-adjusted yield</h2><p>Long-term baseline adjustment</p></div></div>
-        <dl class="dashboard-reading">
-          <dt>Combined climate adjustment</dt><dd>Not calculated</dd>
-        </dl>
-        <p class="dashboard-note">No climate model or historical indices are connected to this site. One year of wind is not a climate adjustment.</p>
-      </section>
-      <section class="dashboard-panel dashboard-panel-wide">
-        <div class="dashboard-source-note">The sample report’s XGBoost/ENSO/IOD values are specific to its example assessment and are not reused for this site. A validated, site-relevant climate model and long-term wind baseline are required before showing an adjustment.</div>
-      </section>
-    </div>`,
+    // js/features/report-deep.js draws these three
+    aep: '', climate: '', economics: '',
     limitations: `<div class="dashboard-grid">
       <section class="dashboard-panel dashboard-panel-wide">
         <div class="dashboard-panel-head"><div><h2>Known limitations</h2><p>Current application scope for ${esc(site.name || 'this site')}</p></div></div>
         <div class="report-table-wrap"><table class="dashboard-table"><thead><tr><th>Limitation</th><th>Effect</th><th>What is needed</th></tr></thead><tbody>
-          <tr><td>Only the last 12 months of modelled wind are used</td><td>No long-term resource, P50/P90, or year-to-year variation</td><td>Long-term measurements or validated historical reanalysis</td></tr>
+          <tr><td>All wind is modelled, none is measured here</td><td>P50 and P90 show only the change from year to year, not the full uncertainty</td><td>At least 12 months of measurements at hub height</td></tr>
           <tr><td>Fixed shear exponent (α = 0.143)</td><td>Does not represent site-specific vertical wind profile</td><td>Hub-height measurements and site-specific shear analysis</td></tr>
           <tr><td>Generic turbine power curves</td><td>No vendor, air-density, turbulence, or IEC site suitability assessment</td><td>Vendor power curves and turbine suitability review</td></tr>
           <tr><td>No wake or electrical loss model</td><td>Gross output may exceed net delivered energy</td><td>Validated wake and plant-loss modelling</td></tr>
@@ -3375,8 +3332,8 @@ function renderAssessmentDashboard(site) {
       </section>
       <section class="dashboard-panel">
         <div class="dashboard-panel-head"><div><h2>Assessment boundary</h2><p>Screening dashboard, not a bankable yield assessment</p></div></div>
-        <div class="dashboard-source-note">Annual exceedance probabilities, seasonal resource, climate adjustments, net AEP, cyclone exposure, grid capacity and vendor rankings require additional site-specific data and validated models. They are marked unavailable rather than copied from an example report.</div>
-        <p class="dashboard-note">The original PDF remains available from <b>Open PDF</b>; its download action is in the header.</p>
+        <div class="dashboard-source-note">Net energy after losses, full uncertainty, cyclone loads, grid capacity and vendor rankings need site-specific data and validated models, so they are not shown.</div>
+        <p class="dashboard-note">The PDF report is made from the same data: use <b>Preview PDF</b> or <b>Download PDF</b> in the header.</p>
       </section>
     </div>`,
   };
@@ -3391,8 +3348,8 @@ function setReportWorkspaceView(view) {
   $('#dashboardView').hidden = showPdf;
   $('#reportViewer').hidden = !showPdf;
   const button = $('#dashboardViewToggle');
-  button.setAttribute('aria-label', showPdf ? 'Back to dashboard' : 'Open original PDF report');
-  button.innerHTML = `<i data-lucide="${showPdf ? 'layout-dashboard' : 'file-text'}"></i><span>${showPdf ? 'Dashboard' : 'Open PDF'}</span>`;
+  button.setAttribute('aria-label', showPdf ? 'Back to dashboard' : 'Preview the PDF report');
+  button.innerHTML = `<i data-lucide="${showPdf ? 'layout-dashboard' : 'eye'}"></i><span>${showPdf ? 'Dashboard' : 'Preview PDF'}</span>`;
   if (showPdf) {
     requestAnimationFrame(() => {
       layoutPdfPages();
@@ -3410,7 +3367,7 @@ store.on('site:selected', () => {
   reportCurrentSite = site;
   updateReportSiteCard(site);
   renderAssessmentDashboard(site);
-  void loadReportPdf(site);
+  if (!$('#reportViewer').hidden) void loadReportPdf(site);
 });
 store.on('sites', ({ siteId }) => {
   if (!$('#reportDialog').open || reportCurrentSite?.id !== siteId) return;
@@ -3509,12 +3466,9 @@ function updateReportSiteCard(site) {
   $('#reportSiteCapacity').textContent = Number.isFinite(capacity) ? `${fmt(capacity, 1)} MW` : '—';
 }
 
-function updateReportPdfLink(site, url) {
-  const link = $('#reportDownload');
-  const safeName = (site.name || 'site-report').normalize('NFKD').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'site-report';
-  link.href = url;
-  link.download = `AeolusAI-${safeName}.pdf`;
-  link.setAttribute('aria-disabled', 'false');
+function reportFileName(site) {
+  const safeName = (site.name || '').normalize('NFKD').replace(/[^a-z0-9]+/gi, '-').replace(/^-|-$/g, '') || 'site';
+  return `AEOLUS-report-${safeName}.pdf`;
 }
 
 function normalizePdfText(value) {
@@ -3739,7 +3693,7 @@ function jumpToReportSection(index) {
 function setReportSiteSourceLabel(site, isSample) {
   $('#reportSourceState').textContent = isSample
     ? 'Bundled sample PDF · Cox’s Bazar'
-    : `Generated report · ${site.name || 'selected site'}`;
+    : '';
 }
 
 async function loadReportPdf(site) {
@@ -3759,18 +3713,14 @@ async function loadReportPdf(site) {
   reportCurrentPage = 1;
   reportSelectedSection = -1;
   $('#reportPdfPages').replaceChildren();
-  $('#reportDownload').href = '#';
-  $('#reportDownload').setAttribute('aria-disabled', 'true');
-  $('#reportSourceState').textContent = 'Loading report PDF';
   updateReportToolbar();
-  setReportViewerState('Loading assessment report', 'Preparing the original PDF pages…');
+  setReportViewerState('Making your report', 'Collecting the data…');
 
   try {
     const source = await resolveReportPdf(site);
     if (generation !== reportLoadGeneration) return;
     reportPdfUrl = source.url;
     setReportSiteSourceLabel(site, source.isSample);
-    updateReportPdfLink(site, source.url);
     const pdfjs = await loadPdfJs();
     if (generation !== reportLoadGeneration) return;
     const loadingTask = pdfjs.getDocument({ url: source.url });
@@ -3826,8 +3776,8 @@ async function loadReportPdf(site) {
   } catch (error) {
     if (generation !== reportLoadGeneration) return;
     console.error('Unable to load the assessment report PDF.', error);
-    $('#reportSourceState').textContent = 'No report attached';
-    setReportViewerState('Assessment report unavailable', error instanceof Error ? error.message : 'Check the report URL and network connection, then try again.', true);
+    $('#reportSourceState').textContent = '';
+    setReportViewerState('The PDF could not be made', error instanceof Error ? error.message : 'Check the report URL and network connection, then try again.', true);
   }
 }
 
@@ -3847,8 +3797,8 @@ function openSiteReport(site) {
   $('#reportMenu').setAttribute('aria-expanded', 'false');
   if (!dialog.open) dialog.showModal();
   $('#reportClose').focus();
+  $('#reportDownload').setAttribute('aria-disabled', 'false');
   icons();
-  void loadReportPdf(site);
 }
 
 async function printReportPdf() {
@@ -3890,7 +3840,7 @@ async function printReportPdf() {
   } catch (error) {
     console.error('Unable to prepare the report for printing.', error);
     printWindow.close();
-    toast('Could not prepare the PDF for printing. Download the original PDF instead.');
+    toast('Could not prepare the PDF for printing. Use Download PDF instead.');
   } finally {
     sourceLabel.textContent = previousLabel;
     updateReportToolbar();
@@ -3898,26 +3848,29 @@ async function printReportPdf() {
 }
 
 async function downloadReportPdf() {
-  if (!reportPdfDocument || reportDownloadPending) return;
+  const site = reportCurrentSite;
+  if (!site || reportDownloadPending) return;
   reportDownloadPending = true;
-  const link = $('#reportDownload');
+  const link = $('#reportDownload'), label = link.querySelector('span');
   link.setAttribute('aria-disabled', 'true');
+  label.textContent = 'Making PDF…';
   try {
-    const data = await reportPdfDocument.getData();
-    const url = URL.createObjectURL(new Blob([data], { type: 'application/pdf' }));
+    const blob = await window.AEOLUS_REPORT_PIPELINE.resolvePdfUrl(site);
+    const url = URL.createObjectURL(blob);
     const downloadLink = document.createElement('a');
     downloadLink.href = url;
-    downloadLink.download = link.download || 'AeolusAI-report.pdf';
+    downloadLink.download = reportFileName(site);
     document.body.append(downloadLink);
     downloadLink.click();
     downloadLink.remove();
     setTimeout(() => URL.revokeObjectURL(url), 60000);
   } catch (error) {
-    console.error('Unable to download the original assessment PDF.', error);
-    toast('Could not download the report. Try again or use the browser print command.');
+    console.error('Unable to make the PDF report.', error);
+    toast(`The PDF could not be made: ${error?.message || 'unknown error'}`, 'err');
   } finally {
     reportDownloadPending = false;
-    link.setAttribute('aria-disabled', reportPdfDocument ? 'false' : 'true');
+    label.textContent = 'Download PDF';
+    link.setAttribute('aria-disabled', 'false');
   }
 }
 
@@ -3938,7 +3891,9 @@ async function toggleReportFullscreen() {
 $('#reportClose').addEventListener('click', () => $('#reportDialog').close());
 $('#reportTourClose').addEventListener('click', () => $('#reportClose').click());
 $('#dashboardViewToggle').addEventListener('click', () => {
-  setReportWorkspaceView($('#reportViewer').hidden ? 'pdf' : 'dashboard');
+  const preview = $('#reportViewer').hidden;
+  setReportWorkspaceView(preview ? 'pdf' : 'dashboard');
+  if (preview && reportCurrentSite) void loadReportPdf(reportCurrentSite);
 });
 $('#dashboardNav').addEventListener('click', event => {
   const button = event.target.closest('[data-dashboard-view]');
@@ -4330,6 +4285,8 @@ const TurbineCard = (() => {
 function boot() {
   app.capacityMW = s => s.turbines.length * MODELS[s.model].rated / 1000; // used by js/features/finance.js
   window.app = app; window.store = store; app.toast = toast;
+  // The report pages and the PDF (js/features/report-*.js) use the same turbine and wind helpers.
+  window.AEOLUS_REPORT = { models: MODELS, powerKW, shear: SHEAR, year: reportYear, monthStats, layoutStats };
   app.siteSync = SiteSync;
   app.assistant = Assistant;
   const gl = webglAvailable();

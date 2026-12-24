@@ -22,6 +22,7 @@
 } }
 </script>
 <link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/ai.css">
 </head>
 <body class="right-closed">
 <div id="app">
@@ -81,6 +82,7 @@
     <aside class="panel left" id="leftPanel" aria-label="Sites">
       <div class="panel-scroll">
         <section class="psec" id="sitesSec"></section>
+        <section class="psec" id="aiCopilotSec" aria-label="AI copilot"></section>
         <section class="psec" id="siteExtrasSec" hidden></section>
         <section class="psec" id="configSec"></section>
       </div>
@@ -154,30 +156,8 @@
       <div class="ai-resize" id="aiResize" role="separator" aria-orientation="vertical" aria-label="Resize AI panel" title="Drag to resize. Double-click to reset." tabindex="0"></div>
       <div class="panel-scroll">
         <div id="analysisContent" data-view="overview" hidden>
-          <section class="psec analysis-tab-panel" id="summarySec" role="region" aria-labelledby="overviewTab" tabindex="0"><div id="aiSummarySec"></div><div id="summaryMain"></div><div id="yieldSec"></div><div id="whatIfSec"></div><div id="rankingSec"></div><div id="financeSec">
-              <div class="sec-h"><h3>Finance</h3><span class="badge warn">Estimate</span></div>
-              <p class="note fin-site" data-fin="site"></p>
-              <form id="financeForm" class="fin-form" novalidate>
-                <div class="field"><label for="fin-capexPerMW">Build cost, $ million per MW</label><input class="input" id="fin-capexPerMW" name="capexPerMW" type="number" step="any" inputmode="decimal" placeholder="Enter" min="0"></div>
-                <div class="field"><label for="fin-opexPerMW">Running cost, $ thousand per MW a year</label><input class="input" id="fin-opexPerMW" name="opexPerMW" type="number" step="any" inputmode="decimal" placeholder="Enter" min="0"></div>
-                <div class="field"><label for="fin-price">Electricity price, $ per MWh</label><input class="input" id="fin-price" name="price" type="number" step="any" inputmode="decimal" placeholder="Enter" min="0"></div>
-                <div class="field"><label for="fin-capacityFactor">Capacity factor, %</label><input class="input" id="fin-capacityFactor" name="capacityFactor" type="number" step="any" inputmode="decimal" placeholder="Enter" min="0" max="100"></div>
-                <div class="field"><label for="fin-life">Project life, years</label><input class="input" id="fin-life" name="life" type="number" step="any" inputmode="decimal" value="20" min="1" max="50"></div>
-                <div class="field"><label for="fin-discount">Discount rate, %</label><input class="input" id="fin-discount" name="discount" type="number" step="any" inputmode="decimal" value="8" min="0" max="50"></div>
-                <div class="field"><label for="fin-uncertainty">Energy uncertainty, %</label><input class="input" id="fin-uncertainty" name="uncertainty" type="number" step="any" inputmode="decimal" value="10" min="0" max="50"></div>
-              </form>
-              <div class="metrics">
-                <div class="metric"><div class="k">CAPEX</div><div class="v" data-fin="capex">—</div><div class="s">total build cost</div></div>
-                <div class="metric"><div class="k">OPEX</div><div class="v" data-fin="opex">—</div><div class="s">per year</div></div>
-                <div class="metric"><div class="k">LCOE</div><div class="v" data-fin="lcoe">—</div><div class="s">per MWh</div></div>
-                <div class="metric"><div class="k">IRR</div><div class="v" data-fin="irr">—</div><div class="s">project return</div></div>
-                <div class="metric"><div class="k">Payback</div><div class="v" data-fin="payback">—</div><div class="s">simple, undiscounted</div></div>
-                <div class="metric"><div class="k">Revenue</div><div class="v" data-fin="revenue">—</div><div class="s">per year</div></div>
-                <div class="metric"><div class="k">P50 energy</div><div class="v" data-fin="p50">—</div><div class="s">MWh a year</div></div>
-                <div class="metric"><div class="k">P90 energy</div><div class="v" data-fin="p90">—</div><div class="s">MWh a year</div></div>
-              </div>
-              <p class="note">Screening estimate from your inputs, not financial advice. Energy, price and running cost stay the same every year; tax, debt and inflation are left out. Life, discount rate and uncertainty start at example values you can change.</p>
-            </div></section>
+          <section class="psec" id="aiInsightSec" aria-label="AI insight"></section>
+          <section class="psec analysis-tab-panel" id="summarySec" role="region" aria-labelledby="overviewTab" tabindex="0"><div id="aiSummarySec"></div><div id="summaryMain"></div><div id="yieldSec"></div><div id="whatIfSec"></div><div id="rankingSec"></div><div id="financeSec"></div></section>
           <section class="psec analysis-tab-panel" id="windSec" role="region" aria-labelledby="windTab" tabindex="0" hidden><div id="windResourceSec"></div><div id="windForecastSec"></div><div id="windReadout"></div><div id="windControls"></div><div id="windCharts"></div></section>
           <section class="psec" id="turbineSec"></section>
           <section class="psec" id="tableSec"></section>
@@ -247,10 +227,10 @@
         <div class="pdf-brand-copy"><strong>Aeolus</strong><span>Wind site analysis</span></div>
       </div>
       <div class="pdf-header-actions">
-        <span class="pdf-source-state" id="reportSourceState">Loading report PDF</span>
+        <span class="pdf-source-state" id="reportSourceState"></span>
         <span class="pdf-screening-badge"><i></i>Screening-level analysis</span>
-        <button type="button" class="pdf-download" id="dashboardViewToggle" aria-label="Open original PDF report"><i data-lucide="file-text"></i><span>Open PDF</span></button>
-        <a class="pdf-download" id="reportDownload" href="#" download aria-label="Download report PDF"><i data-lucide="download"></i><span>Download PDF</span></a>
+        <button type="button" class="pdf-download" id="dashboardViewToggle" aria-label="Preview the PDF report"><i data-lucide="eye"></i><span>Preview PDF</span></button>
+        <a class="pdf-download is-main" id="reportDownload" href="#" download aria-label="Download report PDF"><i data-lucide="download"></i><span>Download PDF</span></a>
         <button type="button" class="pdf-icon-btn" id="reportClose" aria-label="Close report" title="Close report"><i data-lucide="x"></i></button>
       </div>
     </header>
@@ -263,8 +243,9 @@
             <button type="button" data-dashboard-view="resource" aria-current="false"><i data-lucide="map-pin"></i>Site &amp; wind resource</button>
             <button type="button" data-dashboard-view="direction" aria-current="false"><i data-lucide="wind"></i>Wind direction</button>
             <button type="button" data-dashboard-view="turbines" aria-current="false"><i data-lucide="fan"></i>Turbine selection &amp; layout</button>
-            <button type="button" data-dashboard-view="aep" aria-current="false"><i data-lucide="zap"></i>10-year AEP analysis</button>
-            <button type="button" data-dashboard-view="climate" aria-current="false"><i data-lucide="cloud-sun"></i>Climate adjustment</button>
+            <button type="button" data-dashboard-view="aep" aria-current="false"><i data-lucide="zap"></i>10-year energy</button>
+            <button type="button" data-dashboard-view="economics" aria-current="false"><i data-lucide="landmark"></i>Economics</button>
+            <button type="button" data-dashboard-view="climate" aria-current="false"><i data-lucide="cloud-sun"></i>Seasons &amp; climate</button>
             <button type="button" data-dashboard-view="limitations" aria-current="false"><i data-lucide="clipboard-list"></i>Limitations &amp; next steps</button>
             <button type="button" data-dashboard-view="lab" aria-current="false"><i data-lucide="flask-conical"></i>Analytics lab</button>
             <button type="button" data-dashboard-view="agents" aria-current="false"><i data-lucide="bot"></i>AI agents</button>
@@ -345,6 +326,8 @@
 <script type="module" src="/js/features/ranking-whatif.js"></script>
 <script type="module" src="/js/features/polish-demo.js"></script>
 <script type="module" src="/js/features/finance.js"></script>
+<script type="module" src="/js/features/ai-copilot.js"></script>
+<script type="module" src="/js/features/report-deep.js"></script>
 <script type="module" src="/js/features/advisor-panel.js"></script>
 <script type="module" src="/js/features/forecast-panel.js"></script>
 <script type="module" src="/js/features/lab-agents.js"></script>

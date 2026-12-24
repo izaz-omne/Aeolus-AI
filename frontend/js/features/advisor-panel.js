@@ -7,6 +7,7 @@
  * - POST /api/v1/advisor (AdvisorIn -> AdvisorOut)
  */
 
+import { sayAi } from '../wording.js';
 import { Api } from '../api.js';
 
 export const DEFAULT_DISCLAIMER = 'demo screening data, not bankable';
@@ -401,6 +402,7 @@ export function formatAssumptionValue(key, val) {
  * Falls back to escaped paragraphs when libraries are unavailable.
  */
 export function renderAdvisorMarkdown(text, libs = {}) {
+  text = sayAi(text);
   const raw = String(text ?? '').trim();
   if (!raw) return '<p class="pf1-muted">No narrative answer returned.</p>';
 
@@ -704,7 +706,7 @@ export function buildAdvisorReportMarkup(result, options = {}) {
             <p>${escapeHtml(siteCount)} evaluated site(s) · ${escapeHtml(langLabel)}</p>
           </div>
           <div class="f7-no-print pf1-report-actions">
-            <span class="pf1-print-tip">Use <strong>Print / Save PDF</strong> in the header to export as PDF</span>
+            <span class="pf1-print-tip">Use <strong>Download PDF</strong> in the header for the full report</span>
             <button type="button" class="btn sm ghost" data-pf1-clear-report>Hide advisor report</button>
           </div>
         </div>

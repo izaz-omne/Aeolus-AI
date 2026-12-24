@@ -7,6 +7,7 @@
  * - GET /api/v1/docs/search   (?q=&limit=4 -> { query, count, results: [{ source, content, score }] })
  */
 
+import { sayAi } from '../wording.js';
 import { Api, formatHttpError } from '../api.js';
 import { mountTrace } from './agent-trace.js';
 import { candidatesHtml, showCandidateMarkers, clearCandidateMarkers } from './site-candidates.js';
@@ -561,6 +562,7 @@ function mountF4Features() {
   };
 
   const renderMarkdown = (el, text) => {
+    text = sayAi(text);
     if (!window.marked || !window.DOMPurify) {
       el.style.whiteSpace = 'pre-wrap';
       el.textContent = text;

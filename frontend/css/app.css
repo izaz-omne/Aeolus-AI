@@ -275,7 +275,7 @@ body.ai-resizing .workspace{transition:none}
 .maplibregl-ctrl-group button+button{border-top:1px solid var(--hud-line)!important}
 [data-theme="dark"] .maplibregl-ctrl-group button .maplibregl-ctrl-icon{filter:invert(.88)}
 .maplibregl-ctrl-scale{background:var(--hud)!important;color:var(--text2)!important;border-color:var(--text2)!important;font-family:var(--mono);font-size:10px}
-.maplibregl-ctrl-attrib{font-size:10px;background:var(--hud)!important;color:var(--text2)}
+.maplibregl-ctrl-attrib{font-size:10px;background:var(--hud)!important;color:var(--text2)!important}
 .maplibregl-ctrl-attrib a{color:var(--text2)!important}
 .maplibregl-ctrl-attrib-button{filter:invert(var(--inv,0))}
 [data-theme="dark"]{--inv:.85}

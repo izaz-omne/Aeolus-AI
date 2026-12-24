@@ -574,6 +574,12 @@ class MapView {
     m.addControl(new RegionControl(this), 'top-right');
     m.addControl(new maplibregl.ScaleControl({ unit: 'metric', maxWidth: 110 }), 'bottom-right');
     m.addControl(new maplibregl.AttributionControl({ compact: true }), 'bottom-right');
+    const credit = el.querySelector('.maplibregl-ctrl-attrib'); // MapLibre opens it with the first pictures: start as the small (i) button
+    const shrink = new MutationObserver(() => {
+      if (!credit.classList.contains('maplibregl-compact-show')) return;
+      shrink.disconnect(); credit.classList.remove('maplibregl-compact-show'); credit.removeAttribute('open');
+    });
+    if (credit) shrink.observe(credit, { attributes: true, attributeFilter: ['class'] });
     new ResizeObserver(() => m.resize()).observe(el);
     this.popup = new maplibregl.Popup({ closeButton: false, closeOnClick: false, className: 'tip', offset: 12 });
     this.labels = new Map();

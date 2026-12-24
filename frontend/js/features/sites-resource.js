@@ -711,7 +711,9 @@ function mountF2Features() {
 
       body = `
         <div class="f2-ref-pill">
-          <span>Nearest ERA5 ref: <strong>${escapeHtml(ref.name || '—')}</strong> (${escapeHtml(ref.code || '—')}, ${escapeHtml(ref.state || '—')})</span>
+          <span>${String(ref.code || '').startsWith('grid_')
+    ? `ERA5 wind: <strong>${escapeHtml(ref.name)}</strong>`
+    : `Nearest ERA5 ref: <strong>${escapeHtml(ref.name || '—')}</strong> (${escapeHtml(ref.code || '—')}, ${escapeHtml(ref.state || '—')})`}</span>
           <span class="mono">${escapeHtml(formatDistance(ref.distance_m))}</span>
         </div>
         <div class="wind-big">

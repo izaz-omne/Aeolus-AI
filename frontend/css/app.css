@@ -1118,6 +1118,14 @@ body.right-closed #rightPanel .panel-scroll{display:none}
 .ai-action-card.is-danger{border-color:var(--danger)}
 .ai-action-head{display:flex;align-items:center;gap:6px;color:var(--text)}
 .ai-action-meta{color:var(--text2);font-size:11.5px}
+.ai-places{list-style:none;margin:8px 0;padding:0;display:grid;gap:6px}
+.ai-place{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.ai-place-main{display:flex;gap:8px;align-items:flex-start;flex:1;min-width:0;text-align:left;background:none;border:0;padding:4px;border-radius:6px;color:inherit;font:inherit;font-size:12px;cursor:pointer}
+.ai-place-main:hover,.ai-place-main:focus-visible{background:var(--line)}
+.ai-place-main .mono{display:block;color:var(--text2);font-size:10.5px;margin-top:2px}
+.ai-place .btn{flex:none}
+.ai-place-no{flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;background:#f2b350;color:#14181c;font-size:11px;font-weight:700}
+.ai-place-pin{width:26px;height:26px;font-size:13px;border:2px solid #14181c;box-shadow:0 1px 6px rgba(0,0,0,.5)}
 .ai-action-warn{margin:0;padding-left:16px;color:var(--warn);font-size:11px}
 .ai-action-buttons{display:flex;gap:6px;flex-wrap:wrap}
 .ai-action-status{font-size:11.5px;color:var(--text2)}

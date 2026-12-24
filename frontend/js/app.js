@@ -2011,8 +2011,17 @@ const Assistant = (() => {
     return { text: `**${sites.length} selected sites**\n${lines.join('\n')}\n\nWind values use each site's current forecast hour or manual override. This short forecast is not a long-term suitability assessment.` };
   }
 
+  // Requests only the signed-in AI can carry out (create or choose a site); "how do I add a site?" stays a guide topic.
+  const AI_SITE_RE = /\b(?:create|make|build|design|add|choose|find|pick|suggest|recommend|merge)\b.*\b(?:sites?|coordinates?|locations?|wind ?farms?)\b|\bbest\b.*\b(?:sites?|coordinates?|locations?|places?)\b|\bbudget\b/i;
+  const HOW_TO_RE = /^\s*(?:how|what|where)\b.*\b(?:do|can|should|to)\b/i;
+  const signInAnswer = () => ({
+    text: `I can’t do that while you’re signed out: this is the built-in guide, not the AI.\n**Sign in** and I can choose coordinates and create sites, e.g. “create the best site for 60 MW”. To place one yourself, use **Add site** in the Sites panel.`,
+    actions: [{ label: 'Sign in', quiet: true, run: () => { $('#settingsMenu').showPopover?.(); $('#loginEmail').focus(); } }],
+  });
+
   function answer(raw, siteIds = null) {
     const layout = layoutIntent(raw) || siteQueryIntent(raw); if (layout) return layout;
+    if (AI_SITE_RE.test(raw) && !HOW_TO_RE.test(raw)) return signInAnswer();
     const q = raw.toLowerCase().trim();
     const ids = siteIds ?? (store.site() ? [store.site().id] : []);
     const sites = ids.map(id => store.site(id)).filter(Boolean);
@@ -2070,7 +2079,7 @@ const Assistant = (() => {
       : selectedSiteIds.size === 1
         ? CHIPS
         : ['What inputs do I need?', 'How do I add a site?', 'What turbine classes are available?'];
-    return { text: `Hi, I'm the AEOLUS planning assistant. Ask me about site radius, turbine count, turbine class, wind data, or what to enter. I use the same layout rules as the map, so my numbers match what you'll see.\n_Built-in guide — no external AI service is used._`, chips };
+    return { text: `Hi, I'm the AEOLUS planning assistant. Ask me about site radius, turbine count, turbine class, wind data, or what to enter. I use the same layout rules as the map, so my numbers match what you'll see.\n_Built-in guide — sign in to use the AI, which can also create sites for you._`, chips };
   };
   let syncActive = () => {};
   let signedInHandler = null;
@@ -2129,7 +2138,7 @@ const Assistant = (() => {
     $('#aiCreateSite').onclick = () => $('#addSite').click();
     const appendExtras = (el, res) => {
       if (!el?.isConnected) return;
-      if (res.actions?.length) { const r = document.createElement('div'); r.className = 'ai-acts'; res.actions.forEach(a => { const b = document.createElement('button'); b.className = 'btn sm'; b.innerHTML = '<i data-lucide="check"></i>'; b.append(document.createTextNode(a.label)); b.onclick = () => { a.run(); b.disabled = true; add('bot', { text: 'Applied — the map and 3D view are updating.' }); }; r.appendChild(b); }); el.appendChild(r); }
+      if (res.actions?.length) { const r = document.createElement('div'); r.className = 'ai-acts'; res.actions.forEach(a => { const b = document.createElement('button'); b.className = 'btn sm'; b.innerHTML = '<i data-lucide="check"></i>'; b.append(document.createTextNode(a.label)); b.onclick = () => { a.run(); if (a.quiet) return; b.disabled = true; add('bot', { text: 'Applied — the map and 3D view are updating.' }); }; r.appendChild(b); }); el.appendChild(r); }
       if (res.chips?.length) { const r = document.createElement('div'); r.className = 'ai-chips'; res.chips.forEach(c => { const b = document.createElement('button'); b.textContent = c; b.onclick = () => ask(c); r.appendChild(b); }); el.appendChild(r); }
     };
     const add = (who, res) => {

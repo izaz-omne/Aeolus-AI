@@ -8,6 +8,8 @@
  */
 
 import { Api, formatHttpError } from '../api.js';
+import { mountTrace } from './agent-trace.js';
+import { candidatesHtml, showCandidateMarkers, clearCandidateMarkers } from './site-candidates.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_MESSAGES = 50;
@@ -106,6 +108,9 @@ export function parseSseBuffer(buffer, flushRemainder = false) {
         && evt.action && typeof evt.action === 'object' && !Array.isArray(evt.action)) {
         // for the app: a site the assistant created / a delete proposal / a dashboard change
         events.push({ type: evt.type, action: evt.action });
+      } else if (evt.type === 'agent' && typeof evt.event === 'string') {
+        // progress of the agent team, drawn by agent-trace.js
+        events.push(evt);
       }
     }
   }
@@ -863,23 +868,15 @@ function mountF4Features() {
     const bubble = document.createElement('div');
     bubble.className = 'ai-bubble llm';
 
-    const intro = siteName
-      ? `Hi, I’m the **AEOLUS AI assistant**. Active site: **${siteName}** — I’ll send its \`site_id\` so I can run backend resource, physics/ML yield, ranking, and what-if tools, plus search methodology docs.`
-      : 'Hi, I’m the **AEOLUS AI assistant**. Select a saved Bangladesh site (or ask a general question) to query wind resource, physics vs. ML screening yields, site rankings, and methodology docs.';
+    const intro = `Hi, I’m the **AEOLUS AI assistant**. Ask me anything: my main agent picks the right specialist for wind, energy, finance, site design, documentation or the dashboard, and you can watch it work.${siteName ? `\n\nActive site: **${siteName}**` : ''}`;
     renderMarkdown(bubble, intro);
     el.appendChild(bubble);
 
-    const chips = siteName
-      ? [
-          `What are the physics and ML yields for ${siteName}?`,
-          `Summarise the wind resource and caveats for ${siteName}`,
-          'Rank all 10 Bangladesh sites by physics capacity factor',
-        ]
-      : [
-          'Rank all 10 Bangladesh sites by physics capacity factor',
-          'Why is ML-corrected yield higher than physics yield?',
-          'Which Bangladesh site is outside the study region?',
-        ];
+    const chips = [
+      'Create the best site for 60 MW',
+      siteName ? `Is ${siteName} profitable, and how much energy does it make?` : 'Rank all 10 Bangladesh sites',
+      'How accurate is AEOLUS?',
+    ];
 
     const chipRow = document.createElement('div');
     chipRow.className = 'ai-chips';
@@ -990,6 +987,27 @@ function mountF4Features() {
     refreshIcons();
   };
 
+  /** "Copy" under a finished answer (the Markdown text, as the model wrote it). */
+  const appendCopyButton = (bubble, text) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'f4-bar-btn';
+    btn.style.alignSelf = 'flex-start';
+    btn.innerHTML = '<i data-lucide="copy"></i><span>Copy</span>';
+    btn.addEventListener('click', async () => {
+      const label = btn.querySelector('span');
+      try {
+        await navigator.clipboard.writeText(text);
+        label.textContent = 'Copied';
+      } catch {
+        label.textContent = 'Copy failed';
+      }
+      setTimeout(() => { label.textContent = 'Copy'; }, 1500);
+    });
+    bubble.after(btn);
+    refreshIcons();
+  };
+
   async function ask(rawText, options = {}) {
     const cleanText = String(rawText ?? '').trim().slice(0, MAX_CHARS);
     if (!cleanText || activeTurn || !Api.signedIn) return;
@@ -1031,6 +1049,17 @@ function mountF4Features() {
       if (!turn.headerReceived && waking) {
         setStatusText('Server is waking up (up to 2 min)');
       }
+    };
+
+    // The agent trace replaces the plain "Thinking" bubble as soon as the server reports progress.
+    let trace = null;
+    const showBubble = () => { bubble.style.display = ''; };
+    const traceEvent = (frame) => {
+      if (!trace) {
+        trace = mountTrace(botMsgEl, { onChange: () => { if (autoScroll) scrollToBottom(); } });
+        bubble.style.display = 'none';
+      }
+      trace.push(frame);
     };
 
     let autoScroll = true;
@@ -1155,6 +1184,8 @@ function mountF4Features() {
       if (!chunk || aborted) return;
       if (!hasToken) {
         hasToken = true;
+        showBubble();
+        trace?.push({ event: 'writing' });
         bubble.classList.remove('is-thinking');
       }
       queue.push(...chunk);
@@ -1168,6 +1199,8 @@ function mountF4Features() {
 
     const onAbort = () => {
       aborted = true;
+      trace?.push({ event: 'stopped' });
+      showBubble();
       flushQueue();
       if (!bubble.isConnected) return;
       bubble.classList.remove('is-thinking');
@@ -1241,6 +1274,8 @@ function mountF4Features() {
             }
           } else if (evt.type === 'token') {
             pushToken(evt.text);
+          } else if (evt.type === 'agent') {
+            if (!aborted) traceEvent(evt);
           } else if (evt.type === 'ui_action') {
             const done = app.commands?.apply?.(evt.action);
             if (done && !done.ok) appendActionNote(botMsgEl, done.text, true);
@@ -1266,6 +1301,8 @@ function mountF4Features() {
       }
       if (streamErrorInfo) {
         flushQueue();
+        trace?.push({ event: 'failed' });
+        showBubble();
         renderErrorInsideBubble(botMsgEl, bubble, streamErrorInfo, cleanText, reply);
         if (autoScroll) scrollToBottom();
         return;
@@ -1278,6 +1315,8 @@ function mountF4Features() {
       }
 
       if (!reply) {
+        trace?.push({ event: 'failed' });
+        showBubble();
         const emptyInfo = classifyChatError({
           err: { message: 'The assistant sent an empty reply. Try again.' },
         });
@@ -1286,6 +1325,8 @@ function mountF4Features() {
         return;
       }
 
+      trace?.push({ event: 'finished' });
+      appendCopyButton(bubble, reply);
       appendSourceChips(botMsgEl, reply);
       chatHistory.push(
         { role: 'user', content: cleanText },
@@ -1302,6 +1343,8 @@ function mountF4Features() {
         return;
       }
       console.error(err);
+      trace?.push({ event: 'failed' });
+      showBubble();
       const errInfo = classifyChatError({ err });
       renderErrorInsideBubble(botMsgEl, bubble, errInfo, cleanText, reply);
       if (autoScroll) scrollToBottom();
@@ -1361,6 +1404,46 @@ function mountF4Features() {
     else if (app.siteSync?.isSampleMode) appendActionNote(botMsgEl, 'Saved on the server. Sign in again or reload to see it on the dashboard.', true);
   }
 
+  function candidatesCard(botMsgEl, action) {
+    const list = Array.isArray(action.candidates) ? action.candidates : [];
+    if (!list.length) return;
+    const card = document.createElement('div');
+    card.className = 'ai-action-card';
+    card.innerHTML = candidatesHtml(action);
+    const status = card.querySelector('.ai-action-status');
+    const show = (focus = null) => {
+      app.commands?.apply?.({ action: 'show_view', view: '2d' });
+      showCandidateMarkers(app.map?.map, list, { focus });
+    };
+    card.querySelector('[data-act="all"]').onclick = () => show();
+    card.querySelectorAll('[data-fly]').forEach(b => {
+      b.onclick = () => show(Number(b.dataset.fly));
+    });
+    card.querySelectorAll('[data-create]').forEach(b => {
+      b.onclick = async () => {
+        const c = list[Number(b.dataset.create)];
+        b.disabled = true;
+        status.textContent = 'Creating the site…';
+        try {
+          const res = await Api.post('/site-design/sites', {
+            lat: c.lat, lon: c.lon, model: c.turbineClassId, count: c.suggestedCount,
+            layoutDir: c.suggestedLayoutDir, name: `AI: ${c.name}`.slice(0, 48),
+          });
+          status.textContent = '';
+          clearCandidateMarkers();
+          siteCreatedCard(botMsgEl, res);
+          chatHistory.push({ role: 'user', content: `[Created a site at option ${c.rank}: ${res.site.name}]` }, { role: 'assistant', content: `Created ${res.site.name}.` });
+        } catch (err) {
+          console.error(err);
+          b.disabled = false;
+          status.textContent = `Could not create the site: ${err?.message || 'request failed'}`;
+        }
+      };
+    });
+    botMsgEl.appendChild(card);
+    show();
+  }
+
   function deleteProposalCard(botMsgEl, action) {
     const card = document.createElement('div');
     card.className = 'ai-action-card is-danger';
@@ -1394,6 +1477,7 @@ function mountF4Features() {
   function handleSiteAction(botMsgEl, action) {
     try {
       if (action.type === 'site_created') siteCreatedCard(botMsgEl, action);
+      else if (action.type === 'candidates') candidatesCard(botMsgEl, action);
       else if (action.type === 'delete_proposal') deleteProposalCard(botMsgEl, action);
     } catch (err) {
       console.error('site action', err);
@@ -1415,7 +1499,7 @@ function mountF4Features() {
     renderWelcome,
     renderMode: (signedIn) => {
       if (signedIn) {
-        subtitle.textContent = 'Site-aware AI · Tools & Docs';
+        subtitle.textContent = 'Main agent + 7 specialists';
       }
       renderSiteBar();
       renderDocsDrawer();
@@ -1425,6 +1509,7 @@ function mountF4Features() {
       if (expired) return;
       if (!signedIn) {
         activeTurn?.controller?.abort();
+        clearCandidateMarkers();
         docsAbort?.abort();
         clearTimers();
         chatHistory.length = 0;
@@ -1479,7 +1564,7 @@ function mountF4Features() {
 
   // Initial hydration if already signed in before assistant-chat.js mounted
   if (Api.signedIn) {
-    subtitle.textContent = 'Site-aware AI · Tools & Docs';
+    subtitle.textContent = 'Main agent + 7 specialists';
     renderSiteBar();
     renderDocsDrawer();
     renderDisclaimerStrip();

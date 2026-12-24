@@ -88,3 +88,30 @@ export function bdt(v, digits = 1) {
   if (n >= 999.5e6) return `${sign}BDT ${(n / 1e9).toFixed(digits)} bn`;
   return `${sign}BDT ${(n / 1e6).toFixed(0)} m`;
 }
+
+/** Small seeded generator (mulberry32): the same project always gives the same futures. */
+export function seeded(seed) {
+  let s = seed >>> 0;
+  return () => { s = (s + 0x6d2b79f5) >>> 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+}
+
+/**
+ * Many possible futures of one project. Energy falls between the two estimates, the conservative
+ * one being the most likely; price, build cost and running cost move evenly within +-`spread` (%).
+ * Returns the project values (NPV, BDT) sorted from worst to best, and the chance of a profit.
+ */
+export function futures(low, high, capacityMW, a, { n = 10000, seed = 7, spread = { tariff: 15, capex: 20, opex: 20 } } = {}) {
+  const rnd = seeded(seed), lo = Math.min(low, high), hi = Math.max(low, high), move = p => 1 + (rnd() * 2 - 1) * p / 100;
+  // NPV is a straight line in energy, price and both costs, so two factors replace the yearly sums
+  const rate = 1 + a.discount / 100;
+  let soldPerMwh = 0, years = 0;
+  for (let t = 1; t <= a.life; t++) { soldPerMwh += (1 - a.degradation / 100) ** (t - 1) / rate ** t; years += 1 / rate ** t; }
+  const values = new Float64Array(n);
+  for (let i = 0; i < n; i++) {
+    const energy = hi - Math.sqrt(1 - rnd()) * (hi - lo); // triangle with its peak at the conservative end
+    values[i] = energy * a.tariff * move(spread.tariff) * 1000 * soldPerMwh - a.capex * move(spread.capex) * 1e6 * capacityMW - a.opex * move(spread.opex) * 1e6 * capacityMW * years;
+  }
+  values.sort();
+  const at = q => values[Math.min(n - 1, Math.floor(q * n))];
+  return { values, chance: values.reduce((s, v) => s + (v > 0 ? 1 : 0), 0) / n, bad: at(0.1), middle: at(0.5), good: at(0.9) };
+}

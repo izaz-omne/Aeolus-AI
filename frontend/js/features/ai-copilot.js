@@ -253,7 +253,26 @@ function mountCopilot() {
   store.on('site:selected', refresh);
   store.on('sites:synced', ({ ok }) => { if (ok) { forget('scores|'); refresh(); } });
   Api.onChange?.(signedIn => { results = null; drawResults(); clearCandidateMarkers(); insightOn = ''; if (!signedIn && mapOn) showMap(false); refresh(); });
-  app.copilot = { showMap };
+  app.copilot = {
+    showMap,
+    scores: () => scores,
+    /** Create a site at a sea place; `body` is {lat, lon, name}. */
+    async createAt(button, { lat, lon, name }) {
+      if (needSignIn()) return;
+      await create(button, '/site-design/sites', { lat, lon, name, model: 'g62' });
+    },
+    /** Run a search from outside: {mw, priority, near}. */
+    find(o = {}) {
+      root.querySelector('[data-mode="find"]').click();
+      if (o.mw) { find.mw = Math.max(10, Math.min(300, Math.round(o.mw / 10) * 10)); mwEl.value = find.mw; paintMw(); }
+      if (o.priority) at('find').querySelector(`[data-priority="${o.priority}"]`)?.click();
+      find.near = o.near || ''; at('find').querySelector('#copNear').value = find.near;
+      document.body.classList.remove('left-collapsed');
+      root.scrollIntoView({ block: 'start' });
+      at('go').click();
+    },
+    improve() { document.body.classList.remove('left-collapsed'); root.querySelector('[data-mode="improve"]').click(); root.scrollIntoView({ block: 'start' }); },
+  };
   icons();
   refresh();
 }

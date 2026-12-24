@@ -116,8 +116,8 @@ function facts(p, items, columns = 4) {
 /** AI text block. Says whether the AI or the calculator wrote it. */
 function aiBlock(p, doc, d) {
   if (!d) return;
-  const inner = CW - 14, measure = (t, size, bold) => { p.font(size, C.ink, bold); return p.lines(t, inner - 5).length * size * 0.3528 * 1.45; };
-  const h = 14 + measure(d.headline, 12, true) + d.points.reduce((s, t) => s + measure(t, 9.2) + 1.3, 0) + measure(d.action, 9.2, true) + 2.5;
+  const inner = CW - 14, measure = (t, size, bold, width = inner - 5) => { p.font(size, C.ink, bold); return p.lines(t, width).length * size * 0.3528 * 1.45; };
+  const h = 14 + measure(d.headline, 12, true, inner) + d.points.reduce((s, t) => s + measure(t, 9.2) + 1.3, 0) + measure(d.action, 9.2, true, inner - 11) + 3.5;
   if (p.y + h > H - 18) { doc.addPage(); p.y = TOP; }
   const top = p.y;
   p.rect(M, top, CW, h, C.aiSoft, 2.5);

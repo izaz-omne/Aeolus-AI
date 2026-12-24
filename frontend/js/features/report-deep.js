@@ -4,8 +4,8 @@
  */
 
 import { Api } from '../api.js';
-import { esc, getScore, getYield, icons, mountInsight, remoteId, siteKey } from './ai-core.js';
-import { barChart, scoreRing, scoreTone } from './charts.js';
+import { esc, getYield, icons, mountInsight, siteKey } from './ai-core.js';
+import { barChart, lineChart } from './charts.js';
 import { DEFAULTS } from './finance-model.js';
 import { financeHtml } from './finance.js';
 import { MONTHS, collectReport, loadLongTerm, longTermStats } from './report-data.js';
@@ -18,12 +18,25 @@ const panel = (title, note, body, wide = true) => `<section class="dashboard-pan
 const factRow = items => `<div class="rep-facts">${items.map(([n, v, s]) => `<div><span>${esc(n)}</span><b>${esc(v)}</b><small>${esc(s)}</small></div>`).join('')}</div>`;
 const insightBox = topic => `<section class="dashboard-panel dashboard-panel-wide" data-rep-insight="${topic}"></section>`;
 const alive = (el, turn) => el.dataset.repTurn === turn;
-const mountInsights = (el, site) => el.querySelectorAll('[data-rep-insight]').forEach(box => mountInsight(box, site, box.dataset.repInsight, box.dataset.repInsight === 'finance' ? { assumptions: app.finance?.assumptions() } : {}));
+const mountInsights = (el, site) => el.querySelectorAll('[data-rep-insight]').forEach(box => mountInsight(box, site, box.dataset.repInsight, box.dataset.repInsight === 'finance' ? { assumptions: app.finance?.assumptions(), compact: true } : { compact: true }));
 
-async function statsOf(site, onProgress) {
+export async function statsOf(site, onProgress) {
   const lib = window.AEOLUS_REPORT;
   const [months, energy] = await Promise.all([loadLongTerm(site, onProgress), getYield(site).catch(() => null)]);
   return longTermStats(months, { powerKW: lib.powerKW, model: lib.models[site.model], shear: lib.shear, capacityMW: app.capacityMW(site), baseMwh: energy?.physics_aep_mwh ?? null });
+}
+
+/** Energy reached with a chance of 1-99 %, from the spread between the ten years. */
+export function chances(s) {
+  return Array.from({ length: 33 }, (_, i) => 2 + i * 3).map(p => ({ x: p, y: (s.mean + quantile(1 - p / 100) * s.sd) / 1000 }));
+}
+/** Normal quantile (Acklam's central and tail approximations, error below 1e-8). */
+export function quantile(p) {
+  const a = [-39.69683028665376, 220.9460984245205, -275.9285104469687, 138.357751867269, -30.66479806614716, 2.506628277459239], b = [-54.47609879822406, 161.5858368580409, -155.6989798598866, 66.80131188771972, -13.28068155288572];
+  const c = [-0.007784894002430293, -0.3223964580411365, -2.400758277161838, -2.549732539343734, 4.374664141464968, 2.938163982698783], d = [0.007784695709041462, 0.3224671290700398, 2.445134137142996, 3.754408661907416];
+  if (p < 0.02425 || p > 0.97575) { const q = Math.sqrt(-2 * Math.log(Math.min(p, 1 - p))), v = (((((c[0] * q + c[1]) * q + c[2]) * q + c[3]) * q + c[4]) * q + c[5]) / ((((d[0] * q + d[1]) * q + d[2]) * q + d[3]) * q + 1); return p < 0.5 ? v : -v; }
+  const q = p - 0.5, r = q * q;
+  return (((((a[0] * r + a[1]) * r + a[2]) * r + a[3]) * r + a[4]) * r + a[5]) * q / (((((b[0] * r + b[1]) * r + b[2]) * r + b[3]) * r + b[4]) * r + 1);
 }
 
 function tenYearHtml(s) {
@@ -32,7 +45,9 @@ function tenYearHtml(s) {
     `${barChart(s.years.map(r => ({ name: String(r.y), value: r.mwh / 1000, cls: r.y === s.best.y ? '' : r.y === s.worst.y ? 'is-worst' : 'is-dim' })), { width: 1100, height: 270, unit: 'GWh', digits: 1, ref: { value: s.mean / 1000, label: 'Average' }, label: `Energy per year from ${s.years[0].y} to ${s.years.at(-1).y}` })}
      <p class="dashboard-note">Best year ${s.best.y} with ${gwh(s.best.mwh)} GWh, weakest ${s.worst.y} with ${gwh(s.worst.mwh)} GWh.</p>`)}
     ${insightBox('yield')}
-    ${panel('Year by year', '', `<div class="report-table-wrap"><table class="dashboard-table"><thead><tr><th>Year</th><th class="numeric">Mean wind</th><th class="numeric">Energy</th><th class="numeric">Against average</th></tr></thead><tbody>${s.years.map(r => `<tr><td>${r.y}</td><td class="numeric">${r.speed.toFixed(2)} m/s</td><td class="numeric">${gwh(r.mwh)} GWh</td><td class="numeric">${r.mwh >= s.mean ? '+' : '−'}${Math.abs((r.mwh / s.mean - 1) * 100).toFixed(1)} %</td></tr>`).join('')}</tbody></table></div>`)}
+    ${panel('How sure is the energy?', 'The chance that a year reaches at least this much energy.', lineChart([{ name: 'Energy reached', cls: 'is-a', points: chances(s) }], { width: 700, height: 280, xUnit: '% chance of at least this much', yUnit: 'GWh', yMin: Math.max(0, (s.mean - 3 * s.sd) / 1000), xMin: 0, mark: { x: 90, y: s.p90 / 1000, label: `Weak year ${gwh(s.p90)}` } }), false)}
+    ${panel('Good and bad years', 'Distance from the average year', `<ul class="rep-dev">${s.years.map(r => { const d = (r.mwh / s.mean - 1) * 100; return `<li><span>${r.y}</span><i><u class="${d >= 0 ? 'up' : 'down'}" style="width:${Math.min(50, Math.abs(d) / Math.max(...s.years.map(q => Math.abs(q.mwh / s.mean - 1) * 100)) * 48).toFixed(1)}%"></u></i><b>${d >= 0 ? '+' : '−'}${Math.abs(d).toFixed(1)} %</b></li>`; }).join('')}</ul>`, false)}
+    <details class="rep-more dashboard-panel-wide"><summary>Table: year by year</summary><div class="report-table-wrap"><table class="dashboard-table"><thead><tr><th>Year</th><th class="numeric">Mean wind</th><th class="numeric">Energy</th><th class="numeric">Against average</th></tr></thead><tbody>${s.years.map(r => `<tr><td>${r.y}</td><td class="numeric">${r.speed.toFixed(2)} m/s</td><td class="numeric">${gwh(r.mwh)} GWh</td><td class="numeric">${r.mwh >= s.mean ? '+' : '−'}${Math.abs((r.mwh / s.mean - 1) * 100).toFixed(1)} %</td></tr>`).join('')}</tbody></table></div></details>
     <section class="dashboard-panel dashboard-panel-wide"><div class="dashboard-source-note">P50 and P90 cover only the change in wind from year to year. A bankable P90 also includes measurement, wake, loss and model uncertainty, and is lower. Wind: ERA5 reanalysis, one source for all years.</div></section></div>`;
 }
 
@@ -72,26 +87,9 @@ async function economicsPage(site, el, turn) {
   } catch (e) { if (alive(el, turn)) el.innerHTML = `<div class="rep-load" role="alert"><span>The economics could not be calculated: ${esc(e?.message || 'unknown error')}.</span></div>`; }
 }
 
-async function hero(site, el) {
-  const box = document.createElement('section');
-  box.className = 'rep-hero';
-  box.innerHTML = '<div data-h="ai"></div><div class="rep-side" data-h="score"></div>';
-  el.prepend(box);
-  mountInsight(box.querySelector('[data-h="ai"]'), site, 'overview');
-  const side = box.querySelector('[data-h="score"]');
-  if (!remoteId(site)) { side.innerHTML = '<p class="ins-quiet">The site score needs a saved site.</p>'; return; }
-  try {
-    const s = await getScore(site);
-    side.innerHTML = `<div class="cop-score">${scoreRing(s.score, 92)}<div><b>${{ strong: 'Strong site', promising: 'Promising site', weak: 'Weak site', poor: 'Poor site' }[s.verdict]}</b><span>AI copilot score of 100</span></div></div>
-      <ul class="cop-parts">${s.parts.map(p => `<li title="${esc(p.detail)}"><span>${esc(p.label)}</span>${p.score === null ? '<em>not checked</em>' : `<i class="cop-bar is-${scoreTone(p.score)}"><u style="width:${p.score}%"></u></i><b>${p.score}</b>`}</li>`).join('')}</ul>`;
-  } catch (e) { side.innerHTML = `<p class="ins-quiet">${esc(e?.message || 'The score could not be loaded.')}</p>`; }
-}
-
 let turns = 0;
 store.on('ui:dashboard', ({ site, view, el }) => {
-  el.querySelector('.rep-hero')?.remove();
   el.querySelectorAll('.rep-page').forEach(n => n.remove());
-  if (view === 'overview') hero(site, el);
   const pages = { aep: (e, t) => longTermPage(site, e, t, tenYearHtml), climate: (e, t) => longTermPage(site, e, t, seasonsHtml), economics: (e, t) => economicsPage(site, e, t) };
   if (pages[view]) {
     const page = document.createElement('div');
@@ -99,12 +97,6 @@ store.on('ui:dashboard', ({ site, view, el }) => {
     page.dataset.repTurn = String(++turns);
     el.prepend(page);
     pages[view](page, page.dataset.repTurn);
-  } else if (view === 'direction' || view === 'turbines') {
-    const box = document.createElement('div');
-    box.className = 'rep-page';
-    box.innerHTML = insightBox(view === 'direction' ? 'wind' : 'layout');
-    el.append(box);
-    mountInsights(box, site);
   }
   icons();
 });

@@ -1,438 +1,243 @@
 /**
- * "Analytics lab" and "AI agents" dashboard views.
+ * "Analytics lab" and "AI agents" pages of the report.
  *
- * Lab:    server-side economics (LCOE / NPV / IRR), lakehouse ranking + time travel + read-only SQL,
- *         the SIMULATED anomaly lab, and component status.
- * Agents: advisor workflow (LangGraph, optional deep analysis), specialist hand-off chat (OpenAI Agents SDK), typed site brief (PydanticAI) and the
- *         smolagents explanation of the simulated anomaly lab.
+ * Lab (four experiments, one at a time):
+ * - futures: 10,000 simulated outcomes of the project -> the chance of a profit
+ * - prices:  value of the project for every pair of electricity price and build cost
+ * - sites:   all saved sites against each other, part by part (GET /site-design/scores)
+ * - doctor:  the detector finds faults in SIMULATED turbine data (POST /sites/{id}/anomaly-lab)
  *
- * Every figure comes from the API; failures are shown with their error code and nothing is
- * filled in locally. Loaded after /js/app.js, like the other features.
+ * Agents: the assistant's real team (POST /chat/stream) drawn as a network that lights up as it
+ * works. Labels and tools follow backend/app/services/chat_agents.py.
  */
 
-import { Api, API_CONFIG } from '../api.js';
+import { Api } from '../api.js';
+import { sayAi } from '../wording.js';
+import { initialTrace, reduceTrace, traceHeadline } from './agent-trace.js';
+import { cached, esc, getYield, icons, remoteId, siteKey } from './ai-core.js';
+import { buildChatPayload, parseSseBuffer } from './assistant-chat.js';
+import { scoreTone, ticks } from './charts.js';
+import { DEFAULTS, bdt, evaluate, futures } from './finance-model.js';
+import { statsOf } from './report-deep.js';
 
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-const METRICS = [
-  ['mean_ws_ms', 'Mean wind speed (m/s)'],
-  ['weibull_a', 'Weibull A (m/s)'],
-  ['monthly_std_ms', 'Monthly std dev (m/s)'],
-  ['physics_cf', 'Capacity factor (physics)'],
-  ['physics_aep_mwh', 'AEP (physics, MWh)'],
-  ['air_density', 'Air density (kg/m³)'],
+const { app, store } = window;
+const errText = e => e?.friendlyMessage || e?.message || 'The request failed.';
+const n1 = v => v.toFixed(1);
+const live = el => el?.isConnected;
+
+/* ==== lab ================================================================================== */
+const LAB = [['futures', 'Will it make money?', 'dices', '10,000 possible futures'], ['prices', 'Price against cost', 'grid-3x3', 'Where profit begins'], ['sites', 'Site against site', 'trophy', 'All your sites, part by part'], ['doctor', 'Turbine doctor', 'stethoscope', 'Find a failing turbine']];
+const FAULTS = [['spike', 'Sudden jumps', 'A sensor fault: the power reading jumps for single hours.'], ['drift', 'Slow decline', 'Wear or dirt on the blades: power sinks a little every hour.'], ['dropout', 'Full stop', 'The turbine stands still although the wind blows.'], ['baseline', 'Healthy turbine', 'Nothing is wrong. A good detector stays quiet.']];
+let lab = 'futures', fault = 'spike', basis = 'low';
+const tune = { tariff: null, capex: null };
+
+async function energyOf(site) {
+  const y = await getYield(site).catch(() => null), mw = app.capacityMW(site);
+  if (y) return { low: y.physics_aep_mwh, high: y.corrected_aep_mwh, mw, own: true };
+  const s = await statsOf(site);
+  return { low: s.p90, high: s.mean + (s.mean - s.p90), mw, own: false };
+}
+const inputs = () => { const a = app.finance?.inputs() || { ...DEFAULTS }; return { ...a, tariff: tune.tariff ?? a.tariff, capex: tune.capex ?? a.capex }; };
+
+function futuresChart(f, shown = 1) {
+  const W = 760, H = 270, L = 12, R = 12, T = 26, B = 34, lo = f.values[Math.floor(f.values.length * 0.004)], hi = f.values[Math.floor(f.values.length * 0.996)], N = 48;
+  const bins = new Array(N).fill(0), w = (hi - lo) / N || 1;
+  f.values.forEach(v => { const k = Math.floor((v - lo) / w); if (k >= 0 && k < N) bins[k]++; }); // the few extreme futures lie outside the picture
+  const top = Math.max(...bins), x = v => L + (v - lo) / (hi - lo || 1) * (W - L - R), bw = (W - L - R) / N;
+  const line = (v, name, cls = '', dy = 0) => (v < lo || v > hi ? '' : `<line class="ch-ref ${cls}" x1="${n1(x(v))}" x2="${n1(x(v))}" y1="${T - 6 + dy}" y2="${H - B}"/><text class="ch-ref-t" x="${n1(x(v))}" y="${T - 10 + dy}" text-anchor="${x(v) > W - 70 ? 'end' : x(v) < 70 ? 'start' : 'middle'}">${name}</text>`);
+  return `<svg class="ch ch-wide" viewBox="0 0 ${W} ${H}" role="img" aria-label="Spread of the project value over 10,000 simulated futures">
+    ${bins.map((b, i) => { const mid = lo + (i + 0.5) * w, h = b / top * (H - T - B) * shown; return `<rect class="${mid > 0 ? 'ch-win' : 'ch-loss'}" x="${n1(L + i * bw + 1)}" y="${n1(H - B - h)}" width="${n1(bw - 2)}" height="${n1(h)}" rx="2"><title>${esc(bdt(mid))}: ${b} of 10,000 futures</title></rect>`; }).join('')}
+    <line class="ch-grid is-zero" x1="${L}" x2="${W - R}" y1="${H - B}" y2="${H - B}"/>${ticks(lo, hi, 6).map(v => `<text x="${n1(x(v))}" y="${H - 16}" text-anchor="middle">${(v / 1e9).toFixed(Math.abs(hi - lo) < 5e9 ? 1 : 0)}</text>`).join('')}<text x="${W - R}" y="${H - 2}" text-anchor="end">project value, billion BDT</text>
+    ${line(0, 'Break even')}</svg>`;
+}
+const slider = (key, label, unit, min, max, step, v) => `<div class="field"><label for="lab-${key}">${label}<span class="val" data-val="${key}">${v} ${unit}</span></label><input type="range" id="lab-${key}" data-tune="${key}" data-unit="${unit}" min="${min}" max="${max}" step="${step}" value="${v}" style="--p:${(v - min) / (max - min) * 100}%"></div>`;
+
+async function labFutures(site, box) {
+  const e = await energyOf(site);
+  if (!live(box)) return;
+  const a = inputs();
+  box.innerHTML = `<div class="lab-split"><div class="lab-side"><div class="lab-chance" data-l="chance"></div>
+      ${slider('tariff', 'Electricity price', 'BDT/kWh', 4, 40, 0.5, a.tariff)}${slider('capex', 'Build cost', 'million BDT/MW', 60, 400, 5, a.capex)}
+      <p class="dashboard-note">Move a slider: the 10,000 futures are played again at once.</p></div><div><div data-l="chart"></div><div class="rep-facts lab-three" data-l="facts"></div></div></div>
+    <p class="dashboard-note">Simulated. In each future the energy falls between ${e.own ? 'the conservative estimate and the AI upper range, closer to the conservative one more often' : 'a weak and a strong wind year'}; the price moves by up to 15 %, the costs by up to 20 %. Costs and prices are examples, not market data.</p>`;
+  const draw = shown => {
+    const f = futures(e.low, e.high, e.mw, inputs()), c = Math.round(f.chance * 100);
+    box.querySelector('[data-l="chance"]').innerHTML = `<b class="${c >= 60 ? 'pos' : c < 40 ? 'neg' : 'mid'}">${c} in 100</b><span>futures make a profit</span><div class="lab-dots" aria-hidden="true">${Array.from({ length: 100 }, (_, i) => `<i class="${i < c ? 'on' : ''}"></i>`).join('')}</div>`;
+    box.querySelector('[data-l="chart"]').innerHTML = futuresChart(f, shown);
+    if (shown === 1) box.querySelector('[data-l="facts"]').innerHTML = [['Bad luck', f.bad, 'one in ten is worse'], ['Middle', f.middle, 'half are better'], ['Good luck', f.good, 'one in ten is better']].map(([n, v, s]) => `<div><span>${n}</span><b class="${v < 0 ? 'neg' : 'pos'}">${bdt(v)}</b><small>${s}</small></div>`).join('');
+  };
+  if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) draw(1); else { const t0 = performance.now(); (function grow(t) { if (!live(box)) return; const p = Math.min(1, (t - t0) / 700); draw(1 - (1 - Math.max(0.02, p)) ** 3); if (p < 1) requestAnimationFrame(grow); else draw(1); })(t0); }
+  box.querySelectorAll('[data-tune]').forEach(s => { s.oninput = () => { tune[s.dataset.tune] = Number(s.value); s.style.setProperty('--p', `${(s.value - s.min) / (s.max - s.min) * 100}%`); box.querySelector(`[data-val="${s.dataset.tune}"]`).textContent = `${s.value} ${s.dataset.unit}`; draw(1); }; });
+}
+
+async function labPrices(site, box) {
+  const e = await energyOf(site);
+  if (!live(box)) return;
+  const a = inputs(), prices = Array.from({ length: 13 }, (_, i) => 6 + i * 2), costs = Array.from({ length: 9 }, (_, i) => 300 - i * 30);
+  const draw = () => {
+    const mwh = basis === 'low' ? e.low : e.high, grid = costs.map(c => prices.map(p => evaluate(mwh, e.mw, { ...a, tariff: p, capex: c }).npv)), top = Math.max(...grid.flat().map(Math.abs));
+    const near = (list, v) => list.reduce((b, x, i) => (Math.abs(x - v) < Math.abs(list[b] - v) ? i : b), 0), pi = near(prices, a.tariff), ci = near(costs, a.capex);
+    const need = evaluate(mwh, e.mw, a).lcoe;
+    box.innerHTML = `<div class="lab-row2"><div class="lab-seg" role="group" aria-label="Energy estimate">${[['low', e.own ? 'Conservative energy' : 'Weak wind year'], ['high', e.own ? 'AI upper range' : 'Strong wind year']].map(([id, n]) => `<button type="button" data-basis="${id}" aria-pressed="${basis === id}">${n}</button>`).join('')}</div><b data-l="read">Point at a square to read it</b></div>
+      <div class="lab-grid" style="grid-template-columns:58px repeat(${prices.length},minmax(0,1fr))"><span class="lab-axis">m BDT per MW</span>${prices.map(() => '<span></span>').join('')}
+      ${costs.map((c, y) => `<span>${Math.round(c)}</span>${prices.map((p, x) => { const v = grid[y][x], s = Math.min(1, Math.abs(v) / top * 1.4); return `<i class="${x === pi && y === ci ? 'is-now' : ''}" data-read="${p} BDT/kWh and ${Math.round(c)} million BDT/MW: ${esc(bdt(v))}" style="background:color-mix(in srgb,${v > 0 ? '#35b8a8' : '#e0685f'} ${(18 + s * 82).toFixed(0)}%,#26313b)">${x === pi && y === ci ? 'now' : ''}</i>`; }).join('')}`).join('')}
+      <span></span>${prices.map(p => `<span>${p}</span>`).join('')}</div>
+      <p class="lab-xname">Electricity price, BDT/kWh</p>
+      <div class="rep-key"><span><i style="background:#e0685f"></i>Loses money</span><span><i style="background:#26313b"></i>Near zero</span><span><i style="background:#35b8a8"></i>Makes money</span></div>
+      <p class="lab-say">${need === null ? '' : `At today’s build cost of ${a.capex} million BDT per MW, the price must reach <b>${need.toFixed(1)} BDT/kWh</b>. The example price is ${a.tariff}.`}</p>`;
+    box.querySelectorAll('[data-basis]').forEach(b => { b.onclick = () => { basis = b.dataset.basis; draw(); }; });
+    box.querySelector('.lab-grid').onpointermove = ev => { const t = ev.target.dataset?.read; if (t) box.querySelector('[data-l="read"]').textContent = t; };
+  };
+  draw();
+}
+
+async function labSites(site, box) {
+  if (!Api.signedIn || app.siteSync?.isSampleMode) { box.innerHTML = '<div class="dashboard-empty">Sign in to compare your saved sites.</div>'; return; }
+  const rows = await cached(`scores|${store.sites.map(siteKey).join(';')}`, () => Api.get('/site-design/scores'));
+  if (!live(box)) return;
+  const parts = rows[0]?.parts || [], me = remoteId(site);
+  if (!rows.length) { box.innerHTML = '<div class="dashboard-empty">Create a site first.</div>'; return; }
+  const champion = parts.map((p, k) => { const best = Math.max(...rows.map(r => r.parts[k].score ?? -1)), at = rows.filter(r => r.parts[k].score === best); return at.length === 1 ? at[0] : null; });
+  box.innerHTML = `<div class="report-table-wrap"><table class="lab-matrix"><thead><tr><th>Site</th><th>Score</th>${parts.map(p => `<th>${esc(p.label)}</th>`).join('')}</tr></thead><tbody>${rows.map(r => `<tr class="${r.siteId === me ? 'is-me' : ''}"><th><button type="button" data-site="${esc(r.siteId)}">${esc(r.siteName)}</button></th><td class="lab-total is-${scoreTone(r.score)}"><i style="width:${r.score}%"></i><b>${r.score}</b></td>${r.parts.map((p, k) => `<td title="${esc(p.detail)}" class="${p.score === null ? 'is-none' : ''}" style="${p.score === null ? '' : `background:rgba(54,207,192,${(0.05 + p.score / 100 * 0.6).toFixed(2)})`}">${p.score === null ? '–' : p.score}${champion[k] === r && p.score !== null ? '<sup>★</sup>' : ''}</td>`).join('')}</tr>`).join('')}</tbody></table></div>
+    <p class="dashboard-note">Scores out of 100, brighter is better. ★ best site in that column. A dash means land, where the sea checks do not apply. Select a name to open that site.</p>`;
+  box.querySelectorAll('[data-site]').forEach(b => { b.onclick = () => { const s = store.sites.find(x => remoteId(x) === b.dataset.site); if (s) store.selectSite(s.id); }; });
+}
+
+function doctorChart(d) {
+  const W = 1040, H = 250, L = 46, R = 10, T = 22, B = 26, s = d.series, max = d.rated_power_kw * 1.08, x = h => L + h / (s.length - 1) * (W - L - R), y = v => T + (1 - Math.max(0, v) / max) * (H - T - B);
+  const path = k => s.map((p, i) => `${i ? 'L' : 'M'}${n1(x(p.hour))},${n1(y(p[k]))}`).join('');
+  return `<svg class="ch ch-wide lab-doc" viewBox="0 0 ${W} ${H}" role="img" aria-label="Simulated power of one turbine for a week, with the hours the detector flagged">
+    <text x="2" y="12">MW</text>${ticks(0, max / 1000, 3).map(v => `<line class="ch-grid" x1="${L}" x2="${W - R}" y1="${n1(y(v * 1000))}" y2="${n1(y(v * 1000))}"/><text x="${L - 6}" y="${n1(y(v * 1000) + 4)}" text-anchor="end">${v}</text>`).join('')}
+    ${s.filter(p => p.injected).map(p => `<rect class="doc-fault" x="${n1(x(p.hour) - (W - L - R) / s.length / 2)}" y="${T}" width="${n1((W - L - R) / s.length + 0.4)}" height="${H - T - B}"/>`).join('')}
+    <path class="ch-line doc-want" d="${path('expected_power_kw')}"/><path class="ch-line is-a doc-real" pathLength="1" d="${path('measured_power_kw')}"/>
+    ${s.filter(p => p.flagged).map(p => `<circle class="doc-flag" cx="${n1(x(p.hour))}" cy="${n1(y(p.measured_power_kw))}" r="4.5"><title>Hour ${p.hour}: flagged</title></circle>`).join('')}
+    <text x="${W - R}" y="${H - 7}" text-anchor="end">hours of one simulated run</text></svg>`;
+}
+async function labDoctor(site, box) {
+  const tabs = `<div class="lab-faults" role="group" aria-label="Simulated condition">${FAULTS.map(([id, name, text]) => `<button type="button" data-fault="${id}" aria-pressed="${id === fault}"><b>${name}</b><small>${text}</small></button>`).join('')}</div>`;
+  const wire = () => box.querySelectorAll('[data-fault]').forEach(b => { b.onclick = () => { fault = b.dataset.fault; labDoctor(site, box); }; });
+  const id = remoteId(site), want = fault;
+  if (!id) { box.innerHTML = '<div class="dashboard-empty">Sign in and select a saved site to run the turbine doctor.</div>'; return; }
+  box.innerHTML = `${tabs}<div class="rep-load" role="status"><span>Running the turbine…</span></div>`; wire();
+  const d = await cached(`doctor|${id}|${want}|${siteKey(site)}`, () => Api.post(`/sites/${id}/anomaly-lab`, { scenario: want }));
+  if (!live(box) || fault !== want) return;
+  const m = d.summary, hit = m.injected_count ? Math.round(m.true_positives / m.injected_count * 100) : null;
+  const say = want === 'baseline' ? (m.flagged_count ? `${m.flagged_count} false alarm${m.flagged_count === 1 ? '' : 's'} in ${d.hours} hours.` : 'All quiet: no false alarm.') : `Found ${m.true_positives} of ${m.injected_count} faulty hours${m.false_positives ? `, with ${m.false_positives} false alarm${m.false_positives === 1 ? '' : 's'}` : ' and gave no false alarm'}.`;
+  box.innerHTML = `${tabs}<div class="lab-verdict"><b class="${hit === null ? (m.flagged_count ? 'mid' : 'pos') : hit >= 70 ? 'pos' : hit >= 35 ? 'mid' : 'neg'}">${hit === null ? (m.flagged_count ? 'Check' : 'Healthy') : `${hit} % found`}</b><span>${say}${want === 'drift' && hit < 70 ? ' Slow wear is the hardest to see in one week of data.' : ''}</span></div>${doctorChart(d)}
+    <div class="rep-key"><span><i class="l0"></i>Measured power (simulated)</span><span><i class="doc-w"></i>Expected from the wind</span><span><i class="doc-f"></i>Hours with a fault</span><span><i class="doc-c"></i>Flagged by the detector</span></div>
+    <p class="dashboard-note"><b>Simulated data.</b> The faults are put in on purpose to test the detector. It is not a reading of a real turbine.</p>`;
+  wire();
+}
+
+function drawLab(site, el) {
+  const box = document.createElement('div');
+  box.className = 'rep-view lab2';
+  box.innerHTML = `<div class="lab-tabs" role="tablist" aria-label="Experiments">${LAB.map(([id, name, icon, note]) => `<button type="button" role="tab" data-lab="${id}" aria-selected="${id === lab}"><i data-lucide="${icon}"></i><span><b>${name}</b><small>${note}</small></span></button>`).join('')}</div><section class="dashboard-panel" data-l="stage"></section>`;
+  el.prepend(box);
+  const run = async () => {
+    const old = box.querySelector('[data-l="stage"]'), stage = old.cloneNode(false); // a late answer of the last experiment has no place to go
+    old.replaceWith(stage);
+    stage.innerHTML = '<div class="rep-load" role="status"><span>Calculating…</span></div>';
+    try { await ({ futures: labFutures, prices: labPrices, sites: labSites, doctor: labDoctor })[lab](site, stage); } catch (e) { if (live(stage)) { stage.innerHTML = `<div class="rep-load" role="alert"><span>${esc(errText(e))}</span><div><button type="button" class="btn sm">Try again</button></div></div>`; stage.querySelector('button').onclick = run; } }
+    icons();
+  };
+  box.querySelectorAll('[data-lab]').forEach(b => { b.onclick = () => { lab = b.dataset.lab; box.querySelectorAll('[data-lab]').forEach(x => x.setAttribute('aria-selected', String(x === b))); run(); }; });
+  run();
+}
+
+/* ==== agents =============================================================================== */
+export const TEAM = [
+  { id: 'site', name: 'Site agent', icon: 'wind', does: 'Wind, energy and forecasts of your sites', tools: ['Wind data', 'Energy yield', 'What-if', 'Forecast'], ask: 'How much energy does this site make, and in which months?' },
+  { id: 'analytics', name: 'Analytics agent', icon: 'chart-column', does: 'Ranks and compares sites', tools: ['Rank sites', 'Compare energy'], ask: 'Rank my saved sites by energy in a table.' },
+  { id: 'finance', name: 'Finance agent', icon: 'circle-dollar-sign', does: 'Cost of energy, value and return', tools: ['Cost of energy', 'Project value'], ask: 'Is this site profitable, and what price would it need?' },
+  { id: 'design', name: 'Design agent', icon: 'map-pin-plus', does: 'Searches the whole sea and creates sites', tools: ['Search the sea', 'Check a place', 'Create a site', 'Improve a site'], ask: 'Which are the three best places for a 60 MW wind farm?' },
+  { id: 'docs', name: 'Knowledge agent', icon: 'book-open', does: 'Explains methods and sources', tools: ['Project documents'], ask: 'How accurate is AEOLUS, and what are its limits?' },
+  { id: 'navigator', name: 'Dashboard agent', icon: 'layout-dashboard', does: 'Operates the screen for you', tools: ['Change the view', 'Open a panel'], ask: 'Show the wind map.' },
+  { id: 'general', name: 'General agent', icon: 'message-circle', does: 'Any other question', tools: ['General knowledge'], ask: 'Explain in two sentences how a wind turbine works.' },
 ];
-const EXAMPLE_SQL = "SELECT state, count(*) AS sites, round(avg(mean_ws_ms), 2) AS mean_ws\nFROM reference_sites\nGROUP BY state\nORDER BY mean_ws DESC";
-const SCENARIOS = ['spike', 'drift', 'dropout', 'baseline'];
+const MISSIONS = [['Full check', 'Check this site for me: energy, cost of energy and profit, and the biggest risk. Keep it short.'], ['Find a place', 'Which are the three best places for a 60 MW wind farm?'], ['Money', 'Is this site profitable, and what price would it need?'], ['Challenge it', 'Why should a judge trust these numbers?']];
+const W = 1000, H = 430, HUB = [170, 215];
+const spot = i => [HUB[0] + 265 + 75 * Math.cos((i - 3) * 0.45), HUB[1] + (i - 3) * 60];
+let chat = null; // {q, trace, answer, error, busy, started, ms}
+let picked = 'design', agentsBox = null, control = null;
 
-const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => (
-  { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]
-));
-const num = (v, d = 2) => (typeof v === 'number' && Number.isFinite(v)
-  ? v.toLocaleString('en-US', { maximumFractionDigits: d, minimumFractionDigits: 0 }) : '—');
-const pct = (v) => (typeof v === 'number' ? `${(v * 100).toFixed(1)}%` : '—');
-
-function errText(err) {
-  const code = err?.code ? `${err.code}: ` : '';
-  return `${code}${err?.friendlyMessage || err?.message || 'Request failed.'}`;
+function network() {
+  const t = chat?.trace, running = t?.steps.findLast(s => s.status === 'running')?.agent, team = new Set(t?.agents.map(a => a.id)), used = new Set(t?.steps.map(s => s.agent)), busy = chat?.busy;
+  const wire = (x1, y1, x2, y2) => `M${x1},${y1}C${(x1 + x2) / 2},${y1} ${(x1 + x2) / 2},${y2} ${x2},${y2}`;
+  return `<svg class="ag-net ${busy ? 'is-busy' : ''}" viewBox="0 0 ${W} ${H}" role="group" aria-label="The AI team">
+    ${TEAM.map((a, i) => { const [x, y] = spot(i), on = team.has(a.id); return `<path class="ag-wire ${on ? 'on' : ''} ${on && busy && (!running || running === a.id) ? 'flow' : ''}" d="${wire(HUB[0] + 46, HUB[1], x - 26, y)}"/>${a.tools.map((_, k) => { const ty = y + (k - (a.tools.length - 1) / 2) * 13; return `<path class="ag-wire is-thin ${used.has(a.id) || (on && !busy) ? 'on' : ''}" d="${wire(x + 190, y, 790, ty)}"/>`; }).join('')}`; }).join('')}
+    <g class="ag-hub ${busy && t?.phase === 'routing' ? 'is-active' : ''}"><circle cx="${HUB[0]}" cy="${HUB[1]}" r="60" class="ag-halo"/><circle cx="${HUB[0]}" cy="${HUB[1]}" r="46"/><text x="${HUB[0]}" y="${HUB[1] - 2}" text-anchor="middle">Main</text><text x="${HUB[0]}" y="${HUB[1] + 15}" text-anchor="middle">agent</text></g>
+    ${TEAM.map((a, i) => { const [x, y] = spot(i), on = team.has(a.id), act = busy && on && (!running || running === a.id); return `<g class="ag-node ${on ? 'on' : ''} ${act ? 'is-active' : ''} ${picked === a.id ? 'is-picked' : ''}" data-agent="${a.id}" tabindex="0" role="button" aria-label="${a.name}: ${a.does}"><rect x="${x - 26}" y="${y - 23}" width="216" height="46" rx="23"/><circle cx="${x}" cy="${y}" r="17"/><foreignObject x="${x - 9}" y="${y - 9}" width="18" height="18"><i data-lucide="${a.icon}"></i></foreignObject><text x="${x + 27}" y="${y + 4.5}">${a.name}</text></g>${a.tools.map((n, k) => `<text class="ag-tool ${on ? 'on' : ''}" x="798" y="${(y + (k - (a.tools.length - 1) / 2) * 13 + 3.5).toFixed(1)}">${n}</text>`).join('')}`; }).join('')}</svg>`;
 }
+const answerHtml = text => { const html = window.marked?.parse ? window.marked.parse(text, { breaks: true }) : esc(text); return window.DOMPurify ? window.DOMPurify.sanitize(html) : esc(text); };
 
-function injectStyles() {
-  if (document.getElementById('labAgentsStyles')) return;
-  const style = document.createElement('style');
-  style.id = 'labAgentsStyles';
-  style.textContent = `
-    .lab-row{display:flex;flex-wrap:wrap;gap:8px;align-items:end;margin:8px 0}
-    .lab-row label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:#9caab5}
-    .lab-row input,.lab-row select,.lab-ta{background:#0b1117;color:#e1e8ed;border:1px solid #27333d;border-radius:5px;padding:6px 8px;font:inherit;font-size:12px}
-    .lab-ta{width:100%;min-height:84px;font-family:"IBM Plex Mono",monospace;resize:vertical;box-sizing:border-box}
-    .lab-btn{background:#1b2a36;color:#e7edf1;border:1px solid #34495a;border-radius:5px;padding:7px 12px;font:inherit;font-size:12px;cursor:pointer}
-    .lab-btn:hover:not([disabled]){border-color:#6c8aa1}.lab-btn[disabled]{opacity:.55;cursor:wait}
-    .lab-err{margin:8px 0 0;padding:8px 10px;border:1px solid #7a3a3a;border-radius:5px;background:#2a1618;color:#f2b8b8;font-size:12px}
-    .lab-ok{margin:8px 0 0;padding:8px 10px;border:1px solid #2f5d46;border-radius:5px;background:#10221a;color:#b8e6cc;font-size:12px}
-    .lab-sim{margin:8px 0;padding:8px 10px;border:1px solid #8a6d1f;border-radius:5px;background:#241e0e;color:#f0d98c;font-size:12px}
-    .lab-chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0}
-    .lab-chip{padding:2px 8px;border-radius:999px;border:1px solid #34495a;font-size:11px;color:#c7d3db}
-    .lab-chip.ok{border-color:#2f5d46;color:#9ad9b6}.lab-chip.bad{border-color:#7a3a3a;color:#f2b8b8}.lab-chip.off{color:#8996a1}
-    .lab-scroll{overflow-x:auto}
-    .lab-answer{white-space:pre-wrap;font-size:12.5px;line-height:1.55;color:#e1e8ed;margin:8px 0}
-    .lab-chart{width:100%;height:auto;display:block;background:#0b1117;border:1px solid #27333d;border-radius:5px}
-    .lab-legend{display:flex;gap:12px;flex-wrap:wrap;font-size:11px;color:#9caab5;margin:6px 0}
-  `;
-  document.head.append(style);
+function paintAgents() {
+  const box = agentsBox;
+  if (!live(box)) return;
+  box.querySelector('[data-g="net"]').innerHTML = network();
+  const a = TEAM.find(x => x.id === picked), t = chat?.trace;
+  box.querySelector('[data-g="who"]').innerHTML = `<b>${a.name}</b><span>${a.does}</span><button type="button" class="btn sm" data-ask="${esc(a.ask)}">Try: ${esc(a.ask)}</button>`;
+  const out = box.querySelector('[data-g="out"]');
+  out.hidden = !chat;
+  if (chat) out.innerHTML = `<div class="ag-status"><b>${esc(traceHeadline(t))}</b><span>${((chat.busy ? performance.now() - chat.started : chat.ms) / 1000).toFixed(1)} s</span></div><p class="ag-q">${esc(chat.q)}</p>
+    ${t.steps.length ? `<ol class="ag-steps">${t.steps.map(s => `<li class="is-${s.status}"><i data-lucide="${s.status === 'done' ? 'check' : s.status === 'failed' ? 'x' : 'loader-circle'}"></i>${esc(s.label)}</li>`).join('')}</ol>` : ''}
+    ${chat.answer ? `<div class="ag-answer">${answerHtml(sayAi(chat.answer))}</div>` : ''}${chat.note ? `<p class="ag-note">${esc(chat.note)}</p>` : ''}${chat.error ? `<p class="cop-err" role="alert">${esc(chat.error)}</p>` : ''}`;
+  box.querySelector('[data-g="go"]').disabled = !!chat?.busy;
+  icons();
 }
-
-const isRemoteId = (v) => typeof v === 'string' && UUID_RE.test(v.trim());
-
-function remoteSiteId(app, site) {
-  if (!site || site.isSample) return null;
-  const synced = app?.siteSync?.getRemoteId?.(site.id);
-  if (isRemoteId(synced)) return synced.trim();
-  return isRemoteId(site.id) ? site.id.trim() : null;
-}
-
-/* ---------- small renderers --------------------------------------------------------------- */
-
-const panel = (title, sub, body, id = '') =>
-  `<section class="dashboard-panel dashboard-panel-wide" ${id ? `id="${id}"` : ''}>
-     <div class="dashboard-panel-head"><div><h2>${esc(title)}</h2><p>${esc(sub)}</p></div></div>${body}</section>`;
-
-const errBox = (e) => (e ? `<div class="lab-err" role="alert">${esc(e)}</div>` : '');
-const need = (msg) => `<div class="dashboard-source-note">${esc(msg)}</div>`;
-
-function table(cols, rows) {
-  if (!rows.length) return '<p class="dashboard-note">No rows.</p>';
-  return `<div class="lab-scroll"><table class="dashboard-table"><thead><tr>${
-    cols.map((c) => `<th>${esc(c)}</th>`).join('')}</tr></thead><tbody>${
-    rows.map((r) => `<tr>${r.map((c) => `<td>${esc(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
-}
-
-function anomalyChart(lab) {
-  const s = lab.series;
-  if (!s?.length) return '';
-  const W = 760, H = 240, L = 44, R = 10, T = 10, B = 24;
-  const maxY = Math.max(lab.rated_power_kw, ...s.map((p) => Math.max(p.measured_power_kw, p.expected_power_kw))) * 1.05;
-  const x = (h) => L + (h / Math.max(1, s.length - 1)) * (W - L - R);
-  const y = (v) => T + (1 - v / maxY) * (H - T - B);
-  const line = (key) => s.map((p, i) => `${i ? 'L' : 'M'}${x(p.hour).toFixed(1)},${y(p[key]).toFixed(1)}`).join('');
-  const inj = s.filter((p) => p.injected).map((p) => `<rect x="${x(p.hour) - 1.5}" y="${T}" width="3" height="${H - T - B}" fill="#8a6d1f" opacity=".28"/>`).join('');
-  const flagged = s.filter((p) => p.flagged).map((p) => `<circle cx="${x(p.hour).toFixed(1)}" cy="${y(p.measured_power_kw).toFixed(1)}" r="3.2" fill="#ff6b6b"/>`).join('');
-  const ticks = [0, 0.5, 1].map((f) => `<text x="${L - 6}" y="${y(maxY * f / 1.05) + 3}" text-anchor="end" font-size="9" fill="#8996a1">${Math.round(maxY * f / 1.05)}</text>`).join('');
-  return `<svg class="lab-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Simulated power series with flagged hours">
-    ${inj}<path d="${line('expected_power_kw')}" fill="none" stroke="#5aa9e6" stroke-width="1.4" opacity=".9"/>
-    <path d="${line('measured_power_kw')}" fill="none" stroke="#e1e8ed" stroke-width="1"/>${flagged}${ticks}
-    <text x="${W - R}" y="${H - 6}" text-anchor="end" font-size="9" fill="#8996a1">hour (0–${s.length - 1})</text>
-    <text x="4" y="12" font-size="9" fill="#8996a1">kW</text></svg>
-    <div class="lab-legend"><span style="color:#5aa9e6">— expected power</span><span>— measured (simulated)</span>
-    <span style="color:#ff6b6b">● flagged by detector</span><span style="color:#d4b44a">▌ injected fault hours</span></div>`;
-}
-
-/* ---------- mount ------------------------------------------------------------------------- */
-
-function mount() {
-  const { store, app } = window;
-  if (!store || !app) return;
-  injectStyles();
-
-  const S = {
-    health: { status: 'idle' },
-    fin: { status: 'idle', siteId: '', data: null, error: '', params: {} },
-    rank: { metric: 'mean_ws_ms', state: 'BD', data: null, error: '', busy: false },
-    hist: { data: null, compare: null, error: '', busy: false },
-    sql: { text: EXAMPLE_SQL, data: null, error: '', busy: false },
-    anomaly: { scenario: 'spike', data: null, error: '', busy: false, siteId: '' },
-    chat: { text: '', history: [], busy: false, error: '' },
-    adv: { text: 'Give the financial screening and compare my site with Bangladesh and international reference sites.', deep: true, data: null, busy: false, error: '' },
-    brief: { data: null, error: '', busy: false },
-    explain: { scenario: 'spike', data: null, error: '', busy: false },
-  };
-  let ctx = { site: null, view: '', el: null };
-  const getSite = () => ctx.site;
-  const siteId = () => remoteSiteId(app, getSite());
-
-  const redraw = () => { if (ctx.el && (ctx.view === 'lab' || ctx.view === 'agents')) draw(); };
-
-  async function run(slot, fn) {
-    slot.busy = true; slot.error = '';
-    redraw();
-    try { await fn(); } catch (err) { slot.error = errText(err); }
-    slot.busy = false;
-    redraw();
-  }
-
-  /* --- data actions --- */
-  async function loadHealth() {
-    S.health = { status: 'loading' }; redraw();
-    try {
-      const base = API_CONFIG.healthUrl;
-      const [h, c] = await Promise.all([
-        fetch(base).then((r) => r.json().then((j) => ({ ok: r.ok, ...j }))),
-        fetch(`${base}/components`).then((r) => r.json()),
-      ]);
-      S.health = { status: 'done', h, c };
-    } catch (err) {
-      S.health = { status: 'error', error: 'Server not reachable (it may be waking up).' };
-    }
-    redraw();
-  }
-
-  async function loadFinancials() {
-    const id = siteId();
-    if (!id || !Api.signedIn) return;
-    const q = new URLSearchParams();
-    for (const [k, v] of Object.entries(S.fin.params)) if (v !== '' && v != null) q.set(k, v);
-    S.fin = { ...S.fin, status: 'loading', siteId: id, error: '' };
-    redraw();
-    try {
-      S.fin.data = await Api.get(`/sites/${id}/financials${q.size ? `?${q}` : ''}`);
-      S.fin.status = 'done';
-    } catch (err) { S.fin.status = 'error'; S.fin.error = errText(err); }
-    redraw();
-  }
-
-  const loadRank = () => run(S.rank, async () => {
-    const q = new URLSearchParams({ metric: S.rank.metric, limit: '10' });
-    if (S.rank.state) q.set('state', S.rank.state);
-    S.rank.data = await Api.get(`/analytics/rank?${q}`);
-  });
-  const loadHistory = () => run(S.hist, async () => {
-    S.hist.data = await Api.get('/analytics/tables/reference_sites/history');
-    const versions = S.hist.data.history.map((h) => h.version);
-    if (versions.length > 1) {
-      S.hist.compare = await Api.get(`/analytics/tables/reference_sites/compare?from=${versions[0]}&to=${versions.at(-1)}`);
-    }
-  });
-  const runSql = () => run(S.sql, async () => {
-    S.sql.data = await Api.post('/analytics/query', { sql: S.sql.text, limit: 200 });
-  });
-  const runAnomaly = () => run(S.anomaly, async () => {
-    const id = siteId();
-    S.anomaly.siteId = id;
-    S.anomaly.data = await Api.post(`/sites/${id}/anomaly-lab`, { scenario: S.anomaly.scenario });
-  });
-  const askAgents = () => run(S.chat, async () => {
-    const text = S.chat.text.trim();
-    if (!text) throw new Error('Type a question first.');
-    const messages = [...S.chat.history.flatMap((t) => [{ role: 'user', content: t.q }, { role: 'assistant', content: t.a }]), { role: 'user', content: text }];
-    const body = { messages: messages.slice(-10) };
-    const id = siteId(); if (id) body.site_id = id;
-    const out = await Api.post('/chat/handoff', body);
-    S.chat.history.push({ q: text, a: out.answer, by: out.handled_by, tools: out.tools_called, model: out.model_used });
-    S.chat.text = '';
-  });
-  const runAdvisor = () => run(S.adv, async () => {
-    const q = S.adv.text.trim();
-    if (!q) throw new Error('Type a question first.');
-    const id = siteId();
-    if (!id) throw new Error('Select a site saved to your account first.');
-    S.adv.data = await Api.post('/advisor', { question: q, site_ids: [id], deep_analysis: S.adv.deep });
-  });
-  const runBrief = () => run(S.brief, async () => {
-    const id = siteId();
-    S.brief.data = await Api.post('/agents/analyze', { question: 'Brief me on this site.', site_id: id });
-  });
-  const runExplain = () => run(S.explain, async () => {
-    S.explain.data = await Api.post('/anomaly-lab/explain', { site_id: siteId(), scenario: S.explain.scenario });
-  });
-
-  /* --- views --- */
-  const gate = () => {
-    if (!Api.signedIn) return need('Sign in (top right) to use the server features on this screen.');
-    if (!siteId()) return need('Select a site that is saved to your account. The built-in sample sites are local only.');
-    return '';
-  };
-
-  function statusPanel() {
-    const h = S.health;
-    let body = '<button class="lab-btn" data-act="health">Check server components</button>';
-    if (h.status === 'loading') body += '<p class="dashboard-note">Checking…</p>';
-    if (h.status === 'error') body += errBox(h.error);
-    if (h.status === 'done') {
-      const chip = (label, v) => `<span class="lab-chip ${v === 'ok' ? 'ok' : v === 'not_configured' ? 'off' : 'bad'}">${esc(label)}: ${esc(v)}</span>`;
-      body += `<div class="lab-chips">${chip('database', h.h.db)}${chip('redis', h.h.redis)}${chip('lakehouse', h.c.lake)}${chip('graph (Neo4j)', h.c.graph)}</div>
-        <p class="dashboard-note">“not_configured” means the optional component is not set up on this server, which is allowed.</p>`;
-    }
-    return panel('Server components', 'Live status from /health and /health/components.', body);
-  }
-
-  function finPanel() {
-    const g = gate();
-    let body = g;
-    if (!g) {
-      const f = S.fin;
-      if (f.status === 'idle' || f.siteId !== siteId()) { queueMicrotask(loadFinancials); }
-      const p = S.fin.params;
-      body = `<div class="lab-row">
-        <label>Capex (BDT/MW)<input data-fin="capex_bdt_per_mw" type="number" min="1" value="${esc(p.capex_bdt_per_mw ?? '')}" placeholder="default"></label>
-        <label>Tariff (BDT/MWh)<input data-fin="tariff_bdt_per_mwh" type="number" min="0" value="${esc(p.tariff_bdt_per_mwh ?? '')}" placeholder="default"></label>
-        <label>Discount rate (0–1)<input data-fin="discount_rate" type="number" min="0" max="1" step="0.01" value="${esc(p.discount_rate ?? '')}" placeholder="default"></label>
-        <button class="lab-btn" data-act="fin">Recalculate</button></div>`;
-      if (f.status === 'loading') body += '<p class="dashboard-note">Calculating…</p>';
-      body += errBox(f.error);
-      if (f.data) {
-        const d = f.data;
-        const row = (s) => [s.scenario_label, num(s.lcoe_bdt_per_mwh, 0), num(s.npv_bdt, 0), s.irr == null ? `— (${s.irr_note || 'no IRR'})` : pct(s.irr)];
-        body += table(['Scenario', 'LCOE (BDT/MWh)', 'NPV (BDT)', 'IRR'], [row(d.physics), row(d.ml)]);
-        body += `<dl class="dashboard-reading"><dt>Installed capacity</dt><dd>${num(d.capacity_mw, 1)} MW</dd></dl>
-          <div class="dashboard-source-note">${esc(d.assumption_label)}</div><p class="dashboard-note">${esc(d.ml_caveat)}</p>
-          <p class="dashboard-note">${esc(d.disclaimer)}</p>`;
+async function askTeam(q) {
+  q = q.trim();
+  if (!q || chat?.busy) return;
+  if (!Api.signedIn) { chat = { q, trace: { ...initialTrace(), phase: 'failed' }, answer: '', error: 'Sign in to give the team a job.', busy: false, ms: 0 }; paintAgents(); return; }
+  const me = chat = { q, trace: initialTrace(), answer: '', error: '', busy: true, started: performance.now(), ms: 0 };
+  control = new AbortController();
+  paintAgents();
+  let queued = false;
+  const soon = () => { if (queued) return; queued = true; setTimeout(() => { queued = false; if (chat === me) paintAgents(); }, 120); };
+  try {
+    const r = await Api.fetch('/chat/stream', { method: 'POST', body: JSON.stringify(buildChatPayload([], q, remoteId(store.site()))), signal: control.signal });
+    if (!r.ok) { const b = await r.json().catch(() => null); throw new Error(b?.error?.message || (r.status === 429 ? 'The AI is busy. Try again in a minute.' : `The request failed (${r.status}).`)); }
+    const reader = r.body.getReader(), dec = new TextDecoder();
+    let buffer = '';
+    for (let end = false; !end;) {
+      const { done, value } = await reader.read();
+      buffer += done ? dec.decode() : dec.decode(value, { stream: true });
+      const parsed = parseSseBuffer(buffer, done);
+      buffer = parsed.rest; end = done;
+      for (const ev of parsed.events) {
+        if (ev.type === 'done') end = true;
+        else if (ev.type === 'agent') me.trace = reduceTrace(me.trace, ev);
+        else if (ev.type === 'token') { if (!me.answer) me.trace = reduceTrace(me.trace, { event: 'writing' }); me.answer += ev.text; }
+        else if (ev.type === 'error') me.error = ev.text || 'The AI could not finish this answer.';
+        else if (ev.type === 'ui_action') { const done = app.commands?.apply?.(ev.action); if (done) me.note = done.ok ? 'Done on the dashboard. Close the report to see it.' : done.text; } else if (ev.type === 'site_action') {
+          if (ev.action.type === 'site_created') { app.siteSync?.addRemote?.(ev.action.site); me.note = `Created ${ev.action.site?.name || 'the site'}. It is in your site list.`; } else if (ev.action.type === 'delete_proposal') me.note = 'Nothing was deleted. To delete a site, ask in the chat and approve it there.';
+        }
       }
+      soon();
     }
-    return panel('Project economics (server)', 'LCOE, NPV and IRR in BDT from the physics and the AI-corrected yield. Illustrative assumptions.', body);
-  }
-
-  function lakePanel() {
-    const r = S.rank;
-    let body = `<div class="lab-row">
-      <label>Metric<select data-rank="metric">${METRICS.map(([k, l]) => `<option value="${k}" ${k === r.metric ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></label>
-      <label>Group<select data-rank="state"><option value="BD" ${r.state === 'BD' ? 'selected' : ''}>Bangladesh sites</option><option value="" ${r.state === '' ? 'selected' : ''}>All reference sites</option></select></label>
-      <button class="lab-btn" data-act="rank" ${r.busy ? 'disabled' : ''}>Rank</button></div>${errBox(r.error)}`;
-    if (!Api.signedIn) body += need('Sign in to query the lakehouse.');
-    if (r.data) {
-      body += `<p class="dashboard-note">Delta table <b>${esc(r.data.table)}</b>, version ${esc(r.data.table_version)} · ${esc(r.data.metric_label)}</p>`;
-      body += table(['#', 'Site', 'State', 'Value', 'Labelled'], r.data.results.map((x) => [x.rank, x.name, x.state, num(x.value, 3), x.is_labelled ? 'yes' : 'no']));
-    }
-    const h = S.hist;
-    body += `<h3 class="dashboard-note" style="margin-top:14px">Table versions (time travel)</h3>
-      <button class="lab-btn" data-act="hist" ${h.busy ? 'disabled' : ''}>Show history and compare</button>${errBox(h.error)}`;
-    if (h.data) {
-      body += table(['Version', 'Operation', 'Rows added'], h.data.history.map((x) => [x.version, x.operation, x.rows_added ?? '—']));
-      if (h.compare) body += `<dl class="dashboard-reading"><dt>Rows v${esc(h.compare.from_version)} → v${esc(h.compare.to_version)}</dt><dd>${esc(h.compare.rows_from)} → ${esc(h.compare.rows_to)}</dd><dt>Added / removed</dt><dd>${esc(h.compare.added_count)} / ${esc(h.compare.removed_count)}</dd></dl>`;
-    }
-    const q = S.sql;
-    body += `<h3 class="dashboard-note" style="margin-top:14px">Read-only SQL (DuckDB over Delta)</h3>
-      <textarea class="lab-ta" data-sql aria-label="SQL query">${esc(q.text)}</textarea>
-      <div class="lab-row"><button class="lab-btn" data-act="sql" ${q.busy ? 'disabled' : ''}>Run query</button></div>${errBox(q.error)}`;
-    if (q.data) body += `<p class="dashboard-note">${esc(q.data.count)} row(s) · table versions ${esc(JSON.stringify(q.data.table_versions))}</p>${table(q.data.columns, q.data.rows.map((row) => q.data.columns.map((c) => row[c])))}`;
-    body += '<p class="dashboard-note">Only one SELECT is accepted; writes, file access and multiple statements are rejected (QUERY_NOT_ALLOWED).</p>';
-    return panel('Lakehouse analytics', 'Delta Lake tables queried with DuckDB; versioned, read-only.', body);
-  }
-
-  function anomalyPanel() {
-    const g = gate();
-    let body = g;
-    if (!g) {
-      const a = S.anomaly;
-      body = `<div class="lab-sim">SIMULATED data. This lab generates a turbine power series and injects labelled faults. It is not real SCADA data and not a diagnosis of any real turbine.</div>
-        <div class="lab-row"><label>Scenario<select data-an="scenario">${SCENARIOS.map((s) => `<option ${s === a.scenario ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
-        <button class="lab-btn" data-act="anomaly" ${a.busy ? 'disabled' : ''}>Run simulation</button></div>${errBox(a.error)}`;
-      if (a.data) {
-        const d = a.data, m = d.summary;
-        body += anomalyChart(d);
-        body += `<dl class="dashboard-reading"><dt>Detector</dt><dd>${esc(d.detector.name)}</dd><dt>Threshold (modified z)</dt><dd>${num(d.detector.threshold, 1)}</dd>
-          <dt>Flagged / injected hours</dt><dd>${m.flagged_count} / ${m.injected_count}</dd><dt>True / false positives</dt><dd>${m.true_positives} / ${m.false_positives}</dd>
-          <dt>Missed (false negatives)</dt><dd>${m.false_negatives}</dd><dt>Precision / recall</dt><dd>${pct(m.precision)} / ${pct(m.recall)}</dd></dl>
-          ${d.detector.status === 'degenerate' ? `<div class="lab-err">${esc(d.detector.note)}</div>` : ''}
-          <p class="dashboard-note">${esc(d.disclaimer)} Slow drifts are only partly detected; the recall shows it.</p>`;
-      }
-    }
-    return panel('Anomaly lab (simulated)', 'Median/MAD detector on a simulated turbine power series.', body);
-  }
-
-  function insightBlock(title, ins, render) {
-    if (!ins) return '';
-    const head = `<h4 style="margin:14px 0 6px">${esc(title)}</h4><div class="lab-chips"><span class="lab-chip ${ins.status === 'ok' ? 'ok' : 'bad'}">${esc(ins.status)}</span>${ins.model_used ? `<span class="lab-chip off">${esc(ins.model_used)}</span>` : ''}</div>`;
-    const text = ins.status === 'ok' ? `<div class="lab-answer">${esc(ins.text)}</div>`
-      : errBox(`${ins.error_code}: ${ins.error_message}`);
-    return head + text + render(ins.facts) + `<p class="dashboard-note">${esc(ins.data_note)}</p>`;
-  }
-
-  function advisorPanel() {
-    const a = S.adv; const g = gate();
-    let body = g || `<div class="lab-row"><label style="flex:1;min-width:240px">Question<input data-adv="text" type="text" maxlength="900" value="${esc(a.text)}" style="width:100%"></label></div>
-      <div class="lab-row"><label><input type="checkbox" data-adv="deep" ${a.deep ? 'checked' : ''}> Deep analysis (financial sensitivity + peer comparison, 2 extra LLM calls)</label>
-      <button class="lab-btn" data-act="advisor" ${a.busy ? 'disabled' : ''}>${a.busy ? 'Working… (can take a minute)' : 'Run advisor'}</button></div>${errBox(a.error)}`;
-    if (!g && a.data) {
-      const d = a.data;
-      body += `<div class="lab-answer">${esc(d.answer)}</div>`;
-      body += insightBlock('Financial sensitivity (LLM commentary over computed cases)', d.financial_insight, (facts) => facts.map((f) => `<p class="dashboard-note">${esc(f.site)} · ${num(f.capacity_mw, 1)} MW · break-even tariff (physics) ${num(f.physics_breakeven_tariff_bdt_per_mwh, 0)} BDT/MWh vs base ${num(f.base_tariff_bdt_per_mwh, 0)}</p>`
-        + table(['Case', 'Physics LCOE', 'Physics NPV (BDT)', 'Physics IRR %', 'AI NPV (BDT)', 'AI IRR %'],
-          f.cases.map((c) => [c.case, num(c.physics_lcoe_bdt_per_mwh, 0), num(c.physics_npv_bdt, 0), c.physics_irr_pct ?? 'n/a', num(c.ml_npv_bdt, 0), c.ml_irr_pct ?? 'n/a']))).join(''));
-      body += insightBlock('Peer comparison (Bangladesh and international reference sites)', d.comparison_insight, (facts) => facts.map((f) => {
-        const rows = ['bangladesh', 'international_us_eia923'].flatMap((grp) => f[grp].nearest_by_wind_speed.map((r) => [grp === 'bangladesh' ? 'Bangladesh' : 'International (US, measured)', r.name, r.state, num(r.mean_wind_speed_ms), pct(r.physics_capacity_factor), r.measured_capacity_factor == null ? 'n/a' : pct(r.measured_capacity_factor)]));
-        return `<p class="dashboard-note">${esc(f.site)} · ${num(f.mean_wind_speed_ms)} m/s · wind-speed percentile: Bangladesh ${f.bangladesh.wind_speed_percentile}, international ${f.international_us_eia923.wind_speed_percentile}</p>`
-          + table(['Group', 'Nearest peer', 'State', 'Mean ws (m/s)', 'Physics CF', 'Measured CF'], rows);
-      }).join(''));
-      body += `<p class="dashboard-note">${esc(d.disclaimer)}</p>`;
-    }
-    return panel('Advisor workflow (LangGraph)', 'Technical, financial, compare and report steps; deep analysis adds guarded LLM commentary on the financial and compare steps.', body);
-  }
-
-  function chatPanel() {
-    const c = S.chat;
-    const g = gate();
-    let body = Api.signedIn ? '' : need('Sign in to use the agents.');
-    if (Api.signedIn && !siteId()) body += need('No saved site selected: site-specific questions need one; general ones still work.');
-    body += c.history.map((t) => `<div style="margin:10px 0"><div class="dashboard-note"><b>You:</b> ${esc(t.q)}</div>
-      <div class="lab-chips"><span class="lab-chip ok">handled by ${esc(t.by)}</span>${t.tools.map((x) => `<span class="lab-chip ${x.ok ? '' : 'bad'}">${esc(x.tool)}${x.ok ? '' : ` ✗ ${esc(x.error_code)}`}</span>`).join('')}<span class="lab-chip off">${esc(t.model)}</span></div>
-      <div class="lab-answer">${esc(t.a)}</div></div>`).join('');
-    body += `<div class="lab-row"><label style="flex:1;min-width:240px">Question<input data-chat type="text" maxlength="500" value="${esc(c.text)}" placeholder="e.g. Rank the Bangladesh reference sites by wind speed" style="width:100%"></label>
-      <button class="lab-btn" data-act="ask" ${c.busy || !Api.signedIn ? 'disabled' : ''}>${c.busy ? 'Working…' : 'Ask'}</button></div>${errBox(c.error)}
-      <p class="dashboard-note">A triage agent hands your question to a site, analytics, finance or docs specialist. Numbers come only from tools; an answer that invents a number or drops the disclaimer is rejected (AGENT_OUTPUT_INVALID).</p>`;
-    void g;
-    return panel('Specialist agents (OpenAI Agents SDK)', 'Triage agent with hand-offs, running on Groq.', body);
-  }
-
-  function briefPanel() {
-    const g = gate(); const b = S.brief;
-    let body = g || `<button class="lab-btn" data-act="brief" ${b.busy ? 'disabled' : ''}>${b.busy ? 'Working…' : 'Generate typed brief'}</button>${errBox(b.error)}`;
-    if (!g && b.data) {
-      const d = b.data.brief;
-      body += `<dl class="dashboard-reading"><dt>Site</dt><dd>${esc(d.site_name)}</dd><dt>Mean wind speed</dt><dd>${num(d.mean_ws_ms)} m/s</dd>
-        <dt>Physics AEP (baseline)</dt><dd>${num(d.physics_aep_mwh, 0)} MWh</dd><dt>Physics CF</dt><dd>${pct(d.physics_cf)}</dd>
-        <dt>AI-corrected AEP (upper range)</dt><dd>${num(d.ml_aep_mwh, 0)} MWh</dd><dt>AI CF range</dt><dd>${pct(d.ml_cf_low)} – ${pct(d.ml_cf_high)}</dd>
-        <dt>Extrapolating</dt><dd>${d.extrapolating ? 'yes (less reliable)' : 'no'}</dd></dl>
-        <ul class="dashboard-note">${d.caveats.map((x) => `<li>${esc(x)}</li>`).join('')}</ul><div class="lab-answer">${esc(d.summary)}</div>
-        <div class="lab-chips">${b.data.tools_called.map((x) => `<span class="lab-chip ${x.ok ? 'ok' : 'bad'}">${esc(x.tool)}</span>`).join('')}<span class="lab-chip off">${esc(b.data.model_used)}</span></div>`;
-    }
-    return panel('Typed site brief (PydanticAI)', 'Validated output: every number must equal a tool result.', body);
-  }
-
-  function explainPanel() {
-    const g = gate(); const e = S.explain;
-    let body = g || `<div class="lab-sim">All data here is simulated.</div><div class="lab-row"><label>Scenario<select data-ex="scenario">${SCENARIOS.map((s) => `<option ${s === e.scenario ? 'selected' : ''}>${s}</option>`).join('')}</select></label>
-      <button class="lab-btn" data-act="explain" ${e.busy ? 'disabled' : ''}>${e.busy ? 'Working…' : 'Explain with agent'}</button></div>${errBox(e.error)}`;
-    if (!g && e.data) {
-      const d = e.data;
-      body += `<div class="lab-answer">${esc(d.explanation)}</div><dl class="dashboard-reading"><dt>Flagged hours</dt><dd>${d.flagged_count}</dd>
-        <dt>Detector</dt><dd>${esc(d.detector.name)} · threshold ${num(d.detector.threshold, 1)}</dd></dl>
-        ${d.warnings.length ? `<div class="lab-err">${d.warnings.map(esc).join('<br>')}</div>` : ''}
-        <div class="lab-chips">${d.tools_called.map((x) => `<span class="lab-chip ${x.ok ? 'ok' : 'bad'}">${esc(x.tool)}</span>`).join('')}<span class="lab-chip off">${esc(d.model_used)}</span></div>
-        <p class="dashboard-note">${esc(d.disclaimer)}</p>`;
-    }
-    return panel('Anomaly explanation (smolagents)', 'A tool-calling agent explains the simulated detector output. Hours and counts come from the tool, not the model.', body);
-  }
-
-  function draw() {
-    const el = ctx.el;
-    const focus = document.activeElement?.dataset;
-    const html = ctx.view === 'lab'
-      ? statusPanel() + finPanel() + lakePanel() + anomalyPanel()
-      : advisorPanel() + chatPanel() + briefPanel() + explainPanel();
-    el.innerHTML = `<div class="dashboard-section-list">${html}</div>`;
-    if (focus?.chat !== undefined) el.querySelector('[data-chat]')?.focus();
-    if (focus?.adv === 'text') el.querySelector('[data-adv="text"]')?.focus();
-  }
-
-  /* --- events (one delegated set, attached once) --- */
-  function bind(el) {
-    if (el.dataset.labBound) return;
-    el.dataset.labBound = '1';
-    el.addEventListener('click', (ev) => {
-      const act = ev.target.closest('[data-act]')?.dataset.act;
-      if (!act) return;
-      ({ health: loadHealth, fin: loadFinancials, rank: loadRank, hist: loadHistory, sql: runSql,
-        anomaly: runAnomaly, advisor: runAdvisor, ask: askAgents, brief: runBrief, explain: runExplain })[act]?.();
-    });
-    el.addEventListener('input', (ev) => {
-      const t = ev.target;
-      if (t.dataset.fin) S.fin.params[t.dataset.fin] = t.value;
-      else if (t.dataset.sql !== undefined) S.sql.text = t.value;
-      else if (t.dataset.chat !== undefined) S.chat.text = t.value;
-      else if (t.dataset.adv === 'text') S.adv.text = t.value;
-    });
-    el.addEventListener('change', (ev) => {
-      const t = ev.target;
-      if (t.dataset.rank) S.rank[t.dataset.rank] = t.value;
-      else if (t.dataset.an) S.anomaly.scenario = t.value;
-      else if (t.dataset.ex) S.explain.scenario = t.value;
-      else if (t.dataset.adv === 'deep') S.adv.deep = t.checked;
-    });
-    el.addEventListener('keydown', (ev) => {
-      if (ev.key === 'Enter' && ev.target.dataset?.chat !== undefined) { ev.preventDefault(); askAgents(); }
-    });
-  }
-
-  store.on('ui:dashboard', ({ site, view, el }) => {
-    if (view !== 'lab' && view !== 'agents') return;
-    ctx = { site, view, el };
-    bind(el);
-    if (view === 'lab' && S.health.status === 'idle') loadHealth();
-    draw();
-  });
-  Api.onChange?.(() => { S.fin = { status: 'idle', siteId: '', data: null, error: '', params: S.fin.params }; redraw(); });
+    if (!me.answer && !me.error) me.error = 'The AI gave no answer. Try again.';
+  } catch (e) { me.error = errText(e); }
+  me.busy = false; me.ms = performance.now() - me.started;
+  me.trace = reduceTrace(me.trace, { event: me.error ? 'failed' : 'finished' });
+  if (chat !== me) return;
+  paintAgents();
+  if (live(agentsBox)) agentsBox.querySelector('[data-g="out"]').scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+}
+function drawAgents(el) {
+  const box = agentsBox = document.createElement('div');
+  box.className = 'rep-view ag';
+  box.innerHTML = `<form class="ag-form"><input class="input" maxlength="500" aria-label="A job for the AI team" placeholder="Give the team a job…"><button class="btn primary" data-g="go"><i data-lucide="send"></i>Go</button></form>
+    <div class="ag-missions">${MISSIONS.map(([n, q]) => `<button type="button" data-ask="${esc(q)}">${n}</button>`).join('')}</div>
+    <section class="dashboard-panel ag-stage"><div data-g="net"></div><div class="ag-who" data-g="who"></div></section>
+    <section class="dashboard-panel ag-out" data-g="out" aria-live="polite" hidden></section>
+    <p class="dashboard-note">The main agent reads your question and picks up to three specialists. They get project numbers from their tools and are told never to invent one.</p>`;
+  el.prepend(box);
+  box.querySelector('form').onsubmit = e => { e.preventDefault(); const i = box.querySelector('input'); askTeam(i.value); i.value = ''; };
+  const pick = e => { const g = e.target.closest('[data-agent]'); if (g) { picked = g.dataset.agent; paintAgents(); return true; } return false; };
+  box.addEventListener('click', e => { const b = e.target.closest('[data-ask]'); if (b) askTeam(b.dataset.ask); else pick(e); });
+  box.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && pick(e)) e.preventDefault(); });
+  paintAgents();
 }
 
-if (typeof document !== 'undefined' && typeof window !== 'undefined') {
-  if (window.store && window.app) mount();
-  else window.addEventListener('DOMContentLoaded', mount, { once: true });
-}
+store.on('ui:dashboard', ({ site, view, el }) => { if (view === 'lab') drawLab(site, el); if (view === 'agents') drawAgents(el); });
+Api.onChange?.(() => { control?.abort(); chat = null; paintAgents(); });

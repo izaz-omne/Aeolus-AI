@@ -384,14 +384,11 @@ function injectF5Styles() {
     .f5-lang-btn.on,.f5-lang-btn[aria-pressed="true"]{background:var(--accent);color:#04110f;font-weight:600}
     [data-theme="light"] .f5-summary .f5-lang-btn.on,[data-theme="light"] .f5-summary .f5-lang-btn[aria-pressed="true"]{color:#fff}
     .f5-lang-btn:disabled{opacity:.5;cursor:not-allowed}
-    #rightPanel .f5-summary .btn.primary,
-    .f5-report-summary .btn.primary{background:var(--accent);border-color:var(--accent);color:#04110f;font-weight:600}
-    #rightPanel .f5-summary .btn.primary:hover:not(:disabled),
-    .f5-report-summary .btn.primary:hover:not(:disabled){background:var(--accent2);border-color:var(--accent2);color:#04110f}
+    #rightPanel .f5-summary .btn.primary{background:var(--accent);border-color:var(--accent);color:#04110f;font-weight:600}
+    #rightPanel .f5-summary .btn.primary:hover:not(:disabled){background:var(--accent2);border-color:var(--accent2);color:#04110f}
     [data-theme="light"] #rightPanel .f5-summary .btn.primary,
     [data-theme="light"] #rightPanel .f5-summary .btn.primary:hover:not(:disabled){color:#ffffff}
-    #rightPanel .f5-summary .btn.primary:disabled,
-    .f5-report-summary .btn.primary:disabled{opacity:.55;cursor:not-allowed}
+    #rightPanel .f5-summary .btn.primary:disabled{opacity:.55;cursor:not-allowed}
     .f5-meta-row{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:8px}
     .f5-site-pill{font-size:11px;font-weight:600;color:var(--text);padding:2px 7px;border-radius:5px;border:1px solid var(--line2);background:var(--panel2)}
     .f5-model-badge{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;color:var(--accent);padding:2px 7px;border-radius:999px;border:1px solid color-mix(in srgb,var(--accent) 40%,var(--line2));background:var(--accent-weak)}
@@ -459,18 +456,6 @@ function injectF5Styles() {
     .f5-spin{animation:aeolus-spin 1.1s linear infinite}
     @media(prefers-reduced-motion:reduce){.f5-spin{animation:none}}
 
-    /* Report dialog (#dashboardView) overrides so contrast holds regardless of app light/dark theme */
-    .f5-report-summary{
-      --bg2:#0c1218;--panel:#101820;--panel2:#131d26;--line:#27333d;--line2:#34414c;
-      --text:#e3eaf0;--text2:#a8b5c0;--muted:#8696a4;--accent:#51c6bb;
-      --accent-weak:rgba(81,198,187,.14);--warn:#f2b350;--danger:#f06a6a;--ok:#58d38c;
-      margin-bottom:12px;color:var(--text);
-    }
-    .f5-report-summary .f5-lang-btn.on,.f5-report-summary .f5-lang-btn[aria-pressed="true"]{color:#04110f}
-    .f5-report-summary .f5-md{font-size:13px;padding:13px 15px}
-    .f5-report-summary .f5-md.is-bn{font-size:13.5px}
-    .f5-report-summary .f5-yield-val{font-size:20px}
-    .f5-report-summary .f5-yield-val small{display:inline;margin-left:5px}
     @media(max-width:420px){
       .f5-yield-grid{grid-template-columns:1fr}
     }
@@ -701,63 +686,8 @@ function mountF5Features() {
     refreshIcons();
   }
 
-  function buildReportSummaryPanel(site) {
-    const canGenerate = Api.signedIn && !site.isSample && summaryState.status !== 'syncing';
-    const isLoading = summaryState.status === 'loading';
-    const hasData = summaryState.status === 'ok' && !!summaryState.data;
-    const waitSecs = getCooldownRemaining();
-
-    const panel = document.createElement('section');
-    panel.className = 'dashboard-panel dashboard-panel-wide f5-report-summary';
-    panel.setAttribute('aria-label', 'AI executive summary');
-    panel.innerHTML = `
-      <div class="dashboard-panel-head">
-        <div>
-          <h2>AI executive summary</h2>
-          <p>Screening executive brief grounded in site wind resource, physics yield, and AI upper-range metrics</p>
-        </div>
-        <div class="f5-head-actions">
-          ${canGenerate && !isLoading
-            ? `<button type="button" class="btn sm ghost" data-f5-generate title="${hasData ? 'Refresh AI summary' : 'Generate AI summary'}" ${waitSecs > 0 ? 'disabled' : ''}><i data-lucide="refresh-cw"></i>${hasData ? 'Refresh' : 'Generate'}</button>`
-            : ''}
-        </div>
-      </div>
-      ${renderSummaryBody(site)}
-    `;
-    decorateRenderedLinks(panel);
-    bindSummaryActions(panel);
-    return panel;
-  }
-
-  function updateReportDashboardSummary(site, view, container) {
-    if (!site || !container) return;
-    if (view !== 'overview') return;
-
-    container.querySelectorAll('.f5-report-summary').forEach((node) => node.remove());
-
-    const panel = buildReportSummaryPanel(site);
-    const kpis = container.querySelector('.dashboard-kpis');
-    if (kpis) {
-      kpis.insertAdjacentElement('afterend', panel);
-    } else {
-      container.prepend(panel);
-    }
-    refreshIcons();
-  }
-
-  function syncOpenReportDialog() {
-    const dialog = document.getElementById('reportDialog');
-    if (!dialog?.open) return;
-    const site = store.site();
-    const container = document.getElementById('dashboardContent');
-    const activeBtn = document.querySelector('#dashboardNav [data-dashboard-view][aria-current="page"]');
-    const activeView = activeBtn?.dataset.dashboardView || 'overview';
-    updateReportDashboardSummary(site, activeView, container);
-  }
-
   function renderAll() {
     renderOverviewPanel();
-    syncOpenReportDialog();
   }
 
   function syncSiteStateFromStore(preserveStaleData = false) {
@@ -965,10 +895,6 @@ function mountF5Features() {
       };
       renderAll();
     }
-  });
-
-  store.on('ui:dashboard', ({ site, view, el }) => {
-    updateReportDashboardSummary(site, view, el);
   });
 
   Api.onChange((signedIn) => {

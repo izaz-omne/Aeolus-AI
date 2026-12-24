@@ -2629,7 +2629,7 @@ const app = {
   },
   setView(v) {
     // 'wind' is the 2D map with the Global Wind Atlas layer on top (display only)
-    const pane = v === 'wind' ? 'map' : v;
+    const pane = v === 'wind' || v === 'atlas' ? 'map' : v; // 'atlas': js/features/sea-atlas.js
     this.view = v; const st = $('#stage');
     st.classList.remove('mode-map', 'mode-split', 'mode-3d', 'mode-wind'); st.classList.add('mode-' + pane);
     if (v === 'wind') st.classList.add('mode-wind');
@@ -2637,6 +2637,7 @@ const app = {
     if (v !== '3d' && this.scene?.orbiting) this.scene.setOrbit(false);
     this.scene?.setVisible(pane !== 'map');
     this.windMap?.setVisible(v === 'wind');
+    this.atlas?.setVisible(v === 'atlas');
     this.syncOrbitButton();
     this.map?.setCamera(null, 0, false);
     requestAnimationFrame(() => {
@@ -2644,6 +2645,7 @@ const app = {
       if (pane === 'map' && this.map?.ready && !this.map.pick) {
         const s = store.site();
         if (v === 'wind') this.map.fitRegion(true);
+        else if (v === 'atlas') return; // the atlas frames the sea beside its panel
         else if (s) this.map.fitSite(s, false);
         else this.map.fitRegion(false);
       }
@@ -2665,7 +2667,8 @@ const UI = {
     const s = store.site(), el = $('#crumb');
     if (!s) { el.innerHTML = ''; return; }
     const m = MODELS[s.model];
-    el.innerHTML = `<span>Site</span><i data-lucide="chevron-right"></i><b>${esc(s.name)}</b><span class="mono">${s.lat.toFixed(5)}°, ${s.lon.toFixed(5)}°</span><span>·</span><span>${s.turbines.length} × ${m.name}</span>`;
+    el.innerHTML = `<b>${esc(s.name)}</b><span>${s.turbines.length} × ${m.name.replace(' class', '')}</span>`;
+    el.title = `${s.name} · ${s.lat.toFixed(5)}°, ${s.lon.toFixed(5)}°`;
     icons();
   },
   sites() {
@@ -2900,9 +2903,8 @@ function dashboardEmpty(message) {
   return `<div class="dashboard-empty">${esc(message)}</div>`;
 }
 
-/* The report is month by month, over the last 12 complete months. The rest of the dashboard keeps its 48-hour forecast. */
+/* The report covers the last 12 complete months. The rest of the dashboard keeps its 48-hour forecast. */
 const reportYears = new Map();
-let reportMonthKey = null; // "YYYY-MM"; null shows the latest month
 
 function reportYear(site) {
   const key = `${site.lat.toFixed(4)},${site.lon.toFixed(4)}`;
@@ -2944,17 +2946,6 @@ async function loadReportYear(siteId, lat, lon, entry) {
   if ($('#reportDialog').open && reportCurrentSite?.id === siteId) renderAssessmentDashboard(reportCurrentSite);
 }
 
-/* The month the report is showing. */
-function reportMonth(site) {
-  const year = reportYear(site);
-  if (year.status !== 'ok') return { status: year.status, error: year.error, data: null, months: [] };
-  const picked = year.months.find(item => item.key === reportMonthKey) || year.months[year.months.length - 1];
-  return { status: 'ok', error: null, data: { ...picked, elevation: year.elevation }, months: year.months };
-}
-
-const monthName = (key, options = { month: 'long', year: 'numeric' }) =>
-  new Date(`${key}-01T00:00:00Z`).toLocaleDateString('en-GB', { timeZone: 'UTC', ...options });
-
 function monthStats(site, months) {
   const model = MODELS[site.model], factor = Math.pow(model.H / 100, SHEAR), capacityMW = site.turbines.length * model.rated / 1000;
   return months.map(data => {
@@ -2967,73 +2958,6 @@ function monthStats(site, months) {
       direction: prevailingDir({ wind: { data } }),
     };
   });
-}
-
-/* Twelve bars, one for each month. Choosing a bar changes the month shown in the report. */
-function monthPicker(stats, selected) {
-  const top = Math.max(...stats.map(item => item.speed)) || 1;
-  return `<section class="dashboard-panel report-months">
-    <div class="dashboard-panel-head"><div><h2>Monthly report · ${esc(monthName(selected))}</h2><p>Average wind at hub height in each month, m/s. Choose a month to see its report.</p></div></div>
-    <div class="report-month-bars">${stats.map(item => `<button type="button" data-report-month="${item.key}" aria-pressed="${item.key === selected}" title="${esc(monthName(item.key))}: ${fmt(item.speed, 1)} m/s">
-      <span class="rm-value">${fmt(item.speed, 1)}</span><span class="rm-track"><i style="height:${Math.round(item.speed / top * 100)}%"></i></span>
-      <span class="rm-month">${esc(monthName(item.key, { month: 'short' }))}</span><span class="rm-year">${item.key.slice(0, 4)}</span></button>`).join('')}</div>
-  </section>`;
-}
-
-function monthTable(stats, selected) {
-  if (!stats.length) return '';
-  const hours = stats.reduce((sum, item) => sum + item.hours, 0);
-  const average = field => stats.reduce((sum, item) => sum + item[field] * item.hours, 0) / hours;
-  const mwh = value => Math.round(value).toLocaleString('en-US');
-  return `<section class="dashboard-panel dashboard-panel-wide">
-    <div class="dashboard-panel-head"><div><h2>Month by month</h2><p>${esc(monthName(stats[0].key))} to ${esc(monthName(stats[stats.length - 1].key))} · gross figures, before wake and electrical losses</p></div></div>
-    <div class="report-table-wrap"><table class="dashboard-table report-month-table"><thead><tr><th>Month</th><th class="numeric">Mean wind</th><th class="numeric">Capacity factor</th><th class="numeric">Gross energy</th><th class="numeric">Main direction</th></tr></thead><tbody>
-      ${stats.map(item => `<tr data-report-month="${item.key}" tabindex="0" class="${item.key === selected ? 'is-selected' : ''}">
-        <td>${esc(monthName(item.key))}</td><td class="numeric">${fmt(item.speed, 1)} m/s</td><td class="numeric">${fmt(item.cf * 100, 1)}%</td>
-        <td class="numeric">${mwh(item.energy)} MWh</td><td class="numeric">${Math.round(item.direction)}° ${compassName(item.direction)}</td></tr>`).join('')}
-      <tr class="is-total"><td>12 months</td><td class="numeric">${fmt(average('speed'), 1)} m/s</td><td class="numeric">${fmt(average('cf') * 100, 1)}%</td><td class="numeric">${mwh(stats.reduce((sum, item) => sum + item.energy, 0))} MWh</td><td class="numeric">—</td></tr>
-    </tbody></table></div>
-  </section>`;
-}
-
-const reportDate = time => new Date(time).toLocaleDateString('en-GB', { timeZone: 'UTC', day: 'numeric', month: 'short' });
-
-/* One point per day (UTC): the average hub-height wind speed. */
-function dashboardMonthChart(site, month, detailed = false) {
-  if (month.status !== 'ok') {
-    return dashboardEmpty(month.status === 'loading' ? 'Loading a year of wind data…' : `Wind history is unavailable: ${month.error}. Close and reopen the report to try again.`);
-  }
-  const model = MODELS[site.model], factor = Math.pow(model.H / 100, SHEAR), days = new Map();
-  month.data.time.forEach((time, i) => {
-    const day = new Date(time).toISOString().slice(0, 10);
-    if (!days.has(day)) days.set(day, []);
-    days.get(day).push(month.data.s100[i] * factor);
-  });
-  const points = [...days].map(([day, speeds]) => ({ time: Date.parse(day), speed: speeds.reduce((a, v) => a + v, 0) / speeds.length }));
-  const width = 760, height = detailed ? 286 : 250, left = 48, right = 18, top = 18, bottom = 38;
-  const maxSpeed = Math.max(15, Math.ceil(Math.max(...points.map(p => p.speed)) / 5) * 5);
-  const x = index => left + index / Math.max(1, points.length - 1) * (width - left - right);
-  const y = speed => top + (1 - speed / maxSpeed) * (height - top - bottom);
-  let grid = '';
-  for (let tick = 0; tick <= maxSpeed; tick += 5) {
-    grid += `<line class="chart-grid" x1="${left}" x2="${width - right}" y1="${y(tick)}" y2="${y(tick)}"></line>
-      <text x="${left - 8}" y="${y(tick) + 4}" text-anchor="end">${tick}</text>`;
-  }
-  [...new Set([0, 1, 2, 3, 4].map(step => Math.round(step * (points.length - 1) / 4)))].forEach(index => {
-    grid += `<text x="${x(index)}" y="${height - 10}" text-anchor="${index === 0 ? 'start' : index === points.length - 1 ? 'end' : 'middle'}">${reportDate(points[index].time)}</text>`;
-  });
-  const references = [
-    { value: model.vin, label: 'Cut-in', className: 'chart-cut-in' },
-    { value: model.vr, label: 'Rated', className: 'chart-rated' },
-  ].filter(item => item.value < maxSpeed).map(item =>
-    `<line class="${item.className}" x1="${left}" x2="${width - right}" y1="${y(item.value)}" y2="${y(item.value)}"></line>
-    <text x="${width - right - 4}" y="${y(item.value) - 4}" text-anchor="end">${item.label} ${item.value} m/s</text>`
-  ).join('');
-  const path = points.map((p, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)},${y(p.speed).toFixed(1)}`).join(' ');
-  const dots = points.map((p, index) => `<circle class="dashboard-chart-point" cx="${x(index)}" cy="${y(p.speed)}" r="2.8"><title>${reportDate(p.time)} · daily average ${fmt(p.speed, 1)} m/s</title></circle>`).join('');
-  return `<div class="dashboard-chart-wrap"><svg class="dashboard-chart" viewBox="0 0 ${width} ${height}" role="img" aria-label="Daily average hub-height wind speed in ${monthName(month.data.key)}, metres per second">
-    ${grid}${references}<line class="chart-axis" x1="${left}" x2="${width - right}" y1="${height - bottom}" y2="${height - bottom}"></line>
-    <path class="chart-line" d="${path}"></path>${dots}</svg></div>`;
 }
 
 function dashboardLayoutSvg(site) {
@@ -3069,50 +2993,12 @@ function dashboardLayoutSvg(site) {
     ${turbines}</svg>`;
 }
 
-function dashboardMetric(label, value, unit, note, title) {
-  return `<div class="dashboard-kpi" title="${esc(title || note)}">
-    <div class="dashboard-kpi-label">${esc(label)}</div>
-    <strong class="dashboard-kpi-value">${esc(value)}${unit ? `<span class="dashboard-kpi-unit">${esc(unit)}</span>` : ''}</strong>
-    <div class="dashboard-kpi-note">${esc(note)}</div>
-  </div>`;
-}
-
-function dashboardTurbineRows(site) {
-  return site.turbines.map(turbine => {
-    const nearest = nearestNeighbour(site, turbine);
-    const state = turbine.outside ? 'Outside boundary' : turbine.manual ? 'Repositioned' : 'Generated';
-    return `<tr data-dashboard-turbine="${esc(turbine.id)}" tabindex="0" role="button" aria-label="Select turbine ${esc(turbine.id)}">
-      <td>${esc(turbine.id)}</td><td class="numeric">${turbine.lat.toFixed(5)}, ${turbine.lon.toFixed(5)}</td>
-      <td class="numeric">${Number.isFinite(nearest.dist) ? `${fmt(nearest.dist, 0)} m` : '—'}</td><td>${state}</td>
-    </tr>`;
-  }).join('');
-}
-
 function renderAssessmentDashboard(site) {
   if (!site) return;
   const model = MODELS[site.model];
   if (!model) return;
-  const count = site.turbines.length;
-  const capacityMW = count * model.rated / 1000;
-  const month = reportMonth(site);
-  const forecast = month.status === 'ok' && month.data;
-  // The wind helpers expect a site's wind record, so give them the month in that shape.
-  const monthSite = { ...site, wind: { status: month.status, data: month.data } };
-  const hubFactor = Math.pow(model.H / 100, SHEAR);
-  const forecastSpeeds = forecast ? month.data.s100.map(speed => speed * hubFactor) : [];
-  const meanSpeed = forecastSpeeds.length ? forecastSpeeds.reduce((sum, speed) => sum + speed, 0) / forecastSpeeds.length : NaN;
-  const forecastCF = forecastSpeeds.length
-    ? forecastSpeeds.reduce((sum, speed) => sum + powerKW(model, speed), 0) / forecastSpeeds.length / model.rated
-    : NaN;
-  const outputMW = forecastCF * capacityMW;
-  const energyMWh = forecast ? outputMW * forecastSpeeds.length : NaN;
-  const direction = forecast ? prevailingDir(monthSite) : NaN;
-  const period = forecast ? monthName(month.data.key) : 'Unavailable';
-  const stats = forecast ? monthStats(site, month.months) : [];
-  const area = Math.PI * (site.radius / 1000) ** 2;
-  const spacing = layoutStats(site), layout = site.layoutInfo?.spacing || null;
-  const status = forecast ? `Showing ${period}`
-    : month.status === 'loading' ? 'Loading wind history' : 'Wind data unavailable';
+  const year = ['lab', 'agents', 'limitations'].includes(dashboardActiveView) ? null : reportYear(site);
+  const status = !year ? '' : year.status === 'ok' ? 'Last 12 complete months' : year.status === 'loading' ? 'Loading wind history' : 'Wind data unavailable';
   const siteSelect = $('#dashboardSiteSelect');
   siteSelect.innerHTML = store.sites.map(item => {
     const itemModel = MODELS[item.model];
@@ -3125,17 +3011,17 @@ function renderAssessmentDashboard(site) {
   $('#dashboardSiteStatus').textContent = status;
 
   const descriptions = {
-    overview: ['Wind site overview', `Monthly wind report · ${period}.`],
-    resource: ['Site & wind resource', 'Site configuration and the wind data currently available for this location.'],
-    direction: ['Wind direction analysis', `Direction distribution · ${period}.`],
-    turbines: ['Turbine selection & layout', 'Configured generic turbine class, model comparison, spacing and current positions.'],
+    overview: ['Wind site overview', 'The last 12 months at a glance.'],
+    resource: ['Site & wind', 'The place and its wind, month by month.'],
+    direction: ['Wind direction', 'Where the wind comes from in every month.'],
+    turbines: ['Turbine selection & layout', 'Your layout, and the three turbine classes in the wind of this site.'],
     aep: ['10-year energy', 'What this site would have made in each of the last ten years.'],
     economics: ['Economics', 'Project value, cost of energy and what would change them.'],
     climate: ['Seasons & climate', 'The monsoon, the calm months and ten years of monthly wind.'],
-    limitations: ['Limitations & next steps', 'What this screening view cannot establish and what a fuller assessment needs.'],
-    lab: ['Analytics lab', 'Server-side economics, lakehouse analytics and the simulated anomaly lab.'],
-    agents: ['AI agents', 'Specialist agents that answer only from the platform’s own tools.'],
-    basis: ['Method & data', 'Sources, assumptions and calculations used by this site dashboard.'],
+    limitations: ['Limitations & next steps', 'How solid each part is, and what comes next.'],
+    lab: ['Analytics lab', 'Test the project: chance of profit, price against cost, site against site.'],
+    agents: ['AI agents', 'Give the team a job and watch who works on it.'],
+    basis: ['Method & data', 'How the wind of this site becomes energy and money.'],
   };
   const [title, description] = descriptions[dashboardActiveView] || descriptions.overview;
   $('#dashboardTitle').textContent = title;
@@ -3144,201 +3030,8 @@ function renderAssessmentDashboard(site) {
     button.setAttribute('aria-current', button.dataset.dashboardView === dashboardActiveView ? 'page' : 'false');
   });
 
-  const metrics = [
-    dashboardMetric('Installed capacity', fmt(capacityMW, 1), 'MW', `${count} × ${model.name}`, 'Calculated from the configured turbine count and rated power.'),
-    dashboardMetric('Turbines', String(count), '', `${model.D} m rotor · ${model.H} m hub`, 'Count and dimensions come from the selected turbine class.'),
-    dashboardMetric('Mean hub-height wind', forecast ? fmt(meanSpeed, 1) : '—', forecast ? 'm/s' : '', forecast ? `${period} average · ${Math.round(direction)}° ${compassName(direction)}` : status, 'Average of the hourly values for the chosen month, adjusted from 100 m using the app’s 0.143 shear exponent.'),
-    dashboardMetric('Gross capacity factor', Number.isFinite(forecastCF) ? fmt(forecastCF * 100, 1) : '—', Number.isFinite(forecastCF) ? '%' : '', `${period} · no wake losses`, 'Mean generic power-curve output over the chosen month, before wake and electrical losses.'),
-  ].join('');
-  const windChart = dashboardMonthChart(site, month);
-  const rose = forecast ? windRose(monthSite, `${month.data.d100.length} hours in ${period}, hub height. Not long-term climatology.`)
-    : dashboardEmpty(month.status === 'loading' ? 'Loading wind direction data…' : 'Wind direction data is unavailable.');
-  const minSpacing = Number.isFinite(spacing.minNN_D) ? fmt(spacing.minNN_D * model.D, 0) : '—';
-  const averageSpacing = Number.isFinite(spacing.meanNN_D) ? fmt(spacing.meanNN_D * model.D, 0) : '—';
-  const meanSpeedText = Number.isFinite(meanSpeed) ? `${fmt(meanSpeed, 1)} m/s` : '—';
-  const directionText = Number.isFinite(direction) ? `${Math.round(direction)}° ${compassName(direction)}` : '—';
-  const outputText = Number.isFinite(outputMW) ? `${fmt(outputMW, 2)} MW` : '—';
-  const energyText = Number.isFinite(energyMWh) ? `${Math.round(energyMWh).toLocaleString('en-US')} MWh` : '—';
-  const siteDetails = `<dl class="dashboard-reading">
-    <dt>Average output</dt><dd>${outputText}</dd>
-    <dt>Gross energy this month</dt><dd>${energyText}</dd>
-    <dt>Mean wind this month</dt><dd>${meanSpeedText}</dd>
-    <dt>Energy-weighted direction</dt><dd>${directionText}</dd>
-    <dt>Site area</dt><dd>${fmt(area, 2)} km²</dd>
-    <dt>Nearest turbine spacing</dt><dd>${minSpacing} m</dd>
-  </dl>`;
-  const layoutSummary = layout
-    ? `${fmt(layout[0] * model.D, 0)} m crosswind × ${fmt(layout[1] * model.D, 0)} m downwind (layout target)`
-    : 'Spacing target unavailable';
-  const allRows = dashboardTurbineRows(site);
-  const windSourceText = forecast ? 'Open-Meteo history · 100 m hourly modelled wind' : 'Unavailable';
-  const forecastRange = forecast ? `${period} (UTC)` : 'Unavailable';
-  const minimumForecastWind = forecastSpeeds.length ? fmt(Math.min(...forecastSpeeds), 1) : '—';
-  const maximumForecastWind = forecastSpeeds.length ? fmt(Math.max(...forecastSpeeds), 1) : '—';
-  const gridElevation = forecast && Number.isFinite(month.data.elevation) ? `${fmt(month.data.elevation, 0)} m` : 'Unavailable';
-  const candidateRows = Object.values(MODELS).map(candidate => {
-    const factor = Math.pow(candidate.H / 100, SHEAR);
-    const candidateOutput = forecast ? month.data.s100.reduce((sum, speed) => sum + powerKW(candidate, speed * factor), 0) / month.data.s100.length : NaN;
-    const candidateCapacity = count * candidate.rated / 1000;
-    return `<tr><td>${esc(candidate.name)}${candidate.id === model.id ? ' · configured' : ''}</td>
-      <td class="numeric">${fmt(candidate.rated / 1000, 1)} MW</td>
-      <td class="numeric">${fmt(candidate.D, 0)} m</td><td class="numeric">${fmt(candidate.H, 0)} m</td>
-      <td class="numeric">${Number.isFinite(candidateOutput) ? `${fmt(candidateOutput, 0)} kW / turbine` : '—'}</td>
-      <td class="numeric">${fmt(candidateCapacity, 1)} MW</td></tr>`;
-  }).join('');
-
-  const views = {
-    overview: `<div class="dashboard-kpis">${metrics}</div>
-      <div class="dashboard-grid">
-        <section class="dashboard-panel">
-          <div class="dashboard-panel-head"><div><h2>Daily wind · ${esc(period)}</h2><p>Daily average · UTC</p></div></div>
-          ${windChart}<p class="dashboard-note">Modelled wind, not site measurements. One year is not a long-term wind-resource assessment.</p>
-        </section>
-        <section class="dashboard-panel dashboard-rose">
-          <div class="dashboard-panel-head"><div><h2>Wind direction · ${esc(period)}</h2><p>Speed bands by direction</p></div></div>
-          ${rose}
-        </section>
-        ${monthTable(stats, month.data?.key)}
-        <section class="dashboard-panel">
-          <div class="dashboard-panel-head"><div><h2>Turbine layout</h2><p>${count} positions · north up</p></div></div>
-          ${dashboardLayoutSvg(site)}<p class="dashboard-note">Select a turbine to highlight it in the map and 3D view.</p>
-        </section>
-        <section class="dashboard-panel">
-          <div class="dashboard-panel-head"><div><h2>Site readings</h2><p>${esc(status)}</p></div></div>
-          ${siteDetails}<p class="dashboard-note">Spacing target: ${layoutSummary} · site radius ${fmt(site.radius / 1000, 2)} km.</p>
-        </section>
-      </div>`,
-    resource: `<div class="dashboard-grid">
-      <section class="dashboard-panel">
-        <div class="dashboard-panel-head"><div><h2>Site characteristics</h2><p>Current site configuration</p></div></div>
-        <dl class="dashboard-reading">
-          <dt>Location</dt><dd>${esc(dashboardCoordinates(site))}</dd>
-          <dt>Configured boundary radius</dt><dd>${fmt(site.radius / 1000, 2)} km</dd>
-          <dt>Boundary area</dt><dd>${fmt(area, 2)} km²</dd>
-          <dt>Turbines / installed capacity</dt><dd>${count} / ${fmt(capacityMW, 1)} MW</dd>
-          <dt>Configured hub height</dt><dd>${fmt(model.H, 0)} m</dd>
-          <dt>Wind-grid elevation</dt><dd>${gridElevation}</dd>
-          <dt>Terrain class / coast distance</dt><dd>Not assessed</dd>
-        </dl>
-      </section>
-      <section class="dashboard-panel">
-        <div class="dashboard-panel-head"><div><h2>Available wind resource data</h2><p>${esc(status)}</p></div></div>
-        <dl class="dashboard-reading">
-          <dt>Wind source</dt><dd>${windSourceText}</dd>
-          <dt>Available window</dt><dd>${esc(forecastRange)}</dd>
-          <dt>Mean hub-height wind</dt><dd>${meanSpeedText}</dd>
-          <dt>Hourly range at hub</dt><dd>${minimumForecastWind}–${maximumForecastWind} m/s</dd>
-          <dt>Height adjustment</dt><dd>100 m to ${fmt(model.H, 0)} m · α = 0.143</dd>
-        </dl>
-      </section>
-      <section class="dashboard-panel dashboard-panel-wide">
-        <div class="dashboard-panel-head"><div><h2>Daily wind · ${esc(period)}</h2><p>Daily average wind speed at hub height · UTC</p></div></div>
-        ${dashboardMonthChart(site, month, true)}
-        <p class="dashboard-note">One year of modelled wind is not a multi-year wind-resource analysis. See 10-year energy and Seasons &amp; climate for the long-term record.</p>
-      </section>
-      <section class="dashboard-panel dashboard-panel-wide">
-        <div class="dashboard-source-note">Long-term measurements, terrain classification and site-specific bias correction are not loaded for this site. </div>
-      </section>
-    </div>`,
-    direction: `<div class="dashboard-grid">
-      <section class="dashboard-panel dashboard-rose">
-        <div class="dashboard-panel-head"><div><h2>Wind rose · ${esc(period)}</h2><p>Hours from the month grouped into 16 direction sectors and speed bands</p></div></div>
-        ${rose}
-      </section>
-      <section class="dashboard-panel">
-        <div class="dashboard-panel-head"><div><h2>Direction summary</h2><p>Calculated only from the chosen month</p></div></div>
-        <dl class="dashboard-reading">
-          <dt>Energy-weighted direction</dt><dd>${directionText}</dd>
-          <dt>Period</dt><dd>${esc(forecastRange)}</dd>
-          <dt>Hours of data</dt><dd>${forecast ? month.data.d100.length : 'Unavailable'}</dd>
-        </dl>
-        <p class="dashboard-note">The wind rose describes one month, not a long-term prevailing direction.</p>
-      </section>
-      ${monthTable(stats, month.data?.key)}
-    </div>`,
-    turbines: `<div class="dashboard-grid">
-      <section class="dashboard-panel">
-        <div class="dashboard-panel-head"><div><h2>Site layout</h2><p>${count} turbines · radius ${fmt(site.radius / 1000, 2)} km · north up</p></div></div>
-        ${dashboardLayoutSvg(site)}
-        <div class="dashboard-layout-legend" aria-label="Turbine layout legend">
-          <span><i></i>Generated</span><span><i class="manual"></i>Repositioned</span>
-          <span><i class="outside"></i>Outside boundary</span><span><i class="selected"></i>Selected</span>
-        </div>
-        <p class="dashboard-note">Select a marker to highlight that turbine in the map and 3D view.</p>
-      </section>
-      <section class="dashboard-panel">
-        <div class="dashboard-panel-head"><div><h2>Turbine class</h2><p>${esc(model.name)}</p></div></div>
-        <dl class="dashboard-reading">
-          <dt>Rated power</dt><dd>${fmt(model.rated / 1000, 1)} MW</dd>
-          <dt>Rotor diameter</dt><dd>${fmt(model.D, 0)} m</dd>
-          <dt>Hub height</dt><dd>${fmt(model.H, 0)} m</dd>
-          <dt>Cut-in / rated / cut-out</dt><dd>${fmt(model.vin, 1)} / ${fmt(model.vr, 1)} / ${fmt(model.vout, 1)} m/s</dd>
-          <dt>Installed capacity</dt><dd>${fmt(capacityMW, 1)} MW</dd>
-          <dt>Layout spacing target</dt><dd>${layoutSummary}</dd>
-          <dt>Observed min. spacing</dt><dd>${minSpacing} m</dd>
-          <dt>Mean nearest-neighbour spacing</dt><dd>${averageSpacing} m</dd>
-        </dl>
-      </section>
-      <section class="dashboard-panel dashboard-panel-wide">
-        <div class="dashboard-panel-head"><div><h2>Available generic turbine classes</h2><p>Average power in ${esc(period)}; no vendor ranking or site-specific score</p></div></div>
-        <div class="report-table-wrap"><table class="dashboard-table"><thead><tr><th>Class</th><th class="numeric">Rated power</th><th class="numeric">Rotor</th><th class="numeric">Hub</th><th class="numeric">Average output</th><th class="numeric">Capacity at ${count} units</th></tr></thead><tbody>${candidateRows}</tbody></table></div>
-        <p class="dashboard-note">Outputs use the app’s generic power curves on the chosen month of wind, before wakes and electrical losses. They are not vendor comparisons or a turbine recommendation.</p>
-      </section>
-      <section class="dashboard-panel dashboard-panel-wide">
-        <div class="dashboard-panel-head"><div><h2>Turbine positions</h2><p>Coordinates and nearest neighbour distance from the current layout.</p></div></div>
-        <div class="report-table-wrap"><table class="dashboard-table"><thead><tr><th>Turbine</th><th class="numeric">Latitude, longitude</th><th class="numeric">Nearest neighbour</th><th>Placement</th></tr></thead><tbody>${allRows || '<tr><td colspan="4">No turbines placed.</td></tr>'}</tbody></table></div>
-      </section>
-    </div>`,
-    // js/features/report-deep.js draws these three
-    aep: '', climate: '', economics: '',
-    limitations: `<div class="dashboard-grid">
-      <section class="dashboard-panel dashboard-panel-wide">
-        <div class="dashboard-panel-head"><div><h2>Known limitations</h2><p>Current application scope for ${esc(site.name || 'this site')}</p></div></div>
-        <div class="report-table-wrap"><table class="dashboard-table"><thead><tr><th>Limitation</th><th>Effect</th><th>What is needed</th></tr></thead><tbody>
-          <tr><td>All wind is modelled, none is measured here</td><td>P50 and P90 show only the change from year to year, not the full uncertainty</td><td>At least 12 months of measurements at hub height</td></tr>
-          <tr><td>Fixed shear exponent (α = 0.143)</td><td>Does not represent site-specific vertical wind profile</td><td>Hub-height measurements and site-specific shear analysis</td></tr>
-          <tr><td>Generic turbine power curves</td><td>No vendor, air-density, turbulence, or IEC site suitability assessment</td><td>Vendor power curves and turbine suitability review</td></tr>
-          <tr><td>No wake or electrical loss model</td><td>Gross output may exceed net delivered energy</td><td>Validated wake and plant-loss modelling</td></tr>
-          <tr><td>No climate, cyclone, or grid assessment</td><td>Climate variability, extreme events, and export capacity are unknown</td><td>Climate study, cyclone hazard, and grid interconnection studies</td></tr>
-          <tr><td>Screening layout only</td><td>No land rights, environmental, geotechnical, or permitting checks</td><td>Site surveys, constraints review, and engineering design</td></tr>
-        </tbody></table></div>
-      </section>
-      <section class="dashboard-panel dashboard-panel-wide">
-        <div class="dashboard-panel-head"><div><h2>Recommended next steps</h2><p>Before treating this view as an investment-grade assessment</p></div></div>
-        <ol class="dashboard-next-steps">
-          <li>Collect at least 12 months of hub-height met-mast or lidar data and correlate it to a long-term reference.</li>
-          <li>Commission high-resolution coastal or terrain modelling and calibrate it against local measurements.</li>
-          <li>Obtain vendor-specific turbine curves and run wake, electrical-loss, and uncertainty analyses.</li>
-          <li>Assess cyclone exposure, environmental constraints, foundations, land or seabed rights, and permitting.</li>
-          <li>Complete grid-connection and accredited pre-construction energy-yield studies before financial decisions.</li>
-        </ol>
-        <p class="dashboard-note">These are general assessment steps, not a finding that any particular site is suitable.</p>
-      </section>
-    </div>`,
-    lab: '<div class="dashboard-section-list" id="labRoot"></div>',
-    agents: '<div class="dashboard-section-list" id="agentsRoot"></div>',
-    basis: `<div class="dashboard-section-list">
-      <section class="dashboard-panel">
-        <div class="dashboard-panel-head"><div><h2>What this screen measures</h2><p>Values are calculated from the selected site’s current model and one month of modelled wind.</p></div></div>
-        <dl class="dashboard-reading">
-          <dt>Wind source</dt><dd>${windSourceText}</dd>
-          <dt>Period</dt><dd>${forecast ? `${period} · ${month.data.s100.length} hourly points` : '—'}</dd>
-          <dt>Height adjustment</dt><dd>Power law · α = 0.143</dd>
-          <dt>Turbine power curve</dt><dd>Generic class curve · ${esc(model.name)}</dd>
-          <dt>Capacity factor</dt><dd>${Number.isFinite(forecastCF) ? `${fmt(forecastCF * 100, 1)}% gross in ${period}` : 'Not available'}</dd>
-          <dt>Wake / electrical losses</dt><dd>Not modelled</dd>
-          <dt>Wind direction summary</dt><dd>${forecast ? 'Energy-weighted over the chosen month' : 'Unavailable'}</dd>
-        </dl>
-      </section>
-      <section class="dashboard-panel">
-        <div class="dashboard-panel-head"><div><h2>Assessment boundary</h2><p>Screening dashboard, not a bankable yield assessment</p></div></div>
-        <div class="dashboard-source-note">Net energy after losses, full uncertainty, cyclone loads, grid capacity and vendor rankings need site-specific data and validated models, so they are not shown.</div>
-        <p class="dashboard-note">The PDF report is made from the same data: use <b>Preview PDF</b> or <b>Download PDF</b> in the header.</p>
-      </section>
-    </div>`,
-  };
-  const withPicker = forecast && ['overview', 'resource', 'direction', 'turbines', 'basis'].includes(dashboardActiveView);
-  $('#dashboardContent').innerHTML = (withPicker ? monthPicker(stats, month.data.key) : '') + (views[dashboardActiveView] || views.overview);
+  // js/features/report-visuals.js, report-deep.js and lab-agents.js draw the pages
+  $('#dashboardContent').replaceChildren();
   store.emit('ui:dashboard', { site, view: dashboardActiveView, el: $('#dashboardContent') });
   icons();
 }
@@ -3788,7 +3481,6 @@ function openSiteReport(site) {
   reportCurrentSite = site;
   // Opening the report again retries wind data that failed to load.
   reportYears.forEach((entry, key) => { if (entry.status === 'error') reportYears.delete(key); });
-  reportMonthKey = null;
   dashboardActiveView = 'overview';
   updateReportSiteCard(site);
   renderAssessmentDashboard(site);
@@ -3900,26 +3592,13 @@ $('#dashboardNav').addEventListener('click', event => {
   if (!button) return;
   dashboardActiveView = button.dataset.dashboardView;
   renderAssessmentDashboard(reportCurrentSite);
+  document.querySelector('.dashboard-main')?.scrollTo(0, 0); // every page starts at its top
 });
 $('#dashboardSiteSelect').addEventListener('change', event => {
   const site = store.site(event.target.value);
   if (site) store.selectSite(site.id);
 });
 function activateDashboardElement(target) {
-  const point = target.closest('[data-dashboard-hour]');
-  if (point) {
-    const site = store.site();
-    if (site && site.wind.data) store.setWindHour(site.id, Number(point.dataset.dashboardHour));
-    return true;
-  }
-  const picked = target.closest('[data-report-month]');
-  if (picked) {
-    reportMonthKey = picked.dataset.reportMonth;
-    const tag = picked.tagName.toLowerCase();
-    renderAssessmentDashboard(reportCurrentSite);
-    $(`#dashboardContent ${tag}[data-report-month="${reportMonthKey}"]`)?.focus({ preventScroll: true });
-    return true;
-  }
   const turbine = target.closest('[data-dashboard-turbine]');
   if (!turbine) return false;
   store.selectTurbine(turbine.dataset.dashboardTurbine, store.site()?.id, 'dashboard');
@@ -3930,7 +3609,7 @@ $('#dashboardContent').addEventListener('click', event => {
 });
 $('#dashboardContent').addEventListener('keydown', event => {
   if (event.key !== 'Enter' && event.key !== ' ') return;
-  const target = event.target.closest('[data-dashboard-hour], [data-dashboard-turbine], [data-report-month]');
+  const target = event.target.closest('[data-dashboard-turbine]');
   if (!target) return;
   event.preventDefault();
   activateDashboardElement(target);
@@ -4286,7 +3965,7 @@ function boot() {
   app.capacityMW = s => s.turbines.length * MODELS[s.model].rated / 1000; // used by js/features/finance.js
   window.app = app; window.store = store; app.toast = toast;
   // The report pages and the PDF (js/features/report-*.js) use the same turbine and wind helpers.
-  window.AEOLUS_REPORT = { models: MODELS, powerKW, shear: SHEAR, year: reportYear, monthStats, layoutStats };
+  window.AEOLUS_REPORT = { models: MODELS, powerKW, shear: SHEAR, year: reportYear, monthStats, layoutStats, layoutSvg: dashboardLayoutSvg, nearest: nearestNeighbour };
   app.siteSync = SiteSync;
   app.assistant = Assistant;
   const gl = webglAvailable();

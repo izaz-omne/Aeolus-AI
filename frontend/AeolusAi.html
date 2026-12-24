@@ -23,6 +23,7 @@
 </script>
 <link rel="stylesheet" href="/css/app.css">
 <link rel="stylesheet" href="/css/ai.css">
+<link rel="stylesheet" href="/css/ai-2.css">
 </head>
 <body class="right-closed">
 <div id="app">
@@ -32,29 +33,35 @@
       <div class="brand-text"><span class="brand-name">AEOLUS</span><span class="brand-sub">Wind Farm Digital Twin</span></div>
     </a>
     <div class="crumb" id="crumb"></div>
+    <button type="button" class="ai-score" id="aiScore" hidden></button>
+    <button type="button" class="ai-bar" id="aiBar" aria-haspopup="dialog" title="Ask the AI or open anything (Ctrl K)"><i data-lucide="sparkles"></i><span data-hint>Ask anything</span><kbd>Ctrl K</kbd></button>
     <div class="top-controls">
       <div class="seg" id="viewSeg" role="tablist" aria-label="Workspace view">
         <button data-view="map" title="Full-screen 2D geographic map"><i data-lucide="map"></i><span>2D</span></button>
         <button data-view="3d" title="Full-screen 3D digital twin"><i data-lucide="box"></i><span>3D</span></button>
         <button data-view="wind" title="Wind map: Global Wind Atlas mean wind speed at 100 m (display only)"><i data-lucide="wind"></i><span>Wind map</span></button>
+        <button data-view="atlas" class="is-ai" title="AI Sea Atlas: where to build, wind partners, zones and limits of the whole sea"><i data-lucide="sparkles"></i><span>Atlas</span></button>
       </div>
-      <div class="seg" aria-label="Camera controls">
+      <div class="seg orbit-seg" aria-label="Camera controls">
         <button type="button" id="orbitBtn" title="Available only in 3D view" aria-label="Toggle automatic 3D camera orbit" aria-pressed="false" disabled><i data-lucide="rotate-cw"></i><span>Orbit</span></button>
       </div>
-      <div class="seg" id="baseSeg" aria-label="Basemap">
-        <button data-base="satellite" title="Satellite imagery (Esri)"><i data-lucide="satellite"></i><span>Satellite</span></button>
-        <button data-base="streets" title="Street map (CARTO / OSM)"><i data-lucide="route"></i><span>Streets</span></button>
-        <button data-base="topo" title="Topographic map (OpenTopoMap)"><i data-lucide="mountain"></i><span>Topo</span></button>
-        <button data-base="dark" title="Dark (CARTO / OSM)"><i data-lucide="moon-star"></i><span>Dark</span></button>
+      <button type="button" class="btn sm map-style-btn" popovertarget="mapMenu" title="Map style, terrain and quality"><i data-lucide="layers"></i><span>Map style</span></button>
+      <div class="settings-menu map-menu" id="mapMenu" popover aria-label="Map style">
+        <div class="seg" id="baseSeg" aria-label="Basemap">
+          <button data-base="satellite" title="Satellite imagery (Esri)"><i data-lucide="satellite"></i><span>Satellite</span></button>
+          <button data-base="streets" title="Street map (CARTO / OSM)"><i data-lucide="route"></i><span>Streets</span></button>
+          <button data-base="topo" title="Topographic map (OpenTopoMap)"><i data-lucide="mountain"></i><span>Topo</span></button>
+          <button data-base="dark" title="Dark (CARTO / OSM)"><i data-lucide="moon-star"></i><span>Dark</span></button>
+        </div>
+        <div class="seg" id="terrainSeg" aria-label="Terrain display">
+          <button type="button" id="mapTerrainToggle" hidden title="Toggle 3D terrain relief; elevation from AWS Terrain Tiles" aria-label="Toggle 3D terrain" aria-pressed="false"><i data-lucide="mountain-snow"></i><span>3D Terrain</span></button>
+        </div>
+        <label class="qsel" title="Rendering quality"><i data-lucide="gauge"></i>
+          <select id="qualitySel" aria-label="Rendering quality">
+            <option value="auto">Auto</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
+          </select>
+        </label>
       </div>
-      <div class="seg" id="terrainSeg" aria-label="Terrain display">
-        <button type="button" id="mapTerrainToggle" hidden title="Toggle 3D terrain relief; elevation from AWS Terrain Tiles" aria-label="Toggle 3D terrain" aria-pressed="false"><i data-lucide="mountain-snow"></i><span>3D Terrain</span></button>
-      </div>
-      <label class="qsel" title="Rendering quality"><i data-lucide="gauge"></i>
-        <select id="qualitySel" aria-label="Rendering quality">
-          <option value="auto">Auto</option><option value="high">High</option><option value="medium">Medium</option><option value="low">Low</option>
-        </select>
-      </label>
       <button type="button" class="btn sm auth-btn" id="authStatusBtn" popovertarget="settingsMenu" title="Account and sign in"><span class="auth-dot" aria-hidden="true"></span><span id="authStatusLabel">Sign in</span></button>
       <button type="button" class="icon-btn" id="settingsBtn" popovertarget="settingsMenu" title="Settings" aria-label="Settings"><i data-lucide="settings"></i></button>
       <div class="settings-menu" id="settingsMenu" popover aria-label="Settings">
@@ -193,6 +200,10 @@
       </div>
     </aside>
   </main>
+  <dialog class="palette" id="aiPalette" aria-label="Ask the AI or open anything">
+    <div class="pal-in"><i data-lucide="sparkles"></i><input type="text" role="combobox" aria-expanded="true" aria-controls="palList" aria-label="Ask the AI or open anything" placeholder="Ask, or type 60 MW near Kutubdia, wind in July, build 2 GW…" autocomplete="off" maxlength="300"></div>
+    <div id="palList" role="listbox" aria-label="Actions"></div>
+  </dialog>
   <div class="toasts" id="toasts" aria-live="polite"></div>
 </div>
 <dialog id="dashboardTour" aria-labelledby="dashboardTourTitle" aria-describedby="dashboardTourDescription">
@@ -327,12 +338,15 @@
 <script type="module" src="/js/features/polish-demo.js"></script>
 <script type="module" src="/js/features/finance.js"></script>
 <script type="module" src="/js/features/ai-copilot.js"></script>
+<script type="module" src="/js/features/report-visuals.js"></script>
 <script type="module" src="/js/features/report-deep.js"></script>
 <script type="module" src="/js/features/advisor-panel.js"></script>
 <script type="module" src="/js/features/forecast-panel.js"></script>
 <script type="module" src="/js/features/lab-agents.js"></script>
 <script type="module" src="/js/features/wind-map.js"></script>
 <script type="module" src="/js/features/dashboard-commands.js"></script>
+<script type="module" src="/js/features/sea-atlas.js"></script>
+<script type="module" src="/js/features/command-bar.js"></script>
 <script src="/js/app-2.js"></script>
 <!-- broken-img-handler -->
 <script src="/js/app-3.js"></script>

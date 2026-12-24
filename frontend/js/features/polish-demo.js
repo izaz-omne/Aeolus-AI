@@ -14,9 +14,9 @@ function escapeHtml(value) {
 /**
  * Build a consistent non-bankable screening disclaimer footer for #dashboardView.
  */
-export function buildReportDisclaimerMarkup(siteName = '', view = 'overview') {
+export function buildReportDisclaimerMarkup(siteName = '') {
   const cleanName = String(siteName ?? '').trim();
-  const scopeLabel = cleanName ? `${cleanName} (${view || 'overview'})` : 'this screening report';
+  const scopeLabel = cleanName || 'this screening report';
   return `<div class="f7-report-disclaimer" role="note" aria-label="Screening data disclaimer">
     <i data-lucide="info"></i>
     <div>
@@ -152,7 +152,7 @@ function mountF7Polish() {
   function appendDashboardDisclaimer(site, view, container) {
     if (!container) return;
     container.querySelectorAll('.f7-report-disclaimer').forEach((n) => n.remove());
-    container.insertAdjacentHTML('beforeend', buildReportDisclaimerMarkup(site?.name || '', view));
+    container.insertAdjacentHTML('beforeend', buildReportDisclaimerMarkup(site?.name || ''));
     refreshIcons();
   }
 

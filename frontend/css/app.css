@@ -955,9 +955,9 @@ body.right-closed #rightPanel .panel-scroll{display:none}
 .dashboard-site-summary span{display:block;color:#9aa8b3;font-size:11px;line-height:1.5}
 .dashboard-site-summary strong{display:block;margin:5px 0;color:#e6edf2;font-size:13px;font-weight:550;line-height:1.35}
 .dashboard-main{min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;padding:22px clamp(18px,2.4vw,36px) 28px;scrollbar-color:#3b4853 transparent;scrollbar-width:thin}
-.dashboard-main::-webkit-scrollbar,.dashboard-chart-wrap::-webkit-scrollbar{width:7px;height:7px}
-.dashboard-main::-webkit-scrollbar-thumb,.dashboard-chart-wrap::-webkit-scrollbar-thumb{background:#3b4853;border-radius:4px}
-.dashboard-main::-webkit-scrollbar-track,.dashboard-chart-wrap::-webkit-scrollbar-track{background:transparent}
+.dashboard-main::-webkit-scrollbar{width:7px;height:7px}
+.dashboard-main::-webkit-scrollbar-thumb{background:#3b4853;border-radius:4px}
+.dashboard-main::-webkit-scrollbar-track{background:transparent}
 .dashboard-title-row{display:flex;align-items:flex-end;justify-content:space-between;gap:18px;margin-bottom:18px}
 .dashboard-title-row h1{margin:0;color:#edf2f6;font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-.025em}
 .dashboard-title-row p{margin:5px 0 0;color:#a4b1bc;font-size:13px;line-height:1.45}
@@ -982,32 +982,6 @@ body.right-closed #rightPanel .panel-scroll{display:none}
 .dashboard-aep-status{padding-left:18px;border-left:1px solid #344850}
 .dashboard-aep-status strong{display:block;color:#d2a65f;font-size:15px;font-weight:600}
 .dashboard-aep-status span{display:block;margin-top:4px;color:#b1c0c8;font-size:12px;line-height:1.45}
-.dashboard-chart-wrap{min-width:0;overflow-x:auto;scrollbar-color:#3b4853 transparent;scrollbar-width:thin}
-.dashboard-chart{display:block;width:100%;height:auto;min-width:0}
-.dashboard-chart text{font-family:var(--font);font-size:11px;fill:#9dabb6}
-.dashboard-chart .chart-grid{stroke:#2a3640;stroke-width:1}
-.dashboard-chart .chart-axis{stroke:#52616d;stroke-width:1}
-.dashboard-chart .chart-line{fill:none;stroke:#51c6bb;stroke-width:2}
-.dashboard-chart .chart-cut-in{stroke:#7d8b95;stroke-width:1;stroke-dasharray:4 4}
-.dashboard-chart .chart-rated{stroke:#d2a65f;stroke-width:1;stroke-dasharray:4 4}
-.report-months{margin-bottom:14px}
-.report-month-bars{display:grid;grid-template-columns:repeat(12,minmax(44px,1fr));gap:6px;overflow-x:auto}
-.report-month-bars button{display:flex;flex-direction:column;align-items:center;gap:4px;padding:6px 2px;border:1px solid transparent;border-radius:6px;background:transparent;color:#9caab5;font:inherit;font-size:11px;cursor:pointer}
-.report-month-bars button:hover{background:#17232e}
-.report-month-bars button[aria-pressed="true"]{border-color:#51c6bb;background:rgba(81,198,187,.1);color:#e7edf1}
-.report-month-bars button:focus-visible{outline:2px solid #51c6bb;outline-offset:-2px}
-.rm-value{font-variant-numeric:tabular-nums;color:#dfe6eb}
-.rm-track{display:flex;align-items:flex-end;width:18px;height:70px}
-.rm-track i{display:block;width:100%;min-height:2px;border-radius:4px 4px 0 0;background:rgba(81,198,187,.45)}
-.report-month-bars button[aria-pressed="true"] .rm-track i{background:#51c6bb}
-.rm-month{font-weight:600}
-.rm-year{font-size:9.5px;opacity:.7}
-.report-month-table tbody tr[data-report-month]{cursor:pointer}
-.report-month-table tbody tr[data-report-month]:hover td{background:#17232e}
-.report-month-table tr.is-selected td{background:rgba(81,198,187,.12)}
-.report-month-table tr.is-total td{font-weight:600;border-top:1px solid #3a4853}
-.dashboard-chart-point{cursor:pointer;fill:#51c6bb;stroke:#101820;stroke-width:1.5}
-.dashboard-chart-point:hover,.dashboard-chart-point.is-selected{fill:#fff;stroke:#51c6bb;stroke-width:2}
 .dashboard-note{margin:9px 0 0;color:#9caab5;font-size:11px;line-height:1.5}
 .dashboard-reading{display:grid;grid-template-columns:1fr auto;gap:8px 14px;margin:12px 0 0;font-size:12px}
 .dashboard-reading dt{color:#a2afb9}
@@ -1084,7 +1058,6 @@ body.right-closed #rightPanel .panel-scroll{display:none}
   .dashboard-grid,.dashboard-section-list{grid-template-columns:minmax(0,1fr)}
   .dashboard-panel-wide{grid-column:auto}
   .dashboard-rose .rose-wrap{grid-template-columns:minmax(120px,145px) 1fr}
-  .dashboard-chart{min-width:500px}
   .dashboard-layout-svg{min-height:190px}
   .pdf-viewer{display:block;min-height:0}
   .pdf-main{position:absolute;inset:0;grid-template-rows:50px minmax(0,1fr)}

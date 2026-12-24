@@ -71,6 +71,7 @@ export function insightHtml(state) {
   if (state.status === 'loading') return `${head()}<div class="ins-wait" role="status" aria-label="The AI is reading this site"><i></i><i></i><i></i></div>`;
   if (state.status === 'error') return `${head()}<p class="ins-quiet">${esc(state.message)}</p><button type="button" class="btn sm" data-ins="retry">Try again</button>`;
   const d = state.data, ai = d.source === 'ai';
+  if (state.compact) return `${head(`<span class="ins-badge">${ai ? 'Numbers checked' : 'Calculated'}</span>`)}<p class="ins-title">${esc(d.headline)}</p><p class="ins-action"><i data-lucide="arrow-right"></i><span>${esc(d.action)}</span></p><details class="ins-more"><summary>Why</summary><ul>${d.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></details>`;
   return `${head(`<span class="ins-badge" title="${ai ? 'Written by the AI. Every number was checked against the calculations.' : 'The AI was busy, so this text comes straight from the calculations.'}">${ai ? 'Numbers checked' : 'Calculated'}</span>`)}
     <p class="ins-title">${esc(d.headline)}</p>
     <ul>${d.points.map(p => `<li>${esc(p)}</li>`).join('')}</ul>
@@ -79,15 +80,15 @@ export function insightHtml(state) {
 }
 
 /** Fill `el` with an insight; the newest call wins when the site or the tab changes quickly. */
-export async function mountInsight(el, site, topic, { assumptions = null } = {}) {
+export async function mountInsight(el, site, topic, { assumptions = null, compact = false } = {}) {
   const turn = el._turn = (el._turn || 0) + 1;
-  const show = state => { if (el._turn !== turn) return false; el.innerHTML = insightHtml(state); icons(); return true; };
+  const show = state => { if (el._turn !== turn) return false; el.innerHTML = insightHtml({ ...state, compact }); icons(); return true; };
   el.classList.add('ins');
   el.setAttribute('aria-live', 'polite');
   if (!remoteId(site)) { show({ status: 'signed-out' }); return null; }
   show({ status: 'loading' });
   const wire = data => {
-    el.querySelector('[data-ins="retry"]')?.addEventListener('click', () => mountInsight(el, site, topic, { assumptions }));
+    el.querySelector('[data-ins="retry"]')?.addEventListener('click', () => mountInsight(el, site, topic, { assumptions, compact }));
     el.querySelector('[data-ins="ask"]')?.addEventListener('click', () => askAssistant(`About ${site.name}: ${data.headline}. What should I do next, and why?`, { send: false }));
   };
   try {

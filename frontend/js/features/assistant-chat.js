@@ -1440,7 +1440,8 @@ function mountF4Features() {
         }
       };
     });
-    botMsgEl.appendChild(card);
+    // Above the answer: below a long one it is easy to miss.
+    botMsgEl.insertBefore(card, botMsgEl.querySelector('.ai-bubble'));
     show();
   }
 

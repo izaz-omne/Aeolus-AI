@@ -8,7 +8,7 @@ const LABELS = ["Cox's Bazar", 'Chattogram', 'Hatiya', 'Kuakata', 'Mongla', 'Tek
 const SHAPE = Math.cos(21.5 * Math.PI / 180);
 
 let atlas;
-const loadAtlas = () => (atlas ||= Api.get('/site-design/atlas', { auth: false }).catch(err => { atlas = null; throw err; }));
+export const loadAtlas = () => (atlas ||= Api.get('/site-design/atlas', { auth: false }).catch(err => { atlas = null; throw err; }));
 
 /** Light to dark blue for 18 % to 24.5 % of full power. */
 export function shade(cf, lo = 18, hi = 24.5) {
@@ -20,7 +20,7 @@ export function shade(cf, lo = 18, hi = 24.5) {
  * The sea of Bangladesh, one square per 5 km cell. Blue cells can be built on.
  * `marks`: [{ lat, lon, text, on }]. Numbered marks are buttons when `pick` is given.
  */
-function seaMap(el, d, { marks = [], south = 20.3, north = 23.1, pick, label }) {
+export function seaMap(el, d, { marks = [], south = 20.3, north = 23.1, pick, label }) {
   const west = 88.95, east = 92.75, half = d.step_deg / 2, W = 1000, scale = W / ((east - west) * SHAPE), H = Math.round((north - south) * scale);
   const X = lon => (lon - west) * SHAPE * scale, Y = lat => (north - lat) * scale;
   el.innerHTML = `<div class="sea" style="aspect-ratio:${W}/${H}"><canvas width="${W}" height="${H}" role="img" aria-label="${esc(label)}"></canvas>
@@ -35,7 +35,7 @@ function seaMap(el, d, { marks = [], south = 20.3, north = 23.1, pick, label }) 
   });
   if (pick) el.querySelectorAll('.pin').forEach(b => { b.onclick = () => pick(Number(b.dataset.i)); });
 }
-const KEY = '<div class="legend sea-key"><span><i class="ramp"></i>Turbines can stand here. Darker means more energy.</span><span><i class="shut"></i>Ruled out</span></div>';
+export const KEY = '<div class="legend sea-key"><span><i class="ramp"></i>Turbines can stand here. Darker means more energy.</span><span><i class="shut"></i>Ruled out</span></div>';
 
 async function hero(el) {
   const d = await loadAtlas();

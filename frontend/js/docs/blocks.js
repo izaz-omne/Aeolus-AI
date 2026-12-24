@@ -4,13 +4,15 @@
  * A block gets its element and { live, doc, photos, changelog }.
  */
 import { dayName, esc, num, timeName } from './util.js';
+import { mountDemo } from './demo.js';
+import { GRID } from './grid.js';
 import { WIND } from './wind.js';
 
 export const blocks = new Map();
 export const register = (name, label, draw) => blocks.set(name, { label, draw });
 const need = (value, el) => { if (value) return true; el.innerHTML = '<p class="wait">This live block is not available right now.</p>'; return false; };
 
-for (const [name, label, draw, needs] of WIND) register(name, label, (el, page) => (needs && !need(page.live[needs], el) ? undefined : draw(el, page)));
+for (const [name, label, draw, needs] of [...WIND, ...GRID, ['grid-demo', 'Live demo: usage, forecast, control, savings', el => mountDemo(el)]]) register(name, label, (el, page) => (needs && !need(page.live[needs], el) ? undefined : draw(el, page)));
 
 const big = (value, label) => `<div><b>${value}</b><span>${label}</span></div>`;
 

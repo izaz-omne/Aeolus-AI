@@ -1,5 +1,6 @@
-/** Usage -> forecast -> control -> savings on one day of Bangladesh's grid. */
+/** New wind farms on one real day of Bangladesh's grid: usage -> forecast -> control -> savings. */
 import { Api, bdt, dayName, esc, hourName, hourRanges, num, timeName } from './util.js';
+import { KEY, loadAtlas, seaMap } from './wind.js';
 
 const STEPS = [
   ['usage', 'Usage', 'What the country used'],
@@ -7,6 +8,7 @@ const STEPS = [
   ['control', 'Control', 'Which use moves, and when'],
   ['savings', 'Savings', 'What it would have changed'],
 ];
+const DEFAULT_DAY = '2026-09-23', FARM_MW = 100, MAX_WIND = 1000;
 const W = 900, H = 330, L = 62, R = 14, T = 16, B = 30;
 const BN = '০১২৩৪৫৬৭৮৯';
 const bnHour = h => `${h < 4 ? 'রাত' : h < 6 ? 'ভোর' : h < 12 ? 'সকাল' : h < 15 ? 'দুপুর' : h < 18 ? 'বিকাল' : h < 20 ? 'সন্ধ্যা' : 'রাত'} ${String(h % 12 || 12).replace(/\d/g, d => BN[d])}টা`;
@@ -29,7 +31,9 @@ const path = (values, y) => values.map((v, h) => (v == null ? '' : `${h && value
 export function lineChart(plan, step) {
   const at = STEPS.findIndex(s => s[0] === step);
   const usage = plan.usage || plan.usageSoFar || [];
-  const all = [...usage, ...plan.forecastLow, ...plan.forecastHigh, ...plan.planned].filter(v => v != null);
+  const sea = plan.seaReal || plan.seaForecast;
+  const left = at >= 2 && sea ? (plan.usage || plan.forecast).map((v, h) => v + plan.change[h] - sea[h]) : [];
+  const all = [...usage, ...plan.forecastLow, ...plan.forecastHigh, ...plan.planned, ...left].filter(v => v != null);
   const lo = Math.floor(Math.min(...all) / 1000) * 1000, hi = Math.ceil(Math.max(...all) / 1000) * 1000;
   const y = v => T + (hi - v) / (hi - lo) * (H - T - B);
   const every = (hi - lo) / 1000 > 7 ? 2000 : 1000;
@@ -43,6 +47,7 @@ export function lineChart(plan, step) {
   if (usage.length) said.push(`Highest use ${num(Math.max(...usage.filter(v => v != null)))} megawatts.`);
   if (at >= 1) said.push(`Highest forecast ${num(Math.max(...plan.forecast))}.`);
   if (at >= 2) said.push(`Highest after the plan ${num(Math.max(...after))}.`);
+  if (left.length) said.push(`Highest left for power plants after the new wind ${num(Math.max(...left))}.`);
   return `<svg class="lines" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(said.join(' '))}">
     <rect class="evening" x="${x(17)}" y="${T}" width="${x(22.5) - x(17)}" height="${H - T - B}"/><text class="ev" x="${x(19.75)}" y="${H - B - 8}" text-anchor="middle">peak-price hours</text>
     ${grid.join('')}${[0, 3, 6, 9, 12, 15, 18, 21].map(h => `<text x="${x(h)}" y="${H - 8}" text-anchor="middle">${hourName(h)}</text>`).join('')}
@@ -50,6 +55,7 @@ export function lineChart(plan, step) {
     ${usage.length ? `<path class="l-usage" d="${path(usage, y)}"/>` : ''}
     ${at === 1 || (at >= 2 && !plan.usage) ? `<path class="l-forecast" d="${path(plan.forecast, y)}"/>` : ''}
     ${at >= 2 ? `<path class="l-plan" d="${path(after, y)}"/>` : ''}
+    ${left.length ? `<path class="l-left" d="${path(left, y)}"/>` : ''}
     <line class="cross" y1="${T}" y2="${H - B}" hidden/></svg>`;
 }
 
@@ -58,7 +64,8 @@ export function legend(plan, step) {
   if (plan.usage || plan.usageSoFar) out.push(['l-usage', plan.usage ? 'Demand that day' : 'Demand so far today']);
   if (at === 1 || (at >= 2 && !plan.usage)) out.push(['l-forecast', 'Forecast']);
   if (at === 1) out.push(['band', 'Usual error']);
-  if (at >= 2) out.push(['l-plan', 'With the plan']);
+  if (at >= 2) out.push(['l-plan', 'With moved use']);
+  if (at >= 2 && plan.windMw > 0) out.push(['l-left', 'Left for power plants, after the new wind']);
   return `<div class="legend">${out.map(([c, t]) => `<span><i class="${c}"></i>${t}</span>`).join('')}<span class="unit">MW, scale does not start at 0</span></div>`;
 }
 
@@ -71,6 +78,26 @@ function changeBars(plan) {
 }
 
 const tile = (value, label, tone = '') => `<div class="tile ${tone}"><b>${value}</b><span>${label}</span></div>`;
+
+/** Wind of the new farms: what was forecast the day before, and what really blew. */
+function windChart(plan) {
+  const h = 150, top = Math.max(50, plan.windMw), y = v => 12 + (1 - v / top) * (h - 40);
+  return `<svg class="lines" viewBox="0 0 ${W} ${h}" role="img" aria-label="Power of the new wind farms. Highest forecast ${num(Math.max(...plan.seaForecast))} megawatts.${plan.seaReal ? ` Highest real ${num(Math.max(...plan.seaReal))}.` : ''}">
+    ${[0, top].map(v => `<line class="g" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 9}" y="${y(v) + 5}" text-anchor="end">${num(v)}</text>`).join('')}
+    ${[0, 6, 12, 18].map(i => `<text x="${x(i)}" y="${h - 6}" text-anchor="middle">${hourName(i)}</text>`).join('')}
+    ${plan.seaReal ? `<path class="l-usage" d="${path(plan.seaReal, y)}"/>` : ''}<path class="l-forecast" d="${path(plan.seaForecast, y)}"/></svg>`;
+}
+
+function farmPanel(windMw) {
+  return `<div class="side"><h4>Where the new wind farms stand</h4><div class="m" data-farms></div>${KEY}
+    <p class="small">${num(windMw / FARM_MW)} farms of ${FARM_MW} MW, in the build order of our Sea Atlas. They do not exist yet: this is a simulation with the real wind of that day.</p></div>`;
+}
+
+function forecastPanel(plan) {
+  const c = plan.dataCheck;
+  return `<div class="side">${plan.windMw > 0 ? `<h4>Power from the new wind farms, MW</h4>${windChart(plan)}<p class="small">Orange: forecast of the day before.${plan.seaReal ? ' Black: from the real wind that day.' : ''}</p>` : ''}
+    <h4>Can we trust yesterday's data?</h4><p class="trust ${c.ok ? 'is-ok' : 'is-held'}">${c.ok ? `Yes. ${esc(c.why)} between the meters and our forecast.` : `Not yet. ${esc(c.why)}. A person must check it before the plan is used.`}</p></div>`;
+}
 
 function stepText(plan, step, facts) {
   const s = plan.savings;
@@ -90,6 +117,7 @@ function stepText(plan, step, facts) {
   return `<p>${plan.usage ? 'Scored on what the power plants really did that day.' : `An estimate${when}. The real score is known tomorrow.`}</p>`;
 }
 
+const LAST = [23, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
 function controlPanel(plan, inputs, a) {
   const month = Number(plan.day.slice(5, 7));
   return `<div class="ctl side"><div><h4>How much can move?</h4>
@@ -98,24 +126,39 @@ function controlPanel(plan, inputs, a) {
     return `<label class="slide${off ? ' is-off' : ''}"><span>${esc(l.name)}</span><output>${off ? 'not in season' : `${num(inputs[l.key])} MW`}</output>
       <input type="range" min="0" max="${l.max}" step="25" value="${inputs[l.key]}" data-in="${l.key}" ${off ? 'disabled' : ''}></label>`;
   }).join('')}
-    <label class="slide"><span>New wind farms</span><output>${num(inputs.windMw)} MW</output><input type="range" min="0" max="2000" step="50" value="${inputs.windMw}" data-in="windMw"></label></div>
-    <div><h4>What changes</h4><ul class="hours">${plan.loads.map(l => `<li><strong>${esc(l.name)}</strong> more ${hourRanges(advice(l).more) || '–'}; less ${hourRanges(advice(l).less) || '–'}</li>`).join('') || '<li>Nothing moves.</li>'}</ul>
-    <h4>Grid checks</h4><ul class="checks">${plan.checks.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div></div>`;
+    <h4 class="gap">The control room decides</h4>
+    <button type="button" class="b stop${inputs.maxAddedMw ? '' : ' is-on'}" data-stop aria-pressed="${!inputs.maxAddedMw}">${inputs.maxAddedMw ? 'Stop: move nothing' : 'Stopped. Start again'}</button>
+    <details class="close-hours"${inputs.blockedHours.length ? ' open' : ''}><summary>Close an hour${inputs.blockedHours.length ? `: ${esc(hourRanges(inputs.blockedHours))}` : ''}</summary><div class="hrs" role="group" aria-label="Hours in which no use may be added">${LAST.map(h => `<button type="button" data-hour="${h}" aria-pressed="${inputs.blockedHours.includes(h)}">${hourName(h)}</button>`).join('')}</div></details></div>
+    <div><h4>What changes</h4><ul class="hours">${plan.loads.map(l => `<li><strong>${esc(l.name)}</strong> more ${hourRanges(advice(l).more) || '–'}; less ${hourRanges(advice(l).less) || '–'}</li>`).join('') || '<li>Nothing moves.</li>'}</ul></div></div>
+    <div class="wide"><h4>Grid checks, all passed</h4><ul class="checks">${plan.checks.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>`;
 }
 
 function savingsPanel(plan) {
-  const s = plan.savings, w = s.wind, fuel = s.fuelSavedBdt;
+  const s = plan.savings, w = s.wind, t = s.total || s, fuel = t.fuelSavedBdt, co2 = t.co2AvoidedT;
   const tiles = [
-    tile(`${num(s.peakCutMw)} MW`, s.peakCutMw >= 0 ? 'lower peak' : 'peak change', s.peakCutMw > 0 ? 'is-good' : ''),
-    tile(`${num(Math.max(0, s.outageAvoidedMwh))} MWh`, s.outageMwh > 1 ? `less electricity cut off, of ${num(s.outageMwh)}` : 'no power cuts to avoid', s.outageAvoidedMwh > 1 ? 'is-good' : ''),
+    tile(`${num(Math.max(0, t.outageAvoidedMwh))} MWh`, s.outageMwh > 1 ? `less electricity cut off, of ${num(s.outageMwh)}` : 'no power cuts to avoid', t.outageAvoidedMwh > 1 ? 'is-good' : ''),
+    tile(`${num(t.peakCutMw)} MW`, 'off the highest hour for power plants', t.peakCutMw > 0 ? 'is-good' : ''),
     tile(bdt(Math.abs(fuel)), fuel >= 0 ? 'less spent on fuel' : 'more spent on fuel, as more people get power', fuel > 0 ? 'is-good' : ''),
-    tile(bdt(s.valueBdt), 'value of the day, with each kWh no longer cut off priced as oil power'),
+    tile(bdt(t.valueBdt), 'value of the day, with each kWh no longer cut off priced as oil power'),
   ];
-  const co2 = s.co2AvoidedT + (w?.co2AvoidedT || 0);
   return `<div class="side"><div class="tiles">${tiles.join('')}</div>
-    ${w ? `<p>New wind farms add <strong>${num(w.energyMwh)} MWh</strong>, worth ${bdt(w.valueBdt)}. ${num(Math.max(0, w.outageAvoidedMwh))} MWh of that ends power cuts.</p>` : ''}
+    ${w && s.outageMwh > 1 ? shares(w.outageAvoidedMwh, s.outageAvoidedMwh, s.outageMwh) : ''}
     <p class="small">CO₂: ${num(Math.abs(co2))} tonnes ${co2 >= 0 ? 'less' : 'more'}${co2 < 0 ? ', because coal and gas fill the new hours' : ''}. Plan ID <code>${esc(plan.planId)}</code>: the same inputs always give the same ID.</p>
-    <div class="msg"><h4>The message people would get</h4><div class="seg" role="group" aria-label="Language"><button type="button" data-lang="bn" aria-pressed="true">বাংলা</button><button type="button" data-lang="en" aria-pressed="false">English</button></div><p data-msg></p><small>Preview only. AEOLUS does not send messages or control equipment.</small></div></div>`;
+    <div class="msg"><h4>The message people would get</h4><div class="seg" role="group" aria-label="Language"><button type="button" data-lang="bn" aria-pressed="true">বাংলা</button><button type="button" data-lang="en" aria-pressed="false">English</button></div><p data-msg></p><small>Preview only. AEOLUS does not send messages or control equipment.</small></div>
+    <p class="take"><button type="button" class="b" data-take="csv">Save as a table (CSV)</button> <button type="button" class="b" data-take="event">Save for a utility's system (OpenADR 3 shape)</button></p></div>`;
+}
+
+/** Who ended the power cuts: the new wind, the moved use, or nobody yet. */
+function shares(wind, moved, cut) {
+  const w = Math.min(cut, Math.max(0, wind)), m = Math.min(cut - w, Math.max(0, moved)), rest = cut - w - m, pct = v => (100 * v / cut).toFixed(1);
+  return `<div class="split"><div class="split-bar" aria-hidden="true"><i class="w" style="width:${pct(w)}%"></i><i class="m" style="width:${pct(m)}%"></i></div>
+    <p><span class="w">New wind ${num(w)} MWh</span> <span class="m">Moved use ${num(m)} MWh</span> <span class="r">Still cut off ${num(rest)} MWh</span></p></div>`;
+}
+
+async function saveFile(kind, body, id) {
+  const got = await Api.post(`/demand/plan/${kind}`, body), link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([typeof got === 'string' ? got : JSON.stringify(got, null, 1)], { type: kind === 'csv' ? 'text/csv' : 'application/json' })); link.download = `aeolus-plan-${id}.${kind === 'csv' ? 'csv' : 'json'}`; link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
 /** The longest run of hours: a message must be short. The full list is in the control step. */
@@ -146,12 +189,13 @@ export async function mountDemo(el) {
     el.querySelector('[data-retry]').onclick = () => mountDemo(el);
     return;
   }
-  const inputs = { windMw: 0, ...Object.fromEntries(a.loads.map(l => [l.key, l.mw])) };
-  let day = days.suggested.find(d => d.day === '2026-10-12')?.day || days.days.at(-1), step = 'usage', plan = null, lang = 'bn', turn = 0, playing = 0;
+  const inputs = { windMw: MAX_WIND, maxAddedMw: 900, blockedHours: [], ...Object.fromEntries(a.loads.map(l => [l.key, l.mw])) };
+  let day = days.suggested.find(d => d.day === DEFAULT_DAY)?.day || days.days.at(-1), step = 'usage', plan = null, lang = 'bn', turn = 0, playing = 0;
   const usable = new Set(days.days);
 
   el.innerHTML = `<div class="pick"><div class="seg" role="group" aria-label="Day"><button type="button" data-day="">Today, live</button>${days.suggested.map(d => `<button type="button" data-day="${d.day}" title="${esc(d.why)}">${dayName(d.day).replace(' 2026', '')}</button>`).join('')}</div>
-      <label>Other day <input type="date" min="${days.days[0]}" max="${days.days.at(-1)}"></label></div>
+      <label class="other">Other day <input type="date" min="${days.days[0]}" max="${days.days.at(-1)}"></label>
+      <label class="size">New wind farms at sea <output>${num(inputs.windMw)} MW</output><input type="range" min="0" max="${MAX_WIND}" step="${FARM_MW}" value="${inputs.windMw}" data-wind></label></div>
     <p class="why" data-why></p>
     <div class="steps" role="tablist" aria-label="Steps">${STEPS.map(([k, name, sub], i) => `<button type="button" role="tab" data-step="${k}"><i>${i + 1}</i><b>${name}</b><span>${sub}</span></button>`).join('')}</div>
     <div class="stage" role="tabpanel" aria-live="polite"></div>
@@ -167,7 +211,9 @@ export async function mountDemo(el) {
     const focus = stage.contains(document.activeElement) ? document.activeElement.dataset.in : null;
     const open = stage.querySelector('.as-table')?.open;
     stage.innerHTML = `<div class="see">${legend(plan, step)}<div class="plot">${lineChart(plan, step)}<div class="read" hidden></div></div>${step === 'control' || step === 'savings' ? changeBars(plan) : ''}
-      ${stepText(plan, step, facts)}</div>${step === 'control' ? controlPanel(plan, inputs, a) : step === 'savings' ? savingsPanel(plan) : ''}${tableView(plan)}`;
+      ${stepText(plan, step, facts)}</div>${step === 'usage' ? farmPanel(inputs.windMw) : step === 'forecast' ? forecastPanel(plan) : step === 'control' ? controlPanel(plan, inputs, a) : savingsPanel(plan)}${tableView(plan)}`;
+    const map = stage.querySelector('[data-farms]');
+    if (map) loadAtlas().then(d => map.isConnected && seaMap(map, d, { marks: d.order.slice(0, inputs.windMw / FARM_MW).map(i => ({ lat: d.lat[i], lon: d.lon[i] })), label: `Map of the sea of Bangladesh with ${inputs.windMw / FARM_MW} new wind farms.` })).catch(() => { map.innerHTML = '<p class="small">The map cannot be loaded right now.</p>'; });
     if (open) stage.querySelector('.as-table').open = true;
     if (focus) stage.querySelector(`[data-in="${focus}"]`)?.focus();
     const msg = stage.querySelector('[data-msg]');
@@ -177,11 +223,12 @@ export async function mountDemo(el) {
     }
   }
 
+  const wanted = () => ({ ...(day ? { day } : {}), ...inputs });
   async function load() {
     const mine = ++turn;
     stage.classList.add('is-busy');
     try {
-      const got = await Api.post('/demand/plan', { ...(day ? { day } : {}), ...inputs });
+      const got = await Api.post('/demand/plan', wanted());
       if (mine !== turn) return;
       plan = got; draw();
     } catch (err) {
@@ -210,6 +257,9 @@ export async function mountDemo(el) {
     if (b.dataset.step) { stop(); step = b.dataset.step; draw(); }
     if (b.dataset.day != null) { stop(); day = b.dataset.day; el.querySelector('[type=date]').value = ''; load(); }
     if (b.dataset.lang) { lang = b.dataset.lang; draw(); }
+    if ('stop' in b.dataset) { stop(); inputs.maxAddedMw = inputs.maxAddedMw ? 0 : 900; load(); }
+    if (b.dataset.hour) { const h = Number(b.dataset.hour), shut = inputs.blockedHours; inputs.blockedHours = shut.includes(h) ? shut.filter(v => v !== h) : [...shut, h]; load(); }
+    if (b.dataset.take && plan) { b.disabled = true; saveFile(b.dataset.take, wanted(), plan.planId).catch(err => { b.textContent = err.message; }).finally(() => { b.disabled = false; }); }
   });
   el.querySelector('.steps').addEventListener('keydown', e => {
     const move = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
@@ -224,6 +274,11 @@ export async function mountDemo(el) {
     stop(); day = e.target.value; load();
   });
   let slide;
+  el.querySelector('[data-wind]').addEventListener('input', e => {
+    inputs.windMw = Number(e.target.value);
+    el.querySelector('.size output').textContent = `${num(inputs.windMw)} MW`;
+    clearTimeout(slide); slide = setTimeout(load, 200);
+  });
   stage.addEventListener('input', e => {
     const key = e.target.dataset?.in;
     if (!key) return;

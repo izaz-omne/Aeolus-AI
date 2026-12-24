@@ -44,7 +44,7 @@ function draw() {
   $('parts').hidden = false; $('actions').hidden = false;
   root.innerHTML = `
     <section class="hero"><div><h1>${esc(doc.tagline)}</h1>
-      <p><button type="button" class="b is-main" data-go="demo">Find a wind site</button> <a class="b" href="#part-pitch">Read the pitch</a> <a class="b" href="#part-technical">Read the documentation</a></p></div><div class="viz" data-visual="wind-hero"></div></section>
+      <p><button type="button" class="b is-main" data-go="demo">Try the live demo</button> <a class="b" href="#part-pitch">Read the pitch</a> <a class="b" href="#part-technical">Read the documentation</a></p></div><div class="viz" data-visual="wind-hero"></div></section>
     <div class="deck" id="part-pitch">${pitch.map((s, i) => `<section class="slide" id="${s.id}" data-section="${s.id}"><header><span class="no">${i + 1}</span><h2>${esc(s.title)}${anchor(s)}</h2></header>${inner(s)}</section>`).join('')}</div>
     ${rest.length ? `<div class="docs"><details class="toc" ${innerWidth > 900 ? 'open' : ''}><summary>Sections</summary><nav aria-label="Sections">${rest.map(([p, name]) => `<b>${name}</b>${of(p).map(s => `<a href="#${s.id}">${esc(s.title)}</a>`).join('')}`).join('')}</nav></details>
       <div class="articles">${rest.map(([p, name]) => `<div class="part" id="part-${p}"><p class="part-name">${name}</p>${of(p).map(s => `<article id="${s.id}" data-section="${s.id}"><h2>${esc(s.title)}${anchor(s)}</h2>${inner(s)}</article>`).join('')}</div>`).join('')}</div></div>` : ''}`;
@@ -153,6 +153,8 @@ const act = {
     await Promise.race([fillAll(), new Promise(r => setTimeout(r, 20_000))]);
     const opened = [...root.querySelectorAll('.api details')].filter(d => !d.open);
     opened.forEach(d => { d.open = true; });
+    // The paper copy shows the result of the demo, not its first step.
+    document.querySelector('#demo [data-step=savings]')?.click(); await new Promise(done => setTimeout(done, 300));
     $('toast').hidden = true; print();
     opened.forEach(d => { d.open = false; });
   },

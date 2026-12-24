@@ -8,34 +8,54 @@ Two scripts: the 180-second pitch from the docs page, then the older wind-planni
 
 1. Open `/docs`, press **Admin**, sign in, and choose **On for everyone** (or today's dates).
 2. Open `/health` on the API, then load `/docs` once. On the free plan the first visit can take a minute.
-3. Press **Present**. Use the arrow keys. The clock starts at once; click it to restart it when you begin to speak.
+3. Open the demo once, so the first plan is ready.
+4. Press **Present**. Use the arrow keys. The clock starts at once; click it to restart it when you begin to speak.
    The bar shows when to leave each slide.
 
 | Time | Slide | Say | Do |
 |---|---|---|---|
-| 0:00 | Our biggest wind plant makes 41 % less than expected | "Cox's Bazar cost 116 million dollars. The grid's own log shows it makes far less than planned. The next plant must be judged better." | |
-| 0:15 | Know what a site is worth before you pay | "AEOLUS judges a wind site before the money is spent." | |
-| 0:25 | Demo | "I want 100 megawatts. AEOLUS checks 3,615 places in our sea and rules out most: too deep, too near a border, next to the Sundarbans." | Search. Press *Near the coast*, then *Best balance* |
-| 0:45 | | "Two numbers for the energy: careful physics, and what our AI expects. And the wind for each month." | Energy |
-| 1:00 | | "This is the price each unit needs. Sea building costs more, so I raise the cost." | Money, drag *Build cost* up |
-| 1:20 | | "And a clear answer: measure here, or walk away." | Decision |
-| 1:40 | Our estimate is closer than the owner's | "We tested ourselves on the real plant. It makes 16 percent of full power. We said 22. The owner said 28. It is one plant, and our range is wide." | |
-| 2:00 | Our AI cuts the energy error by 39 % | "It learned from 30 US wind farms with measured output." | |
-| 2:15 | Free to look, paid when serious | "Planners use it free. Developers pay for a site study." | |
-| 2:30 | Give it to planners first | "What we need next is one year of measured wind." | |
-| 2:45 | Team | Names, and one sentence on what you ask for. | |
+| 0:00 | Power was cut on 246 of 340 days | "Bangladesh lost 3,666 gigawatt-hours to power cuts this year. New wind should help, but our biggest plant makes 41 percent less than planned." | |
+| 0:15 | Put wind in the right place. Use it at the right hour | "AEOLUS finds the site, forecasts tomorrow, and plans which use can wait. A person decides." | |
+| 0:25 | Demo, Usage | "A real day, 23 September. The orange dots are ten new wind farms, at the best places on our Sea Atlas. The black line is what the country used." | |
+| 0:40 | Demo, Forecast | "The evening before, the AI saw only earlier days and the weather forecast. It missed by 2.4 percent." | Press **Forecast** |
+| 0:55 | Demo, Control | "Rickshaw charging, cooling and factories move out of the evening. Six grid rules are checked. And the control room can stop it." | Press **Control**, press **Stop**, press it again |
+| 1:20 | Demo, Savings | "This was a windy day, better than most: almost all cuts avoided. Green is the wind, blue is the moved use. The result is scored on what the power plants really did." | Press **Savings** |
+| 1:40 | Over 335 days, 28 % smaller | "One good day proves nothing, so we ran the whole year. Power cuts are 28 percent smaller. Today's fixed rule makes the peak worse on 63 days, ours on 4. This is a simulation, and the likely range is 22 to 36 percent." | |
+| 2:00 | Nine ways to break our plan | "We attack our own plan, live: false data, a changed plan, all wind farms gone. Nine of nine are stopped." | Press **Run again** |
+| 2:15 | Moving electricity use pays back in 6 years | "Moving use pays back in about 6 years, wind at sea in about 20. A utility pays us 600 taka per kilowatt a year. That price is our assumption." | |
+| 2:30 | First we only watch | "We start with one month of only watching. Then 10 megawatts. Nobody has signed yet." | |
+| 2:45 | Team | Names, and one sentence on what you ask for: one utility that lets us watch for a month. | |
 | 2:55 | | Stop. | |
+
+If the live demo is slow, press **Savings** at once and speak over that one picture.
+
+### Where each judging point is answered
+
+The slide titles do not name the points. The section *Where each answer is proven* on `/docs` lists every question, our answer,
+where to see it, and what is still missing. Open it if a judge asks for evidence.
+
+| Point | Slides | Sections on the page |
+|---|---|---|
+| Impact: energy, cost, peak | 1, 4 | Who gains, The test year |
+| Creativity: demand-response optimisation | 2, 3, 8 | What is new here, How a plan is made and checked |
+| Validity: baseline, simulation, savings, payback | 4, 6, 7 | The test year, How sure we are, Savings cost and payback |
+| Technical: grid limits, cyber and operational safety | 3, 9 | Security and safety of the grid, The control room is in charge |
+| Presentation: usage, forecast, control, savings in 180 seconds | 3 | One day, step by step |
+| Environment, uncertainty, measuring, resilience | 4, 9, 12 | Nature and climate, How savings would be measured, When things go wrong |
+| 100 million dollars | 6 | The 100 million dollar case |
 
 ### Likely questions
 
-- **Is this real?** The software, the wind data and the plant check are real. There is no pilot or customer yet. Show *What we do not know yet*.
-- **You learned from US farms. Why trust it here?** Do not trust it alone. That is why physics stands beside it, and why we need a mast in Bangladesh.
-- **Your range is wide.** Yes, about 6 points each way. The owner's figure also fits at its top. Our middle is closer.
-- **Maybe the plant was broken or switched off?** Possible. The log shows zero output in 36 % of hours, and we cannot see why. It is on the page.
-- **Why not the Global Wind Atlas?** It is a good map and we show it. It does not rule out places, design a farm or give a cost in taka.
-- **Did you use sea prices?** No. The start price is what the plant on land cost. Move the slider: at a much higher price the answer becomes no.
-- **Which part is AI?** The energy correction, the grouping of the sea, and the agents that search, design and explain. Physics and money are plain, tested code.
-- **What about the grid planner?** A side tool on its own page, `/grid/`.
+- **Is this real?** The software, the grid data and the forecast are real. The wind farms and the savings are simulated. There is no pilot or customer. Show *What we do not know yet*.
+- **How much is the wind and how much is you?** Wind alone avoids 22 % of the cuts, with our plan 28 %. The lower peak is mostly the plan: 198 MW alone, 658 MW together.
+- **Is it greener?** Only with the wind. Moving use alone adds CO2, because more people get power and night power is often coal or gas. Together it is 169,000 tonnes less.
+- **Can it cause a blackout?** It has no connection to any switch. If people follow a bad plan the peak could rise. That is why there are seven rules, a limit and a stop button.
+- **What if people do not follow?** With a quarter of them the cuts are still 24 % smaller. If everyone acts an hour late, 16 days get a worse peak. That is the biggest risk, so we start with 10 MW.
+- **Do false numbers always get caught?** No. An hour that is wrong by 30 % is noticed 98 % of the time, by 15 % only 17 %.
+- **100 million dollars?** It needs 20,500 MW of managed use. Bangladesh alone is too small. We say so on the slide.
+- **Who checked your savings?** Nobody outside yet. One command repeats the whole test.
+- **Which part is AI?** The demand forecast, the wind correction, the grouping of the sea, and the agents. The plan, the rules and the money are plain, tested code.
+- **Does your wind estimate hold at a real plant?** Cox's Bazar makes 16 % of full power. We said 22, the owner 28. It is one plant and our range is wide.
 
 If the network fails: use the PDF (**Share**, **Save as PDF**), saved before the talk.
 

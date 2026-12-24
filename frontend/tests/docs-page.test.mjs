@@ -3,6 +3,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { blocks } from '../js/docs/blocks.js';
 import { advice, legend, lineChart, longest } from '../js/docs/demo.js';
+import { company, monthly } from '../js/docs/grid.js';
 import { bdt, esc, hourRanges } from '../js/docs/util.js';
 import { shade, verdict } from '../js/docs/wind.js';
 
@@ -81,8 +82,22 @@ test('the map colour stays in range for any energy value', () => {
   assert.doesNotMatch(shade(21), /NaN|undefined/);
 });
 
-test('the pitch is about wind, not about moving electricity use', () => {
-  const pitch = JSON.stringify(doc.sections.filter(s => s.part === 'pitch'));
-  assert.doesNotMatch(pitch, /demand response|rickshaw|pumps|peak hours|dr\./i);
-  assert.ok(doc.sections.every(s => !/{{dr\./.test(JSON.stringify(s))));
+test('the pitch joins wind sites with the four daily steps, and no title is a scoring term', () => {
+  const pitch = doc.sections.filter(s => s.part === 'pitch'), all = JSON.stringify(pitch);
+  assert.match(all, /wind/i); assert.equal(pitch.find(s => s.id === 'demo').visual, 'grid-demo');
+  for (const s of pitch) assert.doesNotMatch(s.title, /impact|creativity|innovation|validity|viability|relevance|excellence|presentation|demand.response|rubric|criteri/i);
+  for (const id of ['proof-map', 'year-test', 'uncertainty', 'economics', 'scale-case', 'environment', 'resilience', 'rules', 'measuring', 'planner', 'control-room', 'integrations']) assert.ok(doc.sections.some(s => s.id === id), id);
 });
+
+test('income grows with managed use, and a small company loses money', () => {
+  const e = { feeBdtPerKwYear: 600, ownCostBdtPerKwYear: 150, breakEvenMw: 67 }, a = { business: { teamBdtPerYear: 3e7 }, programme: { bdtPerUsd: { value: 122.8 } } };
+  assert.ok(company(50, e, a).left < 0 && company(100, e, a).left > 0);
+  assert.equal(Math.round(company(20500, e, a).usd / 1e6), 100);
+});
+
+test('the chart with new wind draws what is left for power plants', () => {
+  const svg = lineChart({ ...plan, windMw: 1000, seaForecast: flat(400), seaReal: flat(500) }, 'savings');
+  assert.match(svg, /l-left/); assert.match(svg, /left for power plants/); assert.doesNotMatch(svg, /NaN|undefined/);
+});
+
+test('month bars never print NaN, also in an empty month', () => assert.doesNotMatch(monthly([{ name: 'a', cls: 'plan', values: [0, ...Array(11).fill(3)] }], 'GWh', 'x'), /NaN|undefined/));

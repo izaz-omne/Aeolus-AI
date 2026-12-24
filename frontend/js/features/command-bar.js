@@ -116,23 +116,41 @@ function mount() {
     try { scores = await cached(`scores|${store.sites.map(siteKey).join(';')}`, () => Api.get('/site-design/scores')); } catch (e) { console.error(e); }
   };
   const text = button.querySelector('[data-hint]'), chip = document.getElementById('aiScore');
-  let turn = 0, timer = 0;
+  const still = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  let turn = 0, timer = 0, typing = 0, shown = '';
   const lines = () => {
     const site = store.site(), mine = scores.find(r => r.siteId === remoteId(site));
     return [site ? `Ask about ${site.name}` : 'Ask anything', mine && mine.score < 75 ? `Improve ${site.name}` : 'Where to build 2 GW first?', site ? 'Will it make money?' : 'Find a place for 60 MW', 'Wind over the sea in July'];
   };
-  const hint = () => { const l = lines(); text.textContent = l[turn % l.length]; };
+  // The example types itself, waits, is wiped and the next one follows.
+  const wipe = () => {
+    if (document.hidden || dialog.open) { typing = setTimeout(wipe, 1000); return; }
+    text.textContent = text.textContent.slice(0, -1);
+    if (text.textContent) typing = setTimeout(wipe, 22); else { turn++; typing = setTimeout(hint, 350); }
+  };
+  const hint = () => {
+    clearTimeout(typing);
+    const l = lines(), line = l[turn % l.length];
+    if (still) { text.textContent = line; return; }
+    let n = 0;
+    text.classList.add('is-typing');
+    (function type() {
+      text.textContent = line.slice(0, ++n);
+      if (n < line.length) typing = setTimeout(type, 45 + Math.random() * 45);
+      else { text.classList.remove('is-typing'); typing = setTimeout(() => { text.classList.add('is-typing'); wipe(); }, 3200); }
+    })();
+  };
   const pulse = async () => {
     await loadScores();
     const s = scores.find(r => r.siteId === remoteId(store.site()));
     chip.hidden = !s;
     if (s) { chip.className = `ai-score is-${scoreTone(s.score)}`; chip.textContent = s.score; chip.title = `AI score ${s.score} out of 100. Open the reasons`; }
-    turn = 0; hint();
+    const key = lines().join('|'); // start again only when the examples changed
+    if (key !== shown) { shown = key; turn = 0; hint(); }
   };
   const soon = () => { clearTimeout(timer); timer = setTimeout(pulse, 600); };
   chip.onclick = () => app.copilot?.improve();
   store.on('site:selected', soon); store.on('sites:synced', soon); store.on('sites', soon); Api.onChange?.(() => { scores = []; soon(); });
-  if (!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) setInterval(() => { if (!document.hidden && !dialog.open) { turn++; hint(); } }, 6000);
   soon();
 }
 if (typeof document !== 'undefined' && typeof window !== 'undefined' && window.app) mount();

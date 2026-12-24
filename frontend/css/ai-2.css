@@ -11,9 +11,13 @@
 .top-controls .seg button.is-ai svg{color:var(--ai)}
 /* above the map credit, between the legend and the icon bar */
 .ai-bar{position:absolute;left:50%;bottom:80px;z-index:5;transform:translateX(-50%);width:clamp(200px,calc(100% - 370px),480px);height:46px;box-shadow:0 8px 28px rgba(0,0,0,.45);display:flex;align-items:center;gap:9px;padding:0 9px 0 12px;border:1px solid color-mix(in srgb,var(--accent) 45%,var(--line2));border-radius:23px;background:linear-gradient(100deg,color-mix(in srgb,var(--accent) 13%,var(--bg2)),color-mix(in srgb,var(--ai) 13%,var(--bg2)));color:var(--text2);font-size:12.5px;text-align:left;cursor:text;transition:border-color .15s}
+.ai-bar [data-hint]::after{content:"";display:inline-block;width:1.5px;height:1.15em;margin-left:2px;vertical-align:-.2em;background:var(--accent);animation:ai-caret 1s steps(1) infinite}
+.ai-bar .is-typing::after{animation:none}
+@keyframes ai-caret{50%{opacity:0}}
+@media (prefers-reduced-motion:reduce){.ai-bar [data-hint]::after{display:none}}
 .ai-bar:hover{border-color:var(--accent);color:var(--text)}
 .ai-bar svg{color:var(--accent)}
-.ai-bar span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ai-bar span{flex:1;min-width:0;overflow:hidden;white-space:pre;text-overflow:ellipsis}
 .ai-bar kbd,.palette kbd{flex:none;padding:1px 6px;border:1px solid var(--line2);border-radius:5px;background:var(--panel);color:var(--text2);font:11px var(--font)}
 .orbit-seg:has(:disabled){display:none}
 .map-style-btn{height:31px;background:var(--bg2);border-color:var(--line);color:var(--text2)}

@@ -2086,11 +2086,7 @@ const Assistant = (() => {
 
   /* ---------- UI ---------- */
   const fmtText = t => esc(t).replace(/\*\*(.+?)\*\*/g, '<b>$1</b>').replace(/\*(.+?)\*/g, '<i>$1</i>').replace(/_(.+?)_/g, '<span class="ai-muted">$1</span>').replace(/\n/g, '<br>');
-  function mount({ onOpen, onClose }) {
-    const fab = document.createElement('button'); fab.className = 'ai-fab'; fab.id = 'aiFab'; fab.title = 'AEOLUS assistant'; fab.setAttribute('aria-label', 'Open AEOLUS assistant');
-    fab.setAttribute('aria-controls', 'assistantSec'); fab.setAttribute('aria-expanded', 'false');
-    fab.innerHTML = `<img class="ai-logo" src="/Resources/aeolus-mark.svg" alt="" aria-hidden="true">`;
-    document.body.append(fab);
+  function mount({ onClose }) {
     const log = $('#aiLog');
     const siteChips = $('#aiSiteChips'), sitePicker = $('#aiSitePicker');
     const renderSiteContext = rebuildPicker => {
@@ -2587,9 +2583,6 @@ const Assistant = (() => {
       deliver(question, { text });
     };
     syncActive = (active, focusInput) => {
-      fab.classList.toggle('on', active);
-      fab.hidden = active;
-      fab.setAttribute('aria-expanded', String(active));
       if (active && !contextEdited && !selectedSiteIds.size && store.site()) {
         selectedSiteIds.add(store.site().id);
         renderSiteContext(true);
@@ -2599,7 +2592,6 @@ const Assistant = (() => {
         requestAnimationFrame(() => $('#aiIn').focus({ preventScroll: true })); // the panel may still be sliding open
       }
     };
-    fab.onclick = () => fab.classList.contains('on') ? onClose() : onOpen();
     $('#aiClose').onclick = onClose;
     icons();
   }
@@ -2634,6 +2626,7 @@ const app = {
     st.classList.remove('mode-map', 'mode-split', 'mode-3d', 'mode-wind'); st.classList.add('mode-' + pane);
     if (v === 'wind') st.classList.add('mode-wind');
     $$('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
+    $('#atlasBtn').setAttribute('aria-pressed', String(v === 'atlas'));
     if (v !== '3d' && this.scene?.orbiting) this.scene.setOrbit(false);
     this.scene?.setVisible(pane !== 'map');
     this.windMap?.setVisible(v === 'wind');
@@ -4080,6 +4073,7 @@ function boot() {
     if (view === '3d' && app.view !== '3d') enterThroughClouds();
     else app.setView(view);
   });
+  $('#atlasBtn').onclick = () => { clearClouds(); app.setView(app.view === 'atlas' ? 'map' : 'atlas'); };
   $('#orbitBtn').onclick = () => {
     if (app.view !== '3d' || !app.scene?.site) return;
     app.scene.setOrbit(!app.scene.orbiting);
@@ -4270,7 +4264,6 @@ function boot() {
   app.setView('map'); app.setBase('satellite');
   UI.legends(); UI.all();
   Assistant.mount({
-    onOpen: () => activateAnalysisTab($('#assistantTab'), true),
     onClose: () => {
       activateAnalysisTab(lastAnalysisTab);
       (lastAnalysisTab || $('#assistantTab')).focus();

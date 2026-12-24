@@ -435,11 +435,7 @@ body.ai-resizing .workspace{transition:none}
 /* AEOLUS assistant (bottom-left) */
 .panel.left .panel-scroll{padding-bottom:76px}
 body.left-collapsed .map-legend,body.left-collapsed .map-readout,body.left-collapsed .scene-hud.bl{left:72px}
-.ai-fab{position:fixed;left:50%;bottom:16px;z-index:40;width:48px;height:48px;border-radius:50%;border:0;background:var(--accent);color:#04110f;display:grid;place-items:center;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.45),0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent);transform:translateX(-50%);transition:transform .15s}
-.ai-fab:hover{transform:translateX(-50%) scale(1.06)}
 .ai-logo{width:18px;height:18px;display:block;filter:brightness(0) invert(1)}
-.ai-fab .ai-logo{width:24px;height:24px}
-.ai-fab.on{background:var(--panel2);color:var(--accent);box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 0 0 1px var(--line2)}
 .ai-panel{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;overflow:hidden}
 .ai-h{display:flex;flex:0 0 auto;align-items:center;gap:10px;padding:11px 12px;border-bottom:1px solid var(--line)}
 .ai-h div{flex:1;display:flex;flex-direction:column;line-height:1.25}

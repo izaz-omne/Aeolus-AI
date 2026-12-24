@@ -12,7 +12,6 @@
 .ai-bar svg{color:var(--accent)}
 .ai-bar span{flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .ai-bar kbd,.palette kbd{flex:none;padding:1px 6px;border:1px solid var(--line2);border-radius:5px;background:var(--panel);color:var(--text2);font:11px var(--font)}
-.top-controls .seg button.is-ai svg{color:var(--ai)}
 .orbit-seg:has(:disabled){display:none}
 .map-style-btn{height:31px;background:var(--bg2);border-color:var(--line);color:var(--text2)}
 .map-menu .seg{display:grid;grid-template-columns:1fr 1fr;gap:3px}
@@ -39,6 +38,9 @@
 @media (max-width:640px){.ai-bar{flex:0 0 34px;width:34px;padding:0;justify-content:center;border-radius:50%}.ai-bar span,.ai-score,.map-style-btn{display:none}.ai-bar svg{margin:auto}.palette{margin-top:10px}#palList kbd{display:none}}
 
 /* ---- atlas ---- */
+.atlas-btn{position:absolute;left:50%;bottom:80px;z-index:5;transform:translateX(-50%);display:flex;align-items:center;gap:8px;height:44px;padding:0 20px 0 16px;border:0;border-radius:22px;background:var(--accent);color:#04110f;font:600 13.5px var(--font);white-space:nowrap;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.45),0 0 0 4px color-mix(in srgb,var(--accent) 22%,transparent)}
+.atlas-btn:hover{filter:brightness(1.08)}.atlas-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}
+.atlas-btn[aria-pressed="true"]{background:var(--panel);color:var(--text);box-shadow:0 6px 22px rgba(0,0,0,.45),inset 0 0 0 1px var(--accent)}
 .atl{position:absolute;left:12px;top:56px;z-index:4;display:flex;flex-direction:column;width:322px;max-width:calc(100% - 24px);max-height:calc(100% - 118px);border:1px solid var(--line2);border-radius:10px;background:var(--panel);color:var(--text);font-size:12.5px;line-height:1.5;box-shadow:var(--shadow);overflow:hidden}
 .atl header{display:flex;align-items:center;gap:6px;padding:10px 10px 8px 14px}
 .atl header b{flex:1;font-size:14px;font-weight:600}
@@ -75,7 +77,7 @@
 .atl-pin.is-zone{height:auto;padding:3px 9px;font-size:12px}.atl-pin.is-calm{background:#f2b350;color:#1a1204}
 .atl-acts{display:flex;flex-wrap:wrap;gap:6px}
 .stage:has(.atl:not([hidden])) .map-legend{display:none}
-@media (max-width:640px){.atl{top:auto;bottom:78px;max-height:48%}}
+@media (max-width:640px){.atlas-btn{left:auto;right:12px;transform:none}.atlas-btn[aria-pressed="true"]{display:none}.atl{top:auto;bottom:78px;max-height:48%}}
 
 /* ---- report pages ---- */
 .rep-view{display:grid;gap:14px;margin-bottom:14px}.rep-view>*{min-width:0;margin:0}

@@ -1,5 +1,5 @@
 /**
- * The AI bar in the top bar (Ctrl K): one box to ask the AI, find sites, open any screen or map.
+ * The AI bar at the bottom of the map (Ctrl K): one box to ask the AI, find sites, open any screen or map.
  *
  * `readIntent` (pure, tested) turns plain words into actions at once, without a call to the AI:
  * "60 MW near Kutubdia", "wind in July", "build 2 GW", "compare my sites". Anything else goes to

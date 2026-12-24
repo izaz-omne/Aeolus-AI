@@ -257,7 +257,7 @@ function mount() {
   app.atlas = {
     setVisible,
     /** Open one of the maps: open('months', {month: 6}), open('plan', {gw: 2}). */
-    open(next = mode, o = {}) { if (d) setMode(next, o); else { mode = next; if (o.month !== undefined) month = o.month; if (o.gw) farms = Math.max(1, Math.min(100, Math.round(o.gw * 10))); } if (!on) document.getElementById('atlasBtn')?.click(); },
+    open(next = mode, o = {}) { if (d) setMode(next, o); else { mode = next; if (o.month !== undefined) month = o.month; if (o.gw) farms = Math.max(1, Math.min(100, Math.round(o.gw * 10))); } if (!on) document.querySelector('#viewSeg [data-view="atlas"]')?.click(); },
     ask: () => askAssistant('What is the AI Sea Atlas and how was it made?'),
   };
 }

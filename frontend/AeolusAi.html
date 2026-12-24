@@ -34,12 +34,12 @@
     </a>
     <div class="crumb" id="crumb"></div>
     <button type="button" class="ai-score" id="aiScore" hidden></button>
-    <button type="button" class="ai-bar" id="aiBar" aria-haspopup="dialog" title="Ask the AI or open anything (Ctrl K)"><i data-lucide="sparkles"></i><span data-hint>Ask anything</span><kbd>Ctrl K</kbd></button>
     <div class="top-controls">
       <div class="seg" id="viewSeg" role="tablist" aria-label="Workspace view">
         <button data-view="map" title="Full-screen 2D geographic map"><i data-lucide="map"></i><span>2D</span></button>
         <button data-view="3d" title="Full-screen 3D digital twin"><i data-lucide="box"></i><span>3D</span></button>
         <button data-view="wind" title="Wind map: Global Wind Atlas mean wind speed at 100 m (display only)"><i data-lucide="wind"></i><span>Wind map</span></button>
+        <button data-view="atlas" class="is-ai" title="AI Sea Atlas: where to build, wind partners, zones and limits of the whole sea"><i data-lucide="sparkles"></i><span>Atlas</span></button>
       </div>
       <div class="seg orbit-seg" aria-label="Camera controls">
         <button type="button" id="orbitBtn" title="Available only in 3D view" aria-label="Toggle automatic 3D camera orbit" aria-pressed="false" disabled><i data-lucide="rotate-cw"></i><span>Orbit</span></button>
@@ -95,7 +95,7 @@
     </aside>
 
     <section class="stage mode-3d" id="stage">
-      <button type="button" class="atlas-btn" id="atlasBtn" aria-pressed="false" title="AI Sea Atlas: where to build, wind partners, zones and limits of the whole sea"><i data-lucide="sparkles"></i>Sea Atlas</button>
+      <button type="button" class="ai-bar" id="aiBar" aria-haspopup="dialog" title="Ask the AI or open anything (Ctrl K)"><i data-lucide="sparkles"></i><span data-hint>Ask anything</span><kbd>Ctrl K</kbd></button>
       <button class="edge-toggle left" id="toggleLeft" title="Toggle sites panel" aria-label="Toggle sites panel"><i data-lucide="panel-left"></i><span class="et-label">Sites</span><span class="et-dot" aria-hidden="true"></span></button>
       <div class="sites-hint" role="status"><b>Your sites are here</b>Click Sites to choose a site and change its settings.</div>
 

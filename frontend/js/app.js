@@ -2626,7 +2626,6 @@ const app = {
     st.classList.remove('mode-map', 'mode-split', 'mode-3d', 'mode-wind'); st.classList.add('mode-' + pane);
     if (v === 'wind') st.classList.add('mode-wind');
     $$('#viewSeg button').forEach(b => b.classList.toggle('on', b.dataset.view === v));
-    $('#atlasBtn').setAttribute('aria-pressed', String(v === 'atlas'));
     if (v !== '3d' && this.scene?.orbiting) this.scene.setOrbit(false);
     this.scene?.setVisible(pane !== 'map');
     this.windMap?.setVisible(v === 'wind');
@@ -4073,7 +4072,6 @@ function boot() {
     if (view === '3d' && app.view !== '3d') enterThroughClouds();
     else app.setView(view);
   });
-  $('#atlasBtn').onclick = () => { clearClouds(); app.setView(app.view === 'atlas' ? 'map' : 'atlas'); };
   $('#orbitBtn').onclick = () => {
     if (app.view !== '3d' || !app.scene?.site) return;
     app.scene.setOrbit(!app.scene.orbiting);

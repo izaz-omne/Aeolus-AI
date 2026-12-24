@@ -151,13 +151,15 @@ export const TEAM = [
   { id: 'analytics', name: 'Analytics agent', icon: 'chart-column', does: 'Ranks and compares sites', tools: ['Rank sites', 'Compare energy'], ask: 'Rank my saved sites by energy in a table.' },
   { id: 'finance', name: 'Finance agent', icon: 'circle-dollar-sign', does: 'Cost of energy, value and return', tools: ['Cost of energy', 'Project value'], ask: 'Is this site profitable, and what price would it need?' },
   { id: 'design', name: 'Design agent', icon: 'map-pin-plus', does: 'Searches the whole sea and creates sites', tools: ['Search the sea', 'Check a place', 'Create a site', 'Improve a site'], ask: 'Which are the three best places for a 60 MW wind farm?' },
+  { id: 'grid', name: 'Grid agent', icon: 'zap', does: 'Demand, power cuts and better hours', tools: ['Plan a day', 'Test results'], ask: 'How much can moving pumps and charging cut the evening peak today?' },
   { id: 'docs', name: 'Knowledge agent', icon: 'book-open', does: 'Explains methods and sources', tools: ['Project documents'], ask: 'How accurate is AEOLUS, and what are its limits?' },
   { id: 'navigator', name: 'Dashboard agent', icon: 'layout-dashboard', does: 'Operates the screen for you', tools: ['Change the view', 'Open a panel'], ask: 'Show the wind map.' },
   { id: 'general', name: 'General agent', icon: 'message-circle', does: 'Any other question', tools: ['General knowledge'], ask: 'Explain in two sentences how a wind turbine works.' },
 ];
 const MISSIONS = [['Full check', 'Check this site for me: energy, cost of energy and profit, and the biggest risk. Keep it short.'], ['Find a place', 'Which are the three best places for a 60 MW wind farm?'], ['Money', 'Is this site profitable, and what price would it need?'], ['Challenge it', 'Why should a judge trust these numbers?']];
 const W = 1000, H = 430, HUB = [170, 215];
-const spot = i => [HUB[0] + 265 + 75 * Math.cos((i - 3) * 0.45), HUB[1] + (i - 3) * 60];
+const MID = (TEAM.length - 1) / 2;
+const spot = i => [HUB[0] + 265 + 75 * Math.cos((i - MID) * 0.45), HUB[1] + (i - MID) * 53];
 let chat = null; // {q, trace, answer, error, busy, started, ms}
 let picked = 'design', agentsBox = null, control = null;
 

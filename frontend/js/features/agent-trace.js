@@ -16,6 +16,7 @@ const ICONS = {
   design: 'map-pin-plus',
   docs: 'book-open',
   navigator: 'layout-dashboard',
+  grid: 'zap',
   general: 'message-circle',
 };
 

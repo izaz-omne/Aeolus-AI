@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict';
+import { readFileSync, readdirSync } from 'node:fs';
+import { test } from 'node:test';
+import { blocks } from '../js/docs/blocks.js';
+import { advice, legend, lineChart, longest } from '../js/docs/demo.js';
+import { bdt, esc, hourRanges } from '../js/docs/util.js';
+
+const doc = JSON.parse(readFileSync(new URL('../../backend/app/data/showcase_default.json', import.meta.url), 'utf8'));
+const flat = v => Array(24).fill(v);
+const plan = { day: '2026-10-12', usage: flat(12000).map((v, h) => v + h * 50), forecast: flat(12100), forecastLow: flat(11600), forecastHigh: flat(12600), planned: flat(12100), change: flat(0).map((_, h) => (h === 20 ? -300 : h === 5 ? 300 : 0)) };
+
+test('hours are written as ranges, also across midnight', () => {
+  assert.equal(hourRanges([23, 0, 1, 2]), '11 pm to 3 am');
+  assert.equal(hourRanges([5, 6, 13]), '5 am to 7 am, 1 pm to 2 pm');
+  assert.equal(hourRanges([]), '');
+  assert.equal(hourRanges([...Array(24).keys()]), 'any hour');
+});
+
+test('advice names only the hours that change', () => {
+  const usual = flat(10), planned = [...usual]; planned[19] = 0; planned[4] = 19; planned[9] = 11;
+  assert.deepEqual(advice({ usual, planned }), { less: [19], more: [4] });
+  assert.deepEqual(longest([0, 1, 5, 23]), [23, 0, 1]);
+  assert.deepEqual(longest([]), []);
+});
+
+test('money is readable and keeps its sign', () => {
+  assert.equal(bdt(5143509046), 'BDT 5.1 billion');
+  assert.equal(bdt(-37200000), '−BDT 37 million');
+  assert.equal(bdt(0), 'BDT 0');
+});
+
+test('every chart named in the built-in page exists', () => {
+  for (const s of doc.sections) if (s.visual) assert.ok(blocks.has(s.visual), `${s.id}: ${s.visual}`);
+});
+
+test('the built-in page has every part the docs page must show', () => {
+  const ids = new Set(doc.sections.map(s => s.id));
+  for (const id of ['problem', 'solution', 'why-now', 'demo', 'market', 'business-model', 'traction', 'competition', 'advantage', 'go-to-market', 'team', 'vision',
+    'overview', 'features', 'architecture', 'data-flow', 'stack', 'api', 'data-layer', 'ai-layer', 'roadmap', 'performance', 'security', 'analytics', 'contributors', 'changelog', 'limits']) assert.ok(ids.has(id), id);
+});
+
+test('pitch slides stay short: one title, one sentence or two, little text', () => {
+  for (const s of doc.sections.filter(x => x.part === 'pitch')) {
+    assert.ok(s.title.replace(/{{.*?}}/g, '340').length <= 60, s.title);
+    assert.ok(s.lead.split(/\s+/).length <= 26, s.lead);
+    const words = s.body.replace(/<table>.*?<\/table>/g, '').replace(/<[^>]+>/g, ' ').trim().split(/\s+/).length;
+    assert.ok(words <= 75, `${s.id}: ${words} words`);
+  }
+});
+
+test('no hype words on the page', () => {
+  assert.doesNotMatch(JSON.stringify(doc), /revolutionary|synerg|disrupt|cutting.edge|game.chang|world.class|ai-powered|machine learning/i);
+});
+
+test('the chart says in words what it shows, and never prints NaN', () => {
+  for (const step of ['usage', 'forecast', 'control', 'savings']) {
+    const svg = lineChart(plan, step) + legend(plan, step);
+    assert.match(svg, /aria-label="Hourly electricity demand on 12 October 2026/);
+    assert.doesNotMatch(svg, /NaN|undefined/);
+  }
+  const today = { ...plan, usage: null, usageSoFar: [11000, 11100, ...Array(22).fill(null)] };
+  assert.doesNotMatch(lineChart(today, 'control'), /NaN|undefined|null/);
+});
+
+test('text from the server is escaped', () => assert.equal(esc('<img onerror="x">'), '&lt;img onerror=&quot;x&quot;&gt;'));
+
+test('the page shell holds no content that a closed page would leak', () => {
+  const html = readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8');
+  assert.doesNotMatch(html, /GWh|MW|payback|pilot/i);
+  assert.ok(readdirSync(new URL('../docs', import.meta.url)).includes('index.html'));
+});

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Grid planner | AEOLUS</title>
+<meta name="description" content="Forecast Bangladesh's electricity demand and move flexible use to better hours.">
+<link rel="icon" href="/Resources/aeolus-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/docs.css">
+</head>
+<body class="grid-page">
+<header class="top"><a class="mark" href="/" aria-label="AEOLUS home"><img src="/Resources/aeolus-mark.svg" alt="">AEOLUS</a><div class="top-actions"><a class="b" href="/dashboard">Wind dashboard</a></div></header>
+<main id="content">
+  <h1>Grid planner</h1>
+  <p class="lead">See how much power Bangladesh will need, and which use can move to a better hour.</p>
+  <div class="viz" id="demo"></div>
+</main>
+<script type="module">
+import { mountDemo } from '/js/docs/demo.js';
+mountDemo(document.getElementById('demo'));
+</script>
+</body>
+</html>

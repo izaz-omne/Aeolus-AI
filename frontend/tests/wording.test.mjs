@@ -8,6 +8,8 @@ const files = [
   ...readdirSync(root).filter((f) => f.endsWith('.html')),
   ...readdirSync(new URL('js/', root)).filter((f) => f.endsWith('.js') && f !== 'wording.js').map((f) => `js/${f}`),
   ...readdirSync(new URL('js/features/', root)).filter((f) => f.endsWith('.js')).map((f) => `js/features/${f}`),
+  ...readdirSync(new URL('js/docs/', root)).map((f) => `js/docs/${f}`),
+  'docs/index.html', 'grid/index.html',
 ];
 
 for (const file of files) {

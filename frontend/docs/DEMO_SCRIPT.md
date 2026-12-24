@@ -1,4 +1,45 @@
-# AEOLUS (WindAI) — 3-Minute Contest Demo Script & Live Verification Checklist
+# AEOLUS demo scripts
+
+Two scripts: the 180-second pitch from the docs page, then the older wind-planning walkthrough.
+
+## The 180-second pitch (docs page)
+
+### Before you start
+
+1. Open `/docs`, press **Admin**, sign in, and choose **On for everyone** (or today's dates).
+2. Open `/health` on the API, then load `/docs` once. On the free plan the first visit can take a minute.
+3. Press **Present**. Use the arrow keys. The clock starts at once; click it to restart it when you begin to speak.
+   The bar shows when to leave each slide.
+
+| Time | Slide | Say | Do |
+|---|---|---|---|
+| 0:00 | Bangladesh cut power on 246 of 340 days | "The grid operator's own log shows it. Oil plants, the dearest, fill the evening." | |
+| 0:15 | Some use can wait | "A pump or a rickshaw battery needs energy, not a fixed hour." | |
+| 0:25 | Demo | "This is a real day, 12 October, close to the average day of the year." | Usage |
+| 0:40 | | "The evening before, our AI expected this. Over the year it misses by 3.7 percent." | Forecast |
+| 0:55 | | "It moves flexible use to better hours. Five grid checks must pass. A person decides." | Control, drag one slider |
+| 1:20 | | "Here is what it would have saved, scored on what the plants really did. Here is the message in Bangla." | Savings |
+| 1:40 | Tested on 340 days | "14 percent less electricity cut off. This is a simulation. We have no pilot yet." | |
+| 2:00 | The fixed rule | "Today's advice is one rule for all days. It made the peak worse on 143 days. Ours: 5." | |
+| 2:15 | Who pays | "The utility pays for power that really moves. The factory saves too." | |
+| 2:30 | One utility first | "Four weeks of watching, then 10 megawatts." | |
+| 2:45 | Team | Names, and one sentence on what you ask for. | |
+| 2:55 | | Stop. | |
+
+### Likely questions
+
+- **Is this real?** The data and the forecast test are real. The savings are a simulation. Show *What we do not claim*.
+- **Does it cut CO2?** Not alone. Coal often fills the night. Clean power does that part.
+- **Payback?** 6.2 years for the country, between 2.2 and 12.5. The set-up cost is a US figure.
+- **What if the forecast is wrong?** On 5 of 340 days the peak rose. Usual error is shown on every plan.
+- **Can someone hack the grid with it?** It has no link to any equipment. It only advises.
+- **Which part is AI?** The demand forecast, and the agents that explain it. The plan and the money are plain, tested code.
+
+If the network fails: use the PDF (**Share**, **Save as PDF**), saved before the talk.
+
+---
+
+## The older wind-planning walkthrough
 
 > **Live Frontend:** `https://aeolusai.vercel.app/dashboard`  
 > **Live Backend:** `https://aeolus-api.onrender.com` (`GET /health`, `/api/v1/*`)  

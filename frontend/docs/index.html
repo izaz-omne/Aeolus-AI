@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AEOLUS docs</title>
+<meta name="description" content="AEOLUS: the pitch, the technical documentation and the live system in one page.">
+<meta name="theme-color" content="#ffffff">
+<link rel="icon" href="/Resources/aeolus-mark.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/css/docs.css">
+</head>
+<body>
+<a class="skip" href="#content">Skip to the content</a>
+<header class="top" id="top">
+  <a class="mark" href="/" aria-label="AEOLUS home"><img src="/Resources/aeolus-mark.svg" alt="">AEOLUS</a>
+  <nav id="parts" aria-label="Parts" hidden></nav>
+  <div class="top-actions" id="actions" hidden>
+    <button type="button" class="b" id="searchBtn"><span>Search</span> <kbd>/</kbd></button>
+    <details class="menu" id="shareMenu"><summary class="b">Share</summary><div>
+      <button type="button" data-act="link">Copy link</button>
+      <button type="button" data-act="pdf">Save as PDF</button>
+      <button type="button" data-act="md">Download Markdown</button>
+    </div></details>
+    <button type="button" class="b is-main" id="presentBtn">Present</button>
+  </div>
+</header>
+<div class="note" id="previewNote" hidden></div>
+<main id="content" tabindex="-1"><p class="wait" id="wait" role="status">Loading…</p></main>
+<footer class="foot"><span id="fresh"></span><button type="button" class="linkish" id="adminBtn">Admin</button></footer>
+<dialog class="search" id="search" aria-label="Search this page">
+  <input type="search" id="searchIn" placeholder="Search sections, features and API" autocomplete="off" aria-label="Search">
+  <div id="searchList" role="listbox" aria-label="Results"></div>
+</dialog>
+<div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+<noscript>This page needs JavaScript.</noscript>
+<script type="module" src="/js/docs/main.js"></script>
+</body>
+</html>

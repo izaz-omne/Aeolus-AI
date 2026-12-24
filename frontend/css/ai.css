@@ -139,3 +139,7 @@
 .report-dialog{--text:#e7edf1;--text2:#a7b3bd;--muted:#95a3ae;--line:#26313b;--line2:#35424c;--panel2:#141f28;--accent:#46c3b4;--accent-weak:rgba(70,195,180,.15);--warn:#e0a94e;--danger:#f07f7f;--ok:#5cc492;--ai:#a78bfa;--low:#7f93a8}
 .fin-kpis b span{display:inline;color:inherit;font-size:inherit}.fin-kpis b .neg{color:var(--danger)}.fin-kpis b .pos{color:var(--ok)}
 .report-dialog .btn.sm{color:var(--text);border-color:var(--line2);background:transparent}
+
+/* links to the public pages in the settings menu */
+.settings-links{display:flex;gap:14px}
+.settings-links a{color:var(--accent);font-size:13px;padding:6px 0}

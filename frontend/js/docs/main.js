@@ -4,8 +4,6 @@ import { countUp, themeOf } from './pitch.js';
 import { Api, esc, timeName, toast } from './util.js';
 
 const PARTS = [['pitch', 'Pitch'], ['proof', 'Proof'], ['product', 'Product'], ['technical', 'Technical']];
-/** The slides for a three-minute talk, in order, with the seconds each one gets. */
-const SHORT = [['problem', 15], ['solution', 10], ['demo', 75], ['business-model', 15], ['traction', 20], ['advantage', 15], ['go-to-market', 15], ['team', 10]];
 const DECK = 'YC-STYLE PITCH DECK';
 const REFRESH_MS = 60_000;
 const $ = id => document.getElementById(id);
@@ -198,42 +196,38 @@ document.addEventListener('click', e => {
 let talk = null;
 function startTalk() {
   if (!page || talk) return;
-  const all = of('pitch').map(s => s.id), short = SHORT.filter(([id]) => all.includes(id));
+  const ids = of('pitch').map(s => s.id);
+  if (!ids.length) return;
   const bar = document.createElement('div');
   bar.className = 'talk-bar';
-  bar.innerHTML = `<button type="button" class="b" data-t="len"></button><span class="deck-name-bar">${DECK}</span><span class="dots"></span><span class="clock" title="Click to restart the clock"><b>0:00</b><small></small></span><button type="button" class="b" data-t="-1" aria-label="Previous slide">←</button><button type="button" class="b" data-t="1" aria-label="Next slide">→</button><a class="b is-live" href="/dashboard" target="_blank" rel="noopener">Live demo</a><button type="button" class="b" data-t="end">Close</button>`;
+  bar.innerHTML = `<span class="deck-name-bar">${DECK}</span><span class="dots"></span><span class="clock" title="Click to restart the clock"><b>0:00</b></span><button type="button" class="b" data-t="-1" aria-label="Previous slide">←</button><button type="button" class="b" data-t="1" aria-label="Next slide">→</button><a class="b is-live" href="/dashboard" target="_blank" rel="noopener">Live demo</a><button type="button" class="b" data-t="end">Close</button>`;
   document.body.append(bar);
-  talk = { all, short, isShort: false, at: 0, start: Date.now(), bar, y: scrollY };
+  talk = { ids, at: 0, start: Date.now(), bar, y: scrollY };
   document.body.classList.add('is-talk');
   document.documentElement.requestFullscreen?.().catch(() => {});
   bar.onclick = e => {
     if (e.target.closest('.clock')) { talk.start = Date.now(); return clock(); }
     const t = e.target.closest('[data-t]')?.dataset.t;
     if (!t) return;
-    if (t === 'end') stopTalk();
-    else if (t === 'len') { const id = ids()[talk.at]; talk.isShort = !talk.isShort; talk.at = Math.max(0, ids().indexOf(id)); slide(); } else step(Number(t));
+    if (t === 'end') stopTalk(); else step(Number(t));
   };
   talk.timer = setInterval(clock, 500);
   slide();
 }
-const ids = () => (talk.isShort ? talk.short.map(s => s[0]) : talk.all);
 function clock() {
-  const s = Math.floor((Date.now() - talk.start) / 1000), due = talk.short.slice(0, talk.at + 1).reduce((n, x) => n + x[1], 0);
+  const s = Math.floor((Date.now() - talk.start) / 1000);
   talk.bar.querySelector('.clock b').textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-  talk.bar.querySelector('.clock small').textContent = talk.isShort ? `leave this slide by ${Math.floor(due / 60)}:${String(due % 60).padStart(2, '0')}` : '';
-  talk.bar.querySelector('.clock').classList.toggle('is-late', talk.isShort && s > due);
 }
 async function slide() {
-  const list = ids(), id = list[talk.at];
+  const list = talk.ids, id = list[talk.at];
   for (const el of root.querySelectorAll('.slide')) { el.classList.toggle('is-now', el.id === id); if (el.id !== id) el.querySelectorAll('[data-visual]').forEach(v => v.stop?.()); }
   talk.bar.querySelector('.dots').textContent = `${talk.at + 1} / ${list.length}`;
-  talk.bar.querySelector('[data-t=len]').textContent = talk.isShort ? `Show all ${talk.all.length} slides` : 'Use the 3-minute version';
   clock();
   const now = document.getElementById(id);
   now.scrollTop = 0;
   fit(now);
   await Promise.all([...now.querySelectorAll('[data-visual],[data-diagram]')].map(fill));
-  if (talk && ids()[talk.at] === id) { fit(now); now.classList.add('is-near'); enter(now); }
+  if (talk && talk.ids[talk.at] === id) { fit(now); now.classList.add('is-near'); enter(now); }
   if (talk) { talk.size?.disconnect(); talk.size = new ResizeObserver(() => { if (talk) fit(now); }); now.querySelectorAll('.stage').forEach(el => talk.size.observe(el)); }
   const next = document.getElementById(list[talk ? talk.at + 1 : -1]);
   next?.querySelectorAll('[data-visual],[data-diagram]').forEach(fill);
@@ -244,7 +238,7 @@ function fit(el) {
   zoom(1);
   for (let z = 0.95; el.scrollHeight > el.clientHeight + 2 && z >= 0.6; z -= 0.05) zoom(z);
 }
-function step(n) { const next = talk.at + n; if (next >= 0 && next < ids().length) { talk.at = next; slide(); } }
+function step(n) { const next = talk.at + n; if (next >= 0 && next < talk.ids.length) { talk.at = next; slide(); } }
 function stopTalk() {
   if (!talk) return;
   clearInterval(talk.timer); talk.size?.disconnect(); talk.bar.remove();
@@ -255,7 +249,7 @@ function stopTalk() {
 }
 $('presentBtn').onclick = startTalk;
 document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement) stopTalk(); });
-addEventListener('resize', () => { if (talk) fit(document.getElementById(ids()[talk.at])); });
+addEventListener('resize', () => { if (talk) fit(document.getElementById(talk.ids[talk.at])); });
 document.addEventListener('keydown', e => {
   const typing = e.target.closest?.('input,textarea,select,[contenteditable]');
   if (talk) {

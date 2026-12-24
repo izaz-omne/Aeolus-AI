@@ -9,26 +9,31 @@ Two scripts: the 180-second pitch from the docs page, then the older wind-planni
 1. Open `/docs`, press **Admin**, sign in, and choose **On for everyone** (or today's dates).
 2. Open `/health` on the API, then load `/docs` once. On the free plan the first visit can take a minute.
 3. Open the demo once, so the first plan is ready.
-4. Press **Present**. It shows all 13 slides. For this script press **Use the 3-minute version**: eight slides with a clock.
-   Use the arrow keys. Click the clock to restart it when you begin to speak.
-   The bar shows when to leave each slide.
+4. Press **Present**. It shows all 13 slides. Use the arrow keys. Click the clock to restart it when you begin to speak.
+
+Thirteen slides in 180 seconds is fast. Say one or two sentences on each, and give the time to the demo.
 
 | Time | Slide | Say | Do |
 |---|---|---|---|
-| 0:00 | 2 Problem | "Bangladesh lost 3,666 gigawatt-hours to power cuts this year. Each dark window is a day with cuts: 246 of 340. New wind should help, but our biggest plant makes 41 percent less than planned." | |
-| 0:15 | 3 Solution | "AEOLUS finds the site, forecasts tomorrow, and plans which use can wait. A person decides." | |
-| 0:25 | 5 Product Demo, Usage | "A real day, 23 September. The orange dots are ten new wind farms, at the best places on our Sea Atlas. The black line is what the country used." | |
-| 0:40 | Forecast | "The evening before, the AI saw only earlier days and the weather forecast. It missed by 2.4 percent." | Press **Forecast** |
-| 0:55 | Control | "Rickshaw charging, cooling and factories move out of the evening. Six grid rules are checked. And the control room can stop it." | Press **Control**, press **Stop**, press it again |
-| 1:20 | Savings | "This was a windy day, better than most: almost all cuts avoided. Green is the wind, blue is the moved use. The result is scored on what the power plants really did." | Press **Savings** |
-| 1:40 | 7 Business Model | "Wind developers pay first, from 49 dollars a month. Later a utility pays 600 taka a year for each kilowatt we help to move. Moving use pays back in about 6 years. These prices are our assumptions." | |
-| 1:55 | 8 Traction | "One good day proves nothing, so we ran the whole year. Of 100 units cut off, 28 come back: blue from the wind, yellow from our plan. Today's fixed rule makes the peak worse on 63 days, ours on 4. This is a simulation, and the likely range is 22 to 36." | |
-| 2:15 | 10 Unique Advantage | "We attack our own plan, live: false data, a changed plan, all wind farms gone. Nine of nine are stopped." | Press **Attack again** |
-| 2:30 | 11 Go-To-Market | "We start with wind developers. With a utility we begin by only watching, then 10 megawatts. Nobody has signed yet." | |
-| 2:45 | 12 Team | Names, and one sentence on what you ask for: one utility that lets us watch for a month. | |
-| 2:55 | | Stop. | |
+| 0:00 | 1 Background | "Of 1,000 units of our electricity, less than one comes from wind." | |
+| 0:08 | 2 Problem | "Power was cut on 246 of 340 days this year. New wind should help, but our biggest plant makes 41 percent less than planned." | |
+| 0:20 | 3 Solution | "AEOLUS finds the site, forecasts tomorrow, and plans which use can wait. A person decides." | |
+| 0:30 | 4 Why Now | "Record demand, cheaper power outside the evening, and a wind target for 2030." | |
+| 0:37 | 5 Product Demo, Usage | "A real day, 23 September. The orange dots are ten new wind farms. The black line is what the country used." | |
+| 0:50 | Forecast | "The evening before, the AI missed this day by 2.4 percent." | Press **Forecast** |
+| 1:00 | Control | "Rickshaw charging, cooling and factories move out of the evening. Grid rules are checked, and the control room can stop it." | Press **Control**, press **Stop**, press it again |
+| 1:17 | Savings | "A windy day, better than most: almost all cuts avoided. Green is the wind, blue is the moved use." | Press **Savings** |
+| 1:32 | 6 Market Opportunity | "100 million dollars a year needs five countries. This is a sum, not a forecast." | |
+| 1:40 | 7 Business Model | "Wind developers pay first, from 49 dollars a month. Utilities pay later. Moving use pays back in about 6 years. The prices are our assumptions." | |
+| 1:52 | 8 Traction | "We ran the whole year. Power cuts are 28 percent smaller. The fixed rule makes the peak worse on 63 days, ours on 4. It is a simulation; the likely range is 22 to 36 percent." | |
+| 2:10 | 9 Competition | "Others do one half. We found nobody doing both here." | |
+| 2:17 | 10 Unique Advantage | "We attack our own plan, live. Nine of nine are stopped." | Press **Attack again** |
+| 2:29 | 11 Go-To-Market | "With a utility we begin by only watching, then 10 megawatts. Nobody has signed yet." | |
+| 2:39 | 12 Team | Names, and what you ask for: one utility that lets us watch for a month. | |
+| 2:48 | 13 Vision | "10 gigawatts at sea could give 21 percent of our electricity." | |
+| 2:56 | | Stop. | |
 
-**All slides:** press **Show all 13 slides** in the bar to go back to the full deck. **Live demo** in the bar opens the platform in a new tab.
+**Live demo** in the bar opens the platform in a new tab.
 
 If the live demo is slow, press **Savings** at once and speak over that one picture.
 

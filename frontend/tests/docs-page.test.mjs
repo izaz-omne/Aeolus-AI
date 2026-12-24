@@ -140,7 +140,7 @@ test('the chart with new wind draws what is left for power plants', () => {
 
 test('month bars never print NaN, also in an empty month', () => assert.doesNotMatch(monthly([{ name: 'a', cls: 'plan', values: [0, ...Array(11).fill(3)] }], 'GWh', 'x'), /NaN|undefined/));
 
-test('Present opens the whole deck, and the short version is one click away', () => {
+test('Present always shows the whole deck', () => {
   const js = readFileSync(new URL('../js/docs/main.js', import.meta.url), 'utf8');
-  assert.match(js, /isShort: false/); assert.match(js, /Use the 3-minute version/);
+  assert.match(js, /const ids = of\('pitch'\)\.map/); assert.doesNotMatch(js, /3-minute|SHORT|isShort/);
 });

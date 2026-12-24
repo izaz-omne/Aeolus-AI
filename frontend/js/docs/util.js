@@ -2,6 +2,14 @@
 import { Api } from '../api.js';
 
 export { Api };
+
+/* The free server sleeps when nobody visits. Say so, instead of a silent "Loading…" for a minute. */
+Api.onStatus(({ waking }) => {
+  if (!waking) return;
+  for (const el of document.querySelectorAll('.wait')) {
+    if (el.textContent.startsWith('Loading')) el.textContent = 'Loading… The server was asleep. This can take about a minute.';
+  }
+});
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 export const num = (v, digits = 0) => Number(v).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 export const plural = (n, word) => `${num(n)} ${word}${n === 1 ? '' : 's'}`;

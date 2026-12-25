@@ -17,7 +17,8 @@
   .af { grid-template-columns: minmax(0, 1fr); } .draw svg { display: none; } .af aside { position: static; } .ar { gap: 20px; } .ar > li + li { border-top: 1px solid var(--line); padding-top: 14px; } .ab { flex-basis: 140px; max-width: none; }
 }
 @media screen and (max-width: 700px) { /* a matrix row becomes a small card */
-  article[id^="matrix-"] :is(table, tbody, tr, td) { display: block; min-width: 0 !important; } article[id^="matrix-"] thead { display: none; } article[id^="matrix-"] tr { padding: 12px 0; border-bottom: 1px solid var(--line); } article[id^="matrix-"] td { border: 0; padding: 2px 0; } article[id^="matrix-"] tr[hidden], article[id^="matrix-"] td:empty { display: none; }
+  article:is([id^="matrix-"], #agent-data) :is(table, tbody, tr, td) { display: block; min-width: 0 !important; } article:is([id^="matrix-"], #agent-data) thead { display: none; } article:is([id^="matrix-"], #agent-data) tr { padding: 12px 0; border-bottom: 1px solid var(--line); } article:is([id^="matrix-"], #agent-data) td { border: 0; padding: 2px 0; } article:is([id^="matrix-"], #agent-data) tr[hidden], article:is([id^="matrix-"], #agent-data) td:empty { display: none; }
+  #agent-data td:first-child { font-weight: 600; } #agent-data td:nth-child(4)::before { content: 'Steps: '; color: var(--soft); }
 }
 @media print {
   .arch > :not(.on-paper), .mx .seg { display: none !important; } .on-paper { display: block; } .on-paper figure { break-inside: avoid; margin-bottom: 8mm; } .on-paper h3 { font-size: 14pt; } .on-paper .ar { gap: 3mm; } .on-paper .ar > li { grid-template-columns: 32mm 1fr; border: 0; padding: 0; } .on-paper .ab { min-height: 0; padding: 1.2mm 2mm; font-size: 8pt; flex: 0 1 44mm; } .on-paper .ab b { font-size: 9pt; } .on-paper .ab[aria-pressed] { color: var(--ink); }

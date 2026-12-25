@@ -41,7 +41,7 @@ export const PARTS = {
   eia: ['Real wind farms', 'EIA-860 and EIA-923', 'What US wind farms really made. This teaches the AI correction.', 'build_eia_plant_list.py (lab folder on the team computer)', ['Data sources selected', 'Acquisition details'], 'lab'],
   plantlog: ['Real output here', 'Power Grid Bangladesh web page', 'A reader takes the hourly table from the public page, to compare our estimate with the Cox\'s Bazar plant.', 'backend/app/services/demand_service.py', ['Scrapers / crawlers used', 'Multiple advanced scrapers / extractors']],
   meteo: ['Weather forecast', 'Open-Meteo', 'Wind of the next 1 to 3 days, asked live.', 'backend/app/services/forecast_service.py', ['Data sources selected', 'Streaming / real-time details']],
-  gwa: ['Wind map picture', 'Global Wind Atlas', 'Only shown on the map. Never used in a sum.', 'backend/app/services/gwa_service.py', ['Data sources selected', 'Parsers used']],
+  gwa: ['Wind map picture', 'Global Wind Atlas', 'The live platform only shows it on the map. Our lab uses it in step 3 of the method.', 'backend/app/services/gwa_service.py', ['Data sources selected', 'Parsers used']],
   rweather: ['Weather file reader', 'xarray, h5py', 'Opens large weather and depth files and takes only our area.', 'backend/scripts/build_study_grid.py', ['Parsers used', 'Advanced parsing'], 'lab'],
   rtable: ['Table reader', 'pandas, zipfile', 'Opens the zipped Excel files of the US government.', 'build_eia_plant_list.py (lab folder on the team computer)', ['Parsers used'], 'lab'],
   rweb: ['Web page reader', 'Own HTML reader', 'Takes the numbers out of a public web table. A row that does not add up is left out.', 'backend/app/services/demand_service.py', ['Parsers used', 'Scrapers / crawlers used']],
@@ -62,8 +62,8 @@ export const PARTS = {
   adesign: ['Design agent', 'Site search and create', 'Finds places in the sea, creates and changes sites. Deleting needs a click by a person.', 'backend/app/services/design_tools.py', ['Agent frameworks & orchestration', 'Guardrails, safety & privacy']],
   afin: ['Finance agent', 'Money tool', 'Cost, return and price of a site.', 'backend/app/services/chat_agents.py', ['Agent frameworks & orchestration']],
   arank: ['Analytics agent', 'Ranking tool', 'Ranks and compares places.', 'backend/app/services/chat_agents.py', ['Agent frameworks & orchestration']],
-  adocs: ['Documents agent', 'Document search', 'Explains methods, sources and limits.', 'backend/app/services/chat_agents.py', ['RAG techniques used']],
-  anav: ['Screen agent', 'App buttons', 'Opens a map, a panel or a report for the user.', 'backend/app/services/assistant_tools.py', ['Frontend AI / visual builder notes']],
+  adocs: ['Knowledge agent', 'Document search', 'Explains methods, sources and limits.', 'backend/app/services/chat_agents.py', ['RAG techniques used']],
+  anav: ['Dashboard agent', 'App buttons', 'Opens a map, a panel or a report for the user.', 'backend/app/services/assistant_tools.py', ['Frontend AI / visual builder notes']],
   agen: ['General agent', 'No tools', 'Greetings and simple questions.', 'backend/app/services/chat_agents.py', ['Agent frameworks & orchestration']],
   tools: ['The same tools for all', 'Python functions', 'Agents, screens and other AI assistants all call the same tested code. At most four rounds for one specialist, six for several.', 'backend/app/agents/tools.py', ['MCP reuse / architecture notes', 'Token optimization']],
   guard: ['Number check', 'Plain code, no AI', 'A comment or an agent answer with a number that no tool returned is rejected. The free chat has no such check; it shows the tools it used instead.', 'backend/app/agents/common.py', ['Guardrails, safety & privacy', 'Evaluation & quality measurement']],
@@ -91,6 +91,22 @@ export const PARTS = {
   coder: ['Write', 'Claude Code, Antigravity', 'AI coding assistants write code after reading our rules file.', 'backend/CLAUDE.md', ['IDE and editor', 'Tooling / IDE listed', 'AI Development Lifecycle'], 'build'],
   check: ['Check', 'pytest, Node test, Ruff', 'Automatic tests for the server and the page, and a style check.', 'backend/tests/, frontend/tests/', ['Evaluation & quality measurement'], 'build'],
   tryit: ['Try by hand', 'Postman, MCP Inspector', 'A person tries each new part before the next one starts.', 'backend/docs/postman/', ['MCP servers we used'], 'build'],
+  point: ['One point', 'Latitude and longitude', 'The only thing a person must give. Size and turbine are optional.', '', ['Data lifecycle']],
+  climate: ['Ocean cycles', 'Nino 3.4 and Indian Ocean Dipole', 'Public tables about warm and cold years in two oceans. They move the wind of a whole year.', 'download_climate_indices.py (lab folder on the team computer)', ['Data source details'], 'lab'],
+  n1: ['1. Kind of place', 'Fixed rules', 'Sea, coast, flat land, hills or highland. This decides cost, foundation and the later steps.', 'backend/scripts/build_study_grid.py', ['Non-AI analytics', 'Data cleaning & enrichment']],
+  n2: ['2. Past wind', 'Hour by hour, many years', 'Wind at 10 m and 100 m, temperature and pressure. 19 years for each square of our sea.', 'backend/scripts/build_study_grid.py', ['Acquisition details', 'Data source details']],
+  n3: ['3. Local wind', 'One multiplication', 'Fits the coarse archive to the finer Global Wind Atlas.', 'assess_site.py (lab folder on the team computer)', ['Data cleaning & enrichment'], 'lab'],
+  n4: ['4. Wind at the turbine', 'AI model 3', 'Finds for each hour how the wind grows with height. The live platform uses a measured ratio instead.', 'train_model3_alpha.py (lab folder on the team computer)', ['AI and analytics methods', 'AI details'], 'lab'],
+  n5: ['5. Weight of the air', 'Standard IEC 61400-12', 'Warm, wet air is lighter and gives less power. About 7 % less at Cox\'s Bazar.', 'backend/app/physics/aep.py', ['Non-AI analytics']],
+  n6: ['6. Best turbine', 'Three typical classes', 'Tries each class and takes the one with the best result. In the lab an AI model for this is trained, but not connected.', 'backend/app/services/site_design_service.py', ['Non-AI analytics', 'AI details']],
+  n7: ['7. Energy of a year', 'Physics, then AI model 1', 'Adds up the energy and corrects it with what 30 real wind farms delivered. Both numbers are shown.', 'backend/app/services/ml_service.py', ['AI and analytics methods', 'AI details']],
+  n8: ['8. Storms', 'Counting past cyclones', 'Strong cyclones within 100 km since 1980. The lab also estimates the hours of standstill.', 'backend/scripts/build_study_grid.py', ['Non-AI analytics']],
+  n9: ['9. Next ten years', 'AI model 4', 'A normal, a poor and a bad year, from the ocean cycles.', 'train_model4_forecast.py (lab folder on the team computer)', ['AI and analytics methods', 'AI details'], 'lab'],
+  tplace: ['Find or check a place', 'suggest_site_locations, check_location', 'Reads the sea squares: depth, coast, borders, storms, wind, best turbine and energy.', 'backend/app/services/design_tools.py', ['Agent / orchestration notes', 'Data sources selected']],
+  tyield: ['Wind and energy of a site', 'get_resource, get_yield_ml, simulate_what_if', 'Wind, careful energy and AI energy of a site that the person has saved.', 'backend/app/services/chat_service.py', ['Agent / orchestration notes']],
+  trank: ['Rank places', 'rank_bd_sites', 'Ten reference places in Bangladesh, best first.', 'backend/app/services/chat_service.py', ['Agent / orchestration notes']],
+  tmoney: ['Money of a site', 'get_financials', 'Takes the energy of step 7 and the cost assumptions.', 'backend/app/services/financial_service.py', ['Agent / orchestration notes', 'Non-AI analytics']],
+  tcast: ['Wind of the next days', 'get_forecast', 'The only tool that asks a live weather service.', 'backend/app/services/forecast_service.py', ['Streaming / real-time details']],
   ship: ['Publish', 'Docker, GitHub', 'The same box runs on our computers and on the web.', 'backend/Dockerfile', ['Deployment method'], 'build'],
 };
 
@@ -104,6 +120,13 @@ export const VIEWS = [
     ['1. Collect', ['era5', 'gebco', 'storms', 'eia', 'plantlog', 'meteo', 'gwa']], ['2. Read', ['rweather', 'rtable', 'rweb', 'rmap', 'rdoc']], ['3. Clean', ['cunits', 'cbad', 'cadd']], ['4. Check', ['kform', 'ktest', 'kgap']],
     ['5. Store', ['files', 'pg', 'vec', 'lake', 'redis']], ['6. Calculate', ['search', 'sums', 'fix', 'money']], ['7. Show', ['dash', 'report', 'api', 'mcp']], ['8. Trace back', ['trace', 'versions', 'health']]],
   'era5-rweather gebco-rweather storms-rtable eia-rtable plantlog-rweb gwa-rmap rweather-cunits rtable-cbad cunits-kform cbad-kform cadd-kform kform-files kform-pg kgap-redis files-search files-sums pg-sums sums-dash money-report search-api fix-dash dash-trace api-trace'],
+  ['steps', 'Nine steps', 'From one point to a report. Dashed green steps run only in our lab.', [
+    ['Start', ['point']], ['Data', ['gebco', 'era5', 'gwa', 'climate', 'eia', 'storms']], ['Know the place', ['n1', 'n2', 'n3']], ['Wind that reaches the turbine', ['n4', 'n5']], ['Energy', ['n6', 'n7']], ['Risk', ['n8', 'n9']], ['Result', ['money', 'report', 'dash', 'api']]],
+  'point-n1 gebco-n1 era5-n2 gwa-n3 n1-n2 n2-n3 n3-n4 n4-n5 n5-n6 n6-n7 eia-n7 storms-n8 climate-n9 n7-n8 n8-n9 n7-money n9-report n8-report n7-dash n7-api'],
+  ['feed', 'Data for the agents', 'What each agent asks for, and where the numbers come from. The agents never see the raw archive.', [
+    ['1. Question', ['ask']], ['2. Choose', ['router']], ['3. Specialist', ['adesign', 'asite', 'arank', 'afin', 'adocs']], ['4. Tool it calls', ['tplace', 'tyield', 'trank', 'tmoney', 'tcast', 'near']],
+    ['5. Steps behind the numbers', ['n1', 'n2', 'n5', 'n6', 'n7', 'n8']], ['6. Saved data', ['files', 'pg', 'redis', 'vec']], ['7. Answer', ['stream']]],
+  'ask-router router-adesign router-asite router-arank router-afin router-adocs adesign-tplace asite-tyield asite-tcast arank-trank afin-tmoney adocs-near tplace-n1 tplace-n2 tplace-n8 tplace-n6 tyield-n2 tyield-n5 tyield-n7 trank-n7 tmoney-n7 n1-files n2-files n7-files n8-files tyield-pg tcast-redis near-vec files-stream pg-stream vec-stream'],
   ['agents', 'AI agents', 'What happens after a question. The AI chooses and explains. The numbers come from code.', [
     ['1. Ask', ['ask']], ['2. Choose', ['router']], ['3. Specialists', ['asite', 'adesign', 'afin', 'arank', 'adocs', 'anav', 'agen']], ['4. Get real numbers', ['tools', 'search', 'sums', 'money', 'rag']], ['5. Answer', ['guard', 'stream']], ['Other agents, for one job each', ['advisor', 'fpyd', 'foai', 'fsmol', 'fdspy']], ['Models', ['groq', 'gemini']]],
   'ask-router router-asite router-adesign router-afin router-arank router-adocs router-anav router-agen asite-tools adesign-search afin-money arank-tools adocs-rag rag-stream tools-stream sums-stream money-guard search-stream'],
@@ -123,6 +146,7 @@ export const VIEWS = [
     ['1. Plan', ['plan']], ['2. Write', ['coder']], ['3. Check', ['check', 'tryit']], ['4. Publish', ['ship', 'push']], ['5. Runs on', ['vercel', 'render', 'neon']]],
   'plan-coder coder-check coder-tryit check-ship tryit-ship ship-push push-render push-vercel render-neon'],
 ];
+const OWN = ['data', 'steps', 'feed', 'agents', 'docs']; // pictures that have their own section on the page
 export const pairs = links => links.split(' ').map(l => l.split('-'));
 
 const box = id => { const [name, tool, , , , state = 'on'] = PARTS[id]; return `<button type="button" class="ab is-${state}" data-n="${id}" aria-pressed="false"><b>${esc(name)}</b><span>${esc(tool)}</span></button>`; };
@@ -167,8 +191,8 @@ function figure(first) {
     el.onclick = e => { const v = e.target.closest('[data-v]'), n = e.target.closest('[data-n]'); if (v) show(v.dataset.v); else if (n) choose(n.dataset.n); };
     show(first);
     new ResizeObserver(lines).observe(draw);
-    // On paper nobody can press a button: the first figure prints every picture, the others print their own.
-    el.finish = () => { el.querySelector('.on-paper')?.remove(); el.insertAdjacentHTML('beforeend', `<div class="on-paper">${(first === 'system' ? VIEWS : [view]).map(v => `<figure><h3>${esc(v[1])}</h3><p>${esc(v[2].replace(' The lines show who asks whom.', ''))}</p>${rows(v)}</figure>`).join('')}</div>`); };
+    // On paper nobody can press a button: each figure prints its own picture, the first one also those without a section.
+    el.finish = () => { el.querySelector('.on-paper')?.remove(); el.insertAdjacentHTML('beforeend', `<div class="on-paper">${(first === 'system' ? VIEWS.filter(v => !OWN.includes(v[0])) : [VIEWS.find(v => v[0] === first)]).map(v => `<figure><h3>${esc(v[1])}</h3><p>${esc(v[2].replace(' The lines show who asks whom.', ''))}</p>${rows(v)}</figure>`).join('')}</div>`); };
   };
 }
 
@@ -204,6 +228,8 @@ export const ARCH = [
   ['arch', 'Architecture, all figures with buttons', figure('system')],
   ['arch-data', 'Architecture, opens on the data flow', figure('data')],
   ['arch-agents', 'Architecture, opens on the AI agents', figure('agents')],
+  ['arch-steps', 'Architecture, opens on the nine steps', figure('steps')],
+  ['arch-feed', 'Architecture, opens on the data for the agents', figure('feed')],
   ['arch-docs', 'Architecture, opens on document search', figure('docs')],
   ['matrix', 'Product matrix: counts, filter and search', matrix],
 ];

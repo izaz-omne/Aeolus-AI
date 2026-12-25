@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
-import { ANSWER, pairs, PARTS, VIEWS } from '../js/docs/arch.js';
+import { ANSWER, ARCH, pairs, PARTS, VIEWS } from '../js/docs/arch.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const doc = JSON.parse(read('../../backend/app/data/showcase_default.json'));
@@ -52,7 +52,7 @@ test('a prompt library of at least 14 prompts, and texts of the needed length', 
 });
 
 test('architecture figures: every box and line is known, and its points are in the matrix', () => {
-  assert.equal(VIEWS.length, 8);
+  assert.equal(VIEWS.length, 10);
   for (const [id, , , bands, links] of VIEWS) {
     const ids = bands.flatMap(b => b[1]);
     assert.equal(new Set(ids).size, ids.length, `${id}: a box is drawn twice`);
@@ -79,3 +79,20 @@ test('the cover opens the presentation, with logo, name and team', () => {
 test('no private name is stored in the public page file', () => {
   assert.deepEqual(doc.team, []); assert.equal(doc.teamName, '');
 });
+
+test('the nine-step method is complete and says what is live and what is lab', () => {
+  const s = doc.sections.find(x => x.id === 'method'), parts = s.body.split('<h3>Step ').slice(1);
+  assert.equal(parts.length, 9);
+  parts.forEach((x, i) => { assert.ok(x.startsWith(`${i + 1}: `)); for (const row of ['What goes in', 'Data source', 'What happens', 'AI', 'What comes out', 'Why it matters', 'In the live platform', 'In our lab']) assert.ok(x.includes(`<td>${row}</td>`), `step ${i + 1}: ${row}`); });
+  for (const n of [3, 4, 9]) assert.equal(PARTS[`n${n}`][5], 'lab');
+  assert.match(s.body, /1,000 calculated examples/); assert.match(s.body, /multiplied twice/);
+});
+
+test('the page shows which data each agent uses, with tools that exist', () => {
+  const s = doc.sections.find(x => x.id === 'agent-data'); assert.equal(s.visual, 'arch-feed');
+  const code = ['chat_service', 'design_tools', 'assistant_tools', 'chat_agents'].map(f => read(`../../backend/app/services/${f}.py`)).join('');
+  const tools = [...s.body.matchAll(/<code>(\w+)<\/code>/g)].map(m => m[1]); assert.ok(tools.length >= 9);
+  for (const t of tools) assert.ok(code.includes(`"${t}"`), t);
+});
+
+test('the figures need no live data, so they are always drawn', () => { for (const block of ARCH) assert.equal(block.length, 3, block[0]); });

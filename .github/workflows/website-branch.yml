@@ -1,0 +1,24 @@
+# The website's Vercel project still builds the branch feat/demand-planner-judging. Only the owner of that project can
+# change it to main (Settings > Environments > Production > Branch Tracking). Until then this step hands every push on
+# main over to that branch, so the website follows main. Delete this file once Vercel builds main itself.
+name: Website follows main
+
+on:
+  push:
+    branches: [main]
+
+permissions:
+  contents: write
+
+concurrency: website-branch
+
+jobs:
+  carry-over:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # Without force: if somebody pushed to that branch directly, this fails and nothing is lost.
+      - run: git push origin HEAD:refs/heads/feat/demand-planner-judging

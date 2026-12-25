@@ -7,7 +7,7 @@ Checked on 26 December 2026.
 | Database | Neon, project `aeolus-planner`, Singapore, Postgres 18 | Filled with a copy of the local database. It is not connected to Git: the API on `main` uses it through `DATABASE_URL` |
 | Cache | Render Key Value `aeolus-planner-cache` | Runs |
 | API | Render service `aeolus-planner-api`: https://aeolus-planner-api.onrender.com | Runs |
-| Website | Vercel, https://aeolusai.vercel.app (project `aeolus-ai`, in the account of the repository's owner) | Builds the branch `main` after every push |
+| Website | Vercel, https://aeolusai.vercel.app (project `aeolus-ai`, in the account of the repository's owner) | Builds `feat/demand-planner-judging`; `.github/workflows/website-branch.yml` copies every push on `main` to it |
 
 The old API `aeolus-api` was not changed.
 
@@ -28,7 +28,8 @@ Do not set `INSTALL_AGENTS`: it needs more memory.
 
 1. `vercel.json` at the top of the repository tells Vercel to serve the folder `frontend`. Setting **Root Directory** to
    `frontend` in the project does the same; then `frontend/vercel.json` counts instead. Keep the rewrites in both the same.
-2. Project Settings > Environments > Production > Branch Tracking: `main`.
+2. Project Settings > Environments > Production > Branch Tracking: `main`. Only the owner of the Vercel project can change this. When it is done, delete
+   `.github/workflows/website-branch.yml`.
 3. Deploy that branch. Good: `/docs` and `/grid/` open and show numbers.
 
 If it is a new Vercel project with another address, put that address in `CORS_ORIGINS` on Render.

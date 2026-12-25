@@ -2,7 +2,7 @@
  * Where everything stands in the architecture figures, and what flows between the boxes.
  * at: { part: [x, y] } is the middle of the icon. zones: [id, x, y, width, height, title, kind, note, how far the title stands from the left].
  * lines: [from, to, label, { via, at, off }]. An end is "part.side" or "zone.side@place"; via lists the places where the line turns.
- * card, cards: all or some boxes are wide cards instead of icons with a text below. A test checks that nothing overlaps.
+ * card, cards: all or some boxes are wide cards instead of icons with a text below. tests/arch-map.test.mjs checks that nothing overlaps.
  */
 export const MAP = {
   system: {

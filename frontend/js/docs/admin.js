@@ -223,7 +223,7 @@ function teamView(el) {
   el.innerHTML = `<h1>Team</h1>${s.missing.length ? `<ul class="todo">${s.missing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
     <label>Team name, if you have one <input name="teamName" maxlength="80" value="${esc(s.draft.teamName)}"></label>
     ${team.map((m, i) => `<fieldset data-i="${i}"><legend>Member ${i + 1}</legend><div class="pic">${s.photos[m.photoId] ? `<img src="${esc(s.photos[m.photoId])}" alt="">` : '<span class="ini">?</span>'}<label class="b">Photo<input type="file" accept="image/jpeg,image/png,image/webp" hidden></label></div>
-      <div><label>Full name <input name="name" maxlength="80" value="${esc(m.name)}"></label><label>Role <input name="role" maxlength="120" value="${esc(m.role)}"></label><label>Email, shown to visitors <input name="email" type="email" maxlength="254" value="${esc(m.email)}"></label>
+      <div><label>Full name <input name="name" maxlength="80" value="${esc(m.name)}"></label><label>Role <input name="role" maxlength="120" value="${esc(m.role)}"></label><label>University or company <input name="org" maxlength="200" value="${esc(m.org || '')}"></label><label>What they did <input name="work" maxlength="240" value="${esc(m.work || '')}"></label><label>Email, shown to visitors <input name="email" type="email" maxlength="254" value="${esc(m.email)}"></label>
       <p><button type="button" class="b" data-up aria-label="Move up">↑</button> <button type="button" class="b" data-down aria-label="Move down">↓</button> <button type="button" class="b is-danger" data-rm>Remove</button></p></div></fieldset>`).join('')}
     <button type="button" class="b is-main" data-new>Add a member</button><p class="hint">Photos are cropped to the same square. Location data in the photo is removed.</p>`;
   el.oninput = e => {
@@ -245,7 +245,7 @@ function teamView(el) {
   el.onclick = e => {
     const b = e.target.closest('button'), i = Number(e.target.closest('fieldset')?.dataset.i);
     if (!b) return;
-    if ('new' in b.dataset) { team.push({ id: uid(), name: `Member ${team.length + 1}`, role: '', email: '', photoId: null }); }
+    if ('new' in b.dataset) { team.push({ id: uid(), name: `Member ${team.length + 1}`, role: '', org: '', work: '', email: '', photoId: null }); }
     else if ('rm' in b.dataset) { if (!confirm(`Remove ${team[i].name}?`)) return; team.splice(i, 1); }
     else if ('up' in b.dataset && i > 0) team.splice(i - 1, 0, team.splice(i, 1)[0]);
     else if ('down' in b.dataset) team.splice(i + 1, 0, team.splice(i, 1)[0]);

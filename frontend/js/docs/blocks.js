@@ -3,6 +3,7 @@
  * from another module) and put its name in the section's "Visual" field in the admin panel.
  * A block gets its element and { live, doc, photos, changelog }.
  */
+import { ARCH } from './arch.js';
 import { dayName, esc, num, timeName } from './util.js';
 import { mountDemo } from './demo.js';
 import { GRID } from './grid.js';
@@ -15,14 +16,14 @@ export const blocks = new Map();
 export const register = (name, label, draw) => blocks.set(name, { label, draw });
 const need = (value, el) => { if (value) return true; el.innerHTML = '<p class="wait">This live block is not available right now.</p>'; return false; };
 
-for (const [name, label, draw, needs] of [...PITCH, ...PITCH_WIND, ...WIND, ...GRID, ['wind-demo', 'Live demo: build a virtual wind plant', plantBuilder, 'wind'], ['grid-demo', 'Old demo: grid planner (not our product)', el => mountDemo(el)]]) register(name, label, (el, page) => (needs && !need(page.live[needs], el) ? undefined : draw(el, page)));
+for (const [name, label, draw, needs] of [...PITCH, ...PITCH_WIND, ...WIND, ...GRID, ...ARCH, ['wind-demo', 'Live demo: build a virtual wind plant', plantBuilder, 'wind'], ['grid-demo', 'Old demo: grid planner (not our product)', el => mountDemo(el)]]) register(name, label, (el, page) => (needs && !need(page.live[needs], el) ? undefined : draw(el, page)));
 
 const big = (value, label) => `<div><b>${value}</b><span>${label}</span></div>`;
 
 const initials = name => name.trim().split(/\s+/).map(w => [...w][0]).slice(0, 2).join('').toUpperCase();
 register('team', 'Team cards', (el, { doc, photos }) => {
   if (!doc.team.length) { el.innerHTML = '<p class="wait">The team has not been added yet.</p>'; return; }
-  el.innerHTML = `${doc.teamName ? `<p class="team-name">${esc(doc.teamName)}</p>` : ''}<ul class="team">${doc.team.map(m => `<li>${photos[m.photoId] ? `<img src="${esc(photos[m.photoId])}" alt="" width="400" height="400">` : `<span class="ini" aria-hidden="true">${esc(initials(m.name))}</span>`}<b>${esc(m.name)}</b><span>${esc(m.role)}</span>${m.email ? `<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : ''}</li>`).join('')}</ul>`;
+  el.innerHTML = `${doc.teamName ? `<p class="team-name">${esc(doc.teamName)}</p>` : ''}<ul class="team">${doc.team.map(m => `<li>${photos[m.photoId] ? `<img src="${esc(photos[m.photoId])}" alt="" width="400" height="400">` : `<span class="ini" aria-hidden="true">${esc(initials(m.name))}</span>`}<b>${esc(m.name)}</b><span>${esc(m.role)}</span>${m.org ? `<span class="org">${esc(m.org)}</span>` : ''}${m.work ? `<small>${esc(m.work)}</small>` : ''}${m.email ? `<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : ''}</li>`).join('')}</ul>`;
 });
 
 const STATUS = { live: 'Live', off: 'Switched off', missing: 'Not on this server' };

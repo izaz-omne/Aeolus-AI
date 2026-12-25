@@ -1,0 +1,209 @@
+/**
+ * The architecture figures: one set of parts, shown in several pictures.
+ * Buttons on top change the picture. Pressing a box says what it does, which tool does it, where the
+ * code is, and which points of the product matrix it answers.
+ */
+import { esc } from './util.js';
+
+const STATE = { on: 'Runs', ready: 'Built, switched off', lab: 'Runs in our lab', build: 'Used while building' };
+
+/** id: [plain name, tool, what it does, code, matrix points, state] */
+export const PARTS = {
+  person: ['A person', 'Any browser', 'Asks a question, moves a turbine or presses a place on the map. A person always makes the decision.', '', ['Insights delivery']],
+  hosts: ['Other AI assistants', 'Claude, Antigravity, MCP Inspector', 'Can use Aeolus AI through its own door, after signing in. They see only the sites of that user.', 'backend/docs/MCP_CONNECT_ANTIGRAVITY.md', ['MCP clients / hosts', 'MCP reuse / architecture notes']],
+  robot: ['Morning report robot', 'n8n', 'Every day at 07:00 it signs in, asks for the ranking of all sites and sends it to Telegram. If something fails it sends nothing. The file is ready; the team must start n8n.', 'backend/docs/n8n/aeolus_daily_screening.workflow.json', ['Workflow automation tools', 'n8n workflow automation', 'Scheduling / triggers', 'Webhooks & exports'], 'ready'],
+  dash: ['Map and 3D app', 'MapLibre, Three.js, own SVG charts', 'Shows the sea map, the turbines in 3D, wind by month, energy and money.', 'frontend/js/app.js', ['Visualization tools', 'Visualization details', 'Dashboards & reports']],
+  page: ['This page', 'JavaScript, SVG, Mermaid', 'The pitch, the live demo and the documents, with live numbers from the server.', 'frontend/js/docs/', ['Visualization tools', 'Insights delivery']],
+  report: ['Reports', 'PDF, Markdown, English and Bangla', 'A person can save the result as a PDF, or read a short text written by AI.', 'frontend/js/features/report-pdf.js', ['Dashboards & reports', 'Webhooks & exports', 'Insights delivery']],
+  api: ['Main door (API)', 'FastAPI, Pydantic', 'Every screen asks the server here. Wrong input is refused with a clear reason.', 'backend/app/api/routers/', ['Outbound APIs', 'Schema validation', 'Frameworks & libraries']],
+  auth: ['Sign-in and limits', 'Argon2, JWT, slowapi', 'Passwords are scrambled. A sign-in lasts 30 minutes. A visitor can ask the AI 20 times a minute.', 'backend/app/core/security.py', ['Privacy & compliance', 'Guardrails, safety & privacy']],
+  mcp: ['Door for AI assistants', '5 MCP servers, Streamable HTTP', 'Sites, map graph, data lake, forecast and money. The database tools only read.', 'backend/app/mcp_server.py and app/mcp_servers/', ['MCP servers we built', 'MCP servers for data access', 'MCP tools exposed', 'MCP permissions', 'MCP transports used']],
+  agents: ['AI agent team', 'Groq language models', 'A main agent picks one to three specialists. They ask our tools for real numbers and then answer.', 'backend/app/services/chat_agents.py', ['Agent frameworks & orchestration', 'LLMs / Models used']],
+  advisor: ['AI report writer', 'LangGraph', 'Five fixed steps: understand, energy, money, compare, write.', 'backend/app/services/advisor_service.py', ['Agentic frameworks used', 'Orchestration details']],
+  sums: ['Energy sums', 'Python, Weibull wind curve', 'Wind and turbine give the energy of a year. This is the careful number.', 'backend/app/physics/', ['Non-AI analytics']],
+  fix: ['AI correction', 'Trained on 30 US wind farms', 'Turns the careful number into an upper estimate with its usual error.', 'backend/app/services/ml_service.py', ['AI and analytics methods', 'AI details', 'Embeddings / model serving']],
+  money: ['Money sums', 'Python', 'Cost per unit, value today, yearly return and nine what-if cases.', 'backend/app/services/financial_service.py', ['Non-AI analytics']],
+  search: ['Site search', '3,615 sea squares, k-means groups', 'Ranks every place in our sea by wind, depth, distance, storms and borders.', 'backend/app/services/site_design_service.py', ['AI and analytics methods', 'Non-AI analytics']],
+  rag: ['Document search', 'Gemini + pgvector', 'Finds the four pieces of our documents that fit a question best, so the AI can answer from them.', 'backend/app/services/rag_service.py', ['RAG techniques used', 'RAG architecture details', 'Vector DB used']],
+  forecast: ['Forecast, 1 to 3 days', 'Open-Meteo + our turbine curve', 'Turns the weather forecast into expected output. Kept for 30 minutes, then asked again.', 'backend/app/services/forecast_service.py', ['Streaming / real-time details']],
+  faults: ['Fault practice lab', 'Median and spread test', 'Makes up turbine faults and shows how well they are found. Never real faults.', 'backend/app/services/anomaly_service.py', ['AI and analytics methods']],
+  pg: ['Main database', 'PostgreSQL 16 + PostGIS', 'Users, sites, turbines and map positions.', 'backend/app/models/', ['Storage targets used', 'Storage details']],
+  vec: ['Meaning index', 'pgvector, 768 numbers per text', 'Keeps each piece of text as numbers, so that texts with a similar meaning can be found.', 'backend/app/models/doc_chunk.py', ['Vector DB used', 'Embeddings / model serving']],
+  redis: ['Short memory', 'Redis', 'Keeps the forecast ready, so the weather service is not asked for every click.', 'backend/app/services/forecast_service.py', ['Storage targets used', 'Cost & performance']],
+  lake: ['Data lake', 'Delta Lake, DuckDB, Parquet', 'Tables with a history: any old version can be opened again and compared.', 'backend/app/lake/', ['Lakehouse / Warehouse', 'Lineage & observability']],
+  graph: ['Site graph', 'Neo4j', 'Knows which site uses which turbine and which reference place. The loader and four tools are written and tested against a stand-in; no graph server is connected yet.', 'backend/app/graph/', ['Graph DB used', 'Graph RAG / Knowledge Graph'], 'ready'],
+  files: ['Prepared files', 'CSV, JSON', 'The sea grid, 40 reference places and the AI weights, made once and saved with the code.', 'backend/app/data/', ['Storage targets used', 'Formats handled']],
+  groq: ['Language models', 'Groq: gpt-oss-120b, qwen3.8-27b, gpt-oss-20b', 'Read the question and write the text. If one is busy, the next takes over.', 'backend/app/core/config.py', ['LLMs / Models used', 'LLM usage commentary', 'Local / open-weight models']],
+  gemini: ['Text to numbers', 'Google gemini-embedding-001', 'Turns text into 768 numbers that stand for its meaning.', 'backend/app/services/rag_service.py', ['Embeddings / model serving']],
+  era5: ['Wind of every hour', 'ERA5, Copernicus and Google Cloud', '2000 to 2018 for our sea. Two download scripts: the official queue, and a direct read from the cloud.', 'download_era5_arco.py (lab folder on the team computer)', ['Data sources selected', 'Acquisition methods', 'Scrapers / crawlers used'], 'lab'],
+  gebco: ['Sea depth', 'GEBCO 2023', 'One depth every 450 metres.', 'backend/scripts/build_study_grid.py', ['Data sources selected', 'Data source details'], 'lab'],
+  storms: ['Storms since 1980', 'IBTrACS, NOAA', 'The path of every cyclone in our region.', 'backend/scripts/build_study_grid.py', ['Data sources selected', 'Data source details'], 'lab'],
+  eia: ['Real wind farms', 'EIA-860 and EIA-923', 'What US wind farms really made. This teaches the AI correction.', 'build_eia_plant_list.py (lab folder on the team computer)', ['Data sources selected', 'Acquisition details'], 'lab'],
+  plantlog: ['Real output here', 'Power Grid Bangladesh web page', 'A reader takes the hourly table from the public page, to compare our estimate with the Cox\'s Bazar plant.', 'backend/app/services/demand_service.py', ['Scrapers / crawlers used', 'Multiple advanced scrapers / extractors']],
+  meteo: ['Weather forecast', 'Open-Meteo', 'Wind of the next 1 to 3 days, asked live.', 'backend/app/services/forecast_service.py', ['Data sources selected', 'Streaming / real-time details']],
+  gwa: ['Wind map picture', 'Global Wind Atlas', 'Only shown on the map. Never used in a sum.', 'backend/app/services/gwa_service.py', ['Data sources selected', 'Parsers used']],
+  rweather: ['Weather file reader', 'xarray, h5py', 'Opens large weather and depth files and takes only our area.', 'backend/scripts/build_study_grid.py', ['Parsers used', 'Advanced parsing'], 'lab'],
+  rtable: ['Table reader', 'pandas, zipfile', 'Opens the zipped Excel files of the US government.', 'build_eia_plant_list.py (lab folder on the team computer)', ['Parsers used'], 'lab'],
+  rweb: ['Web page reader', 'Own HTML reader', 'Takes the numbers out of a public web table. A row that does not add up is left out.', 'backend/app/services/demand_service.py', ['Parsers used', 'Scrapers / crawlers used']],
+  rmap: ['Map picture reader', 'tifffile, zstandard, NumPy', 'Opens the wind atlas map and draws it as a picture.', 'backend/app/services/gwa_service.py', ['Parsers used', 'Formatters / converters']],
+  rdoc: ['Document splitter', 'Own Python code', 'Cuts a text at its headings and paragraphs, up to 900 letters a piece.', 'backend/app/services/rag_service.py', ['Parsers used', 'Variable / Semantic chunking']],
+  cunits: ['Same units, same height', 'NumPy, SciPy', 'All wind is moved to 100 metres and all squares to 5 km.', 'backend/scripts/build_study_grid.py', ['Data cleaning & enrichment', 'Formatters / converters'], 'lab'],
+  cbad: ['Wrong rows out', 'pandas', 'A broken column was dropped. Ten places without real output are marked as "not measured".', 'backend/scripts/prepare_data.py', ['Data cleaning & enrichment', 'Data quality'], 'lab'],
+  cadd: ['Useful facts added', 'NumPy, scikit-learn', 'Each square gets depth, distance to the coast, storms, borders and its group.', 'backend/scripts/build_sea_atlas.py', ['Data cleaning & enrichment'], 'lab'],
+  kform: ['Shape check', 'Pydantic, PostgreSQL rules', 'Each value needs the right type and a sensible size.', 'backend/app/schemas/', ['Schema validation', 'Data quality']],
+  ktest: ['Automatic tests', 'pytest, more than 1,000', 'Run before each change is saved.', 'backend/tests/', ['Data quality', 'Evaluation & quality measurement']],
+  kgap: ['No invented numbers', 'Clear error messages', 'If data is missing the user sees the reason, not a guess.', 'backend/app/core/errors.py', ['Data quality', 'Guardrails, safety & privacy']],
+  trace: ['Request number', 'JSON log lines', 'Each question to the server gets a number, so an error can be followed.', 'backend/app/core/logging.py', ['Lineage & observability']],
+  versions: ['Old versions kept', 'Delta Lake, database, git', 'Data tables, the database shape, this page and the code all keep their history.', 'backend/app/lake/, backend/alembic/', ['Lineage & observability']],
+  health: ['Live status', '/health, answer times', 'Shows which parts work and how fast the server answers.', 'backend/app/services/showcase_live.py', ['Lineage & observability', 'Cost & performance']],
+  ask: ['A question', 'English or Bangla', '"Best place for 60 MW near the coast". Only the latest ten messages go along.', 'backend/app/services/chat_service.py', ['Prompt usage', 'Token optimization']],
+  router: ['Main agent', 'The smallest language model', 'Chooses one to three specialists. If it fails, fixed word rules choose.', 'backend/app/services/chat_agents.py', ['Agent frameworks & orchestration', 'Prompt strategy', 'Token optimization']],
+  asite: ['Site agent', '6 tools', 'Wind, energy, turbine types and what-if for saved sites.', 'backend/app/services/chat_agents.py', ['Agent frameworks & orchestration']],
+  adesign: ['Design agent', 'Site search and create', 'Finds places in the sea, creates and changes sites. Deleting needs a click by a person.', 'backend/app/services/design_tools.py', ['Agent frameworks & orchestration', 'Guardrails, safety & privacy']],
+  afin: ['Finance agent', 'Money tool', 'Cost, return and price of a site.', 'backend/app/services/chat_agents.py', ['Agent frameworks & orchestration']],
+  arank: ['Analytics agent', 'Ranking tool', 'Ranks and compares places.', 'backend/app/services/chat_agents.py', ['Agent frameworks & orchestration']],
+  adocs: ['Documents agent', 'Document search', 'Explains methods, sources and limits.', 'backend/app/services/chat_agents.py', ['RAG techniques used']],
+  anav: ['Screen agent', 'App buttons', 'Opens a map, a panel or a report for the user.', 'backend/app/services/assistant_tools.py', ['Frontend AI / visual builder notes']],
+  agen: ['General agent', 'No tools', 'Greetings and simple questions.', 'backend/app/services/chat_agents.py', ['Agent frameworks & orchestration']],
+  tools: ['The same tools for all', 'Python functions', 'Agents, screens and other AI assistants all call the same tested code. At most four rounds for one specialist, six for several.', 'backend/app/agents/tools.py', ['MCP reuse / architecture notes', 'Token optimization']],
+  guard: ['Number check', 'Plain code, no AI', 'A comment or an agent answer with a number that no tool returned is rejected. The free chat has no such check; it shows the tools it used instead.', 'backend/app/agents/common.py', ['Guardrails, safety & privacy', 'Evaluation & quality measurement']],
+  stream: ['Answer, word by word', 'Server-sent events', 'The user sees the steps and the text while it is written.', 'backend/app/api/routers/chat.py', ['Streaming / real-time details']],
+  fpyd: ['Fixed form', 'PydanticAI', 'Fills a site form. Each number must equal a tool result.', 'backend/app/agents/pydantic_agent.py', ['Agentic frameworks used']],
+  foai: ['Hand over', 'OpenAI Agents SDK', 'A first agent hands the question to a specialist. Runs on Groq, nothing goes to OpenAI.', 'backend/app/agents/handoff_agent.py', ['Agentic frameworks used']],
+  fsmol: ['Explain a fault', 'smolagents', 'Explains the fault practice lab in simple words.', 'backend/app/agents/anomaly_agent.py', ['Agentic frameworks used']],
+  fdspy: ['Better prompts', 'DSPy', 'A script that tries better prompts and keeps one only if it scores higher on unseen sites. Not run yet.', 'backend/scripts/optimize_summary.py', ['Fine-tuning / adaptation', 'Evaluation & quality measurement'], 'ready'],
+  s1: ['1. Understand', 'Language model', 'Which sites, which turbine, which question?', 'backend/app/services/advisor_service.py', ['Prompt strategy']],
+  s2: ['2. Energy', 'Plain code', 'Careful number and AI number for each site.', 'backend/app/services/yield_service.py', ['Non-AI analytics']],
+  s3: ['3. Money', 'Plain code', 'Cost per unit, value today and return. The deep version adds nine what-if cases.', 'backend/app/services/financial_service.py', ['Non-AI analytics']],
+  s4: ['4. Compare', 'Plain code', 'Ranks the sites and puts them beside 40 reference places.', 'backend/app/services/advisor_insight.py', ['Non-AI analytics']],
+  s5: ['5. Write', 'Language model', 'Writes the report in English or Bangla, only from the results above.', 'backend/app/reports/advisor_report.py', ['Insights delivery', 'Prompt usage']],
+  docs10: ['Our 10 documents', 'Markdown', 'How we calculate, where data comes from, what we do not know.', 'backend/rag_docs/', ['RAG architecture details', 'Formats handled']],
+  near: ['Closest 4 pieces', 'Cosine distance', 'The question also becomes numbers. The four nearest pieces are taken.', 'backend/app/services/rag_service.py', ['RAG techniques used', 'Retrieval & RAG techniques']],
+  cite: ['Answer with its source', 'Groq', 'The AI answers from these pieces and shows which document they came from. If the search is down, the chat still works without it.', 'backend/app/services/chat_service.py', ['RAG techniques used', 'Insights delivery']],
+  push: ['Code is saved', 'GitHub', 'A new version on GitHub starts a new build.', 'backend/render.yaml', ['Deployment method', 'Scheduling / triggers']],
+  vercel: ['Screens', 'Vercel', 'Hosts the web pages.', 'frontend/vercel.json', ['Deployment method', 'Publish local environment to internet']],
+  render: ['Server', 'Render, Docker', 'Runs the API. Free plan: it sleeps when nobody uses it.', 'backend/render.yaml', ['Deployment method', 'Cost & performance']],
+  neon: ['Hosted database', 'Neon PostgreSQL', 'Holds users, sites and the meaning index.', 'backend/render.yaml', ['Storage details']],
+  keys: ['Secret keys', 'Only on the server', 'Keys for the AI services are never in the code or in the browser.', 'backend/app/core/config.py', ['Privacy & compliance']],
+  owner: ['Your sites are yours', 'Checked on every request', 'Nobody can open the site of another user, also not through the AI.', 'backend/app/services/site_service.py', ['Privacy & compliance', 'MCP permissions']],
+  worker: ['Job queue', 'Celery + Redis', 'Ready for long jobs. Today it only runs a test job; everything else is fast enough without it.', 'backend/app/worker/celery_app.py', ['Orchestration details'], 'ready'],
+  plan: ['Plan', 'Design file and step list', 'One design file, small steps, a progress log after each step.', 'backend/docs/PROGRESS.md', ['AI-DLC process notes', 'Context / memory files'], 'build'],
+  coder: ['Write', 'Claude Code, Antigravity', 'AI coding assistants write code after reading our rules file.', 'backend/CLAUDE.md', ['IDE and editor', 'Tooling / IDE listed', 'AI Development Lifecycle'], 'build'],
+  check: ['Check', 'pytest, Node test, Ruff', 'Automatic tests for the server and the page, and a style check.', 'backend/tests/, frontend/tests/', ['Evaluation & quality measurement'], 'build'],
+  tryit: ['Try by hand', 'Postman, MCP Inspector', 'A person tries each new part before the next one starts.', 'backend/docs/postman/', ['MCP servers we used'], 'build'],
+  ship: ['Publish', 'Docker, GitHub', 'The same box runs on our computers and on the web.', 'backend/Dockerfile', ['Deployment method'], 'build'],
+};
+
+/** Each picture: [id, button, one sentence, rows [title, parts], links] */
+export const VIEWS = [
+  ['system', 'Whole system', 'From a person at the top to stored data at the bottom. The lines show who asks whom.', [
+    ['Who uses it', ['person', 'hosts', 'robot']], ['What they see', ['dash', 'page', 'report']], ['Doors', ['auth', 'api', 'mcp']],
+    ['The work', ['agents', 'advisor', 'search', 'sums', 'fix', 'money', 'rag', 'forecast', 'faults']], ['Memory', ['pg', 'vec', 'redis', 'lake', 'files', 'graph']], ['Outside help', ['groq', 'gemini', 'meteo', 'gwa']]],
+  'person-dash person-page person-report dash-auth page-auth hosts-mcp robot-api auth-api api-agents api-search api-sums api-rag mcp-search mcp-money agents-pg advisor-pg search-files sums-files fix-files rag-vec forecast-redis agents-groq rag-gemini forecast-meteo mcp-graph mcp-lake'],
+  ['data', 'Data flow', 'The life of our data: collect, read, clean, check, store, calculate, show. Dashed boxes ran once on our computers.', [
+    ['1. Collect', ['era5', 'gebco', 'storms', 'eia', 'plantlog', 'meteo', 'gwa']], ['2. Read', ['rweather', 'rtable', 'rweb', 'rmap', 'rdoc']], ['3. Clean', ['cunits', 'cbad', 'cadd']], ['4. Check', ['kform', 'ktest', 'kgap']],
+    ['5. Store', ['files', 'pg', 'vec', 'lake', 'redis']], ['6. Calculate', ['search', 'sums', 'fix', 'money']], ['7. Show', ['dash', 'report', 'api', 'mcp']], ['8. Trace back', ['trace', 'versions', 'health']]],
+  'era5-rweather gebco-rweather storms-rtable eia-rtable plantlog-rweb gwa-rmap rweather-cunits rtable-cbad cunits-kform cbad-kform cadd-kform kform-files kform-pg kgap-redis files-search files-sums pg-sums sums-dash money-report search-api fix-dash dash-trace api-trace'],
+  ['agents', 'AI agents', 'What happens after a question. The AI chooses and explains. The numbers come from code.', [
+    ['1. Ask', ['ask']], ['2. Choose', ['router']], ['3. Specialists', ['asite', 'adesign', 'afin', 'arank', 'adocs', 'anav', 'agen']], ['4. Get real numbers', ['tools', 'search', 'sums', 'money', 'rag']], ['5. Answer', ['guard', 'stream']], ['Other agents, for one job each', ['advisor', 'fpyd', 'foai', 'fsmol', 'fdspy']], ['Models', ['groq', 'gemini']]],
+  'ask-router router-asite router-adesign router-afin router-arank router-adocs router-anav router-agen asite-tools adesign-search afin-money arank-tools adocs-rag rag-stream tools-stream sums-stream money-guard search-stream'],
+  ['report', 'AI report', 'Five fixed steps. Only the first and the last use a language model.', [
+    ['Start', ['ask']], ['Read', ['s1']], ['Calculate', ['s2', 's3', 's4']], ['Write', ['s5']], ['Check the comments', ['guard']], ['Give', ['report', 'dash', 'robot']]],
+  'ask-s1 s1-s2 s2-s3 s3-s4 s4-s5 s5-guard guard-report guard-dash guard-robot'],
+  ['docs', 'Document search', 'How the AI answers from our own documents (called RAG).', [
+    ['1. Write', ['docs10']], ['2. Cut in pieces', ['rdoc']], ['3. Text to numbers', ['gemini']], ['4. Store', ['vec']], ['5. Find', ['ask', 'near']], ['6. Answer', ['cite']]],
+  'docs10-rdoc rdoc-gemini gemini-vec vec-near ask-near near-cite'],
+  ['live', 'Live and automatic', 'What starts work: a person, a clock, or new code.', [
+    ['What starts it', ['person', 'robot', 'push']], ['Way in', ['api', 'render']], ['What runs', ['forecast', 'agents', 'advisor', 'worker']], ['Kept for a while', ['redis']], ['Sent back', ['stream', 'dash', 'page', 'report']]],
+  'person-api robot-api push-render api-forecast api-agents api-advisor forecast-redis agents-stream redis-dash advisor-report'],
+  ['safe', 'Hosting and safety', 'Where it runs, and what protects it.', [
+    ['On the web', ['vercel', 'render', 'neon']], ['At the door', ['auth', 'owner', 'keys', 'kform']], ['AI rules', ['guard', 'kgap', 'tools']], ['We can see', ['trace', 'health', 'versions']]],
+  'vercel-render render-neon vercel-auth render-owner render-keys auth-kgap owner-tools guard-trace'],
+  ['build', 'How we built it', 'People decide, AI assistants write, tests check.', [
+    ['1. Plan', ['plan']], ['2. Write', ['coder']], ['3. Check', ['check', 'tryit']], ['4. Publish', ['ship', 'push']], ['5. Runs on', ['vercel', 'render', 'neon']]],
+  'plan-coder coder-check coder-tryit check-ship tryit-ship ship-push push-render push-vercel render-neon'],
+];
+export const pairs = links => links.split(' ').map(l => l.split('-'));
+
+const box = id => { const [name, tool, , , , state = 'on'] = PARTS[id]; return `<button type="button" class="ab is-${state}" data-n="${id}" aria-pressed="false"><b>${esc(name)}</b><span>${esc(tool)}</span></button>`; };
+const rows = view => `<ol class="ar">${view[3].map(([title, ids]) => `<li><h4>${esc(title)}</h4><div>${ids.map(box).join('')}</div></li>`).join('')}</ol>`;
+const about = id => {
+  const [name, tool, does, code, points, state = 'on'] = PARTS[id];
+  return `<h4>${esc(name)}</h4><p><span class="st is-${state}">${STATE[state]}</span></p><p>${esc(does)}</p><dl><dt>Tool</dt><dd>${esc(tool)}</dd>${code ? `<dt>In the code</dt><dd><code>${esc(code)}</code></dd>` : ''}<dt>Answers these matrix points</dt><dd><ul>${points.map(p => `<li>${esc(p)}</li>`).join('')}</ul></dd></dl>`;
+};
+
+function figure(first) {
+  return el => {
+    let view = VIEWS.find(v => v[0] === first), on = null;
+    el.innerHTML = `<div class="arch"><div class="seg" role="group" aria-label="Choose a figure">${VIEWS.map(([id, name]) => `<button type="button" data-v="${id}" aria-pressed="${id === first}">${name}</button>`).join('')}</div><p class="say"></p>
+      <div class="af"><div class="draw"><svg aria-hidden="true"></svg><div class="hold"></div></div><aside aria-live="polite"></aside></div>
+      <p class="key"><span class="st is-on">Runs</span><span class="st is-ready">Built, switched off</span><span class="st is-lab">Runs in our lab</span><span class="st is-build">Used while building</span></p></div>`;
+    const draw = el.querySelector('.draw'), hold = el.querySelector('.hold'), svg = el.querySelector('svg'), side = el.querySelector('aside');
+    const lines = () => {
+      const at = draw.getBoundingClientRect(), scale = at.width / draw.offsetWidth || 1; // a slide may be zoomed
+      const spot = id => { const r = hold.querySelector(`[data-n="${id}"]`).getBoundingClientRect(); return { x: (r.left + r.width / 2 - at.left) / scale, top: (r.top - at.top) / scale, bottom: (r.bottom - at.top) / scale, l: (r.left - at.left) / scale, r: (r.right - at.left) / scale }; };
+      svg.setAttribute('viewBox', `0 0 ${draw.offsetWidth} ${draw.offsetHeight}`);
+      svg.innerHTML = pairs(view[4]).map(([a, b]) => {
+        const p = spot(a), q = spot(b), touch = on === a || on === b ? ' class="is-on"' : '';
+        if (Math.abs(p.top - q.top) < 8) { const [s, t] = p.x < q.x ? [p.r, q.l] : [p.l, q.r], y = (p.top + p.bottom) / 2; return `<path${touch} d="M${s} ${y}L${t} ${y}"/>`; }
+        const [s, t] = p.bottom <= q.top ? [p.bottom, q.top] : [p.top, q.bottom], m = (s + t) / 2;
+        return `<path${touch} d="M${p.x} ${s}C${p.x} ${m} ${q.x} ${m} ${q.x} ${t}"/>`;
+      }).join('');
+    };
+    const choose = id => {
+      on = id;
+      const near = new Set(pairs(view[4]).filter(l => l.includes(id)).flat());
+      hold.querySelectorAll('.ab').forEach(b => { b.setAttribute('aria-pressed', b.dataset.n === id); b.classList.toggle('is-near-by', near.has(b.dataset.n) && b.dataset.n !== id); });
+      side.innerHTML = about(id);
+      if (innerWidth <= 900) hold.querySelector(`[data-n="${id}"]`).closest('li').append(side); else el.querySelector('.af').append(side); // on a phone the answer opens under its row
+      lines();
+    };
+    const show = id => {
+      if (side.isConnected) el.querySelector('.af').append(side);
+      view = VIEWS.find(v => v[0] === id);
+      el.querySelectorAll('[data-v]').forEach(b => b.setAttribute('aria-pressed', b.dataset.v === id));
+      el.querySelector('.say').textContent = view[2]; hold.innerHTML = rows(view); choose(view[3][0][1][0]);
+    };
+    el.onclick = e => { const v = e.target.closest('[data-v]'), n = e.target.closest('[data-n]'); if (v) show(v.dataset.v); else if (n) choose(n.dataset.n); };
+    show(first);
+    new ResizeObserver(lines).observe(draw);
+    // On paper nobody can press a button: the first figure prints every picture, the others print their own.
+    el.finish = () => { el.querySelector('.on-paper')?.remove(); el.insertAdjacentHTML('beforeend', `<div class="on-paper">${(first === 'system' ? VIEWS : [view]).map(v => `<figure><h3>${esc(v[1])}</h3><p>${esc(v[2].replace(' The lines show who asks whom.', ''))}</p>${rows(v)}</figure>`).join('')}</div>`); };
+  };
+}
+
+// --- the product matrix ----------------------------------------------------------------------
+export const ANSWER = [['Runs', 'on'], ['Filled in', 'done'], ['Built, switched off', 'ready'], ['Lab', 'lab'], ['While building', 'build'], ['Team adds', 'add'], ['Not used', 'no']];
+/** Buttons over the matrix tables. They read the tables, so the text stays the only source. */
+function matrix(el) {
+  const all = [...document.querySelectorAll('article[id^="matrix-"] tbody tr')].map(tr => {
+    const cell = tr.lastElementChild, word = cell.textContent.trim(), kind = ANSWER.find(a => a[0] === word)?.[1];
+    if (!kind) return null;
+    cell.innerHTML = `<span class="st is-${kind}">${esc(word)}</span>`;
+    return { tr, kind, text: tr.textContent.toLowerCase() };
+  }).filter(Boolean);
+  const n = kind => all.filter(r => r.kind === kind).length;
+  let only = '';
+  el.innerHTML = `<div class="mx"><p class="mx-bar" role="img" aria-label="${ANSWER.map(([w, k]) => `${w}: ${n(k)}`).join(', ')}">${ANSWER.map(([, k]) => `<i class="is-${k}" style="flex:${n(k)}"></i>`).join('')}</p>
+    <div class="seg" role="group" aria-label="Show only"><button type="button" data-k="" aria-pressed="true">All ${all.length}</button>${ANSWER.map(([w, k]) => `<button type="button" data-k="${k}" aria-pressed="false"><span class="st is-${k}">${w} ${n(k)}</span></button>`).join('')}</div>
+    <label class="filter">Find a point <input type="search" placeholder="for example: vector"></label><p class="small" role="status"></p></div>`;
+  const apply = () => {
+    const q = el.querySelector('input').value.trim().toLowerCase(); let seen = 0;
+    for (const r of all) { r.tr.hidden = !!(only && r.kind !== only) || !!(q && !r.text.includes(q)); if (!r.tr.hidden) seen++; }
+    // a table without a hit goes away together with its heading
+    for (const t of new Set(all.map(r => r.tr.closest('table')))) { const gone = ![...t.tBodies[0].rows].some(tr => !tr.hidden), block = t.closest('article > * > *') || t; block.hidden = gone; if (block.previousElementSibling?.tagName === 'H3') block.previousElementSibling.hidden = gone; }
+    el.querySelector('[role=status]').textContent = only || q ? `${seen} of ${all.length} points are shown in the tables below.` : 'The tables are below.';
+  };
+  el.querySelector('input').oninput = apply;
+  el.querySelector('.seg').onclick = e => { const b = e.target.closest('[data-k]'); if (!b) return; only = b.dataset.k; el.querySelectorAll('[data-k]').forEach(x => x.setAttribute('aria-pressed', x === b)); apply(); };
+  apply();
+}
+
+/** [name, label in the admin panel, draw] */
+export const ARCH = [
+  ['arch', 'Architecture, all figures with buttons', figure('system')],
+  ['arch-data', 'Architecture, opens on the data flow', figure('data')],
+  ['arch-agents', 'Architecture, opens on the AI agents', figure('agents')],
+  ['arch-docs', 'Architecture, opens on document search', figure('docs')],
+  ['matrix', 'Product matrix: counts, filter and search', matrix],
+];

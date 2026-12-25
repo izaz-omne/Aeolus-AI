@@ -52,8 +52,8 @@ function draw() {
   $('parts').innerHTML = PARTS.filter(([p]) => of(p).length).map(([p, name]) => `<a href="#part-${p}">${name}</a>`).join('');
   $('parts').hidden = false; $('actions').hidden = false;
   root.innerHTML = `
-    <section class="hero th th-night"><div><p class="lockup">${LOGO}Aeolus AI</p><p class="deck-name">${DECK}</p><h1>${esc(doc.tagline)}</h1>
-      <p><a class="b is-main" href="/dashboard">Live demo</a> <button type="button" class="b" data-present>Present the pitch</button> <a class="b" href="#part-proof">See the proof</a></p></div><div class="viz" data-visual="pitch-hero"></div></section>
+    <section class="hero th th-night" id="cover"><div><p class="lockup">${LOGO}Aeolus AI</p><p class="deck-name">${DECK}</p><h1>${esc(doc.tagline)}</h1>${doc.teamName || doc.team.length ? `<div class="by">${doc.teamName ? `<b>${esc(doc.teamName)}</b>` : ''}<span>${doc.team.map(m => esc(m.name)).join(', ')}</span></div>` : ''}
+      <p class="go"><a class="b is-main" href="/dashboard">Live demo</a> <button type="button" class="b" data-present>Present the pitch</button> <a class="b" href="#part-proof">See the proof</a></p></div><div class="viz" data-visual="pitch-hero"></div></section>
     <nav class="index" aria-label="${DECK}"><ol>${pitch.map((s, i) => `<li><a class="${themeOf(s.id, i)} th" href="#${s.id}"><b>${i + 1}</b>${esc(s.label || s.title)}</a></li>`).join('')}</ol></nav>
     <div class="deck" id="part-pitch">${pitch.map((s, i) => `<section class="slide th ${themeOf(s.id, i)}" id="${s.id}" data-section="${s.id}"><header><p class="no"><b>${i + 1}</b> ${esc(s.label)}</p><h2>${esc(s.title)}${anchor(s)}</h2></header>${s.id === 'demo' ? '<p class="live-link"><a class="b is-main" href="/dashboard" target="_blank" rel="noopener">Open the full platform</a></p>' : ''}${inner(s)}</section>`).join('')}</div>
     ${rest.length ? `<div class="docs"><details class="toc" ${innerWidth > 900 ? 'open' : ''}><summary>Sections</summary><nav aria-label="Sections">${rest.map(([p, name]) => `<b>${name}</b>${of(p).map(s => `<a href="#${s.id}">${esc(s.title)}</a>`).join('')}`).join('')}</nav></details>
@@ -197,8 +197,8 @@ document.addEventListener('click', e => {
 let talk = null;
 function startTalk() {
   if (!page || talk) return;
-  const ids = of('pitch').map(s => s.id);
-  if (!ids.length) return;
+  if (!of('pitch').length) return;
+  const ids = ['cover', ...of('pitch').map(s => s.id)]; // the cover opens the talk and has no number
   const bar = document.createElement('div');
   bar.className = 'talk-bar';
   bar.innerHTML = `<span class="deck-name-bar">${DECK}</span><span class="dots"></span><span class="clock" title="Click to restart the clock"><b>0:00</b></span><button type="button" class="b" data-t="-1" aria-label="Previous slide">←</button><button type="button" class="b" data-t="1" aria-label="Next slide">→</button><a class="b is-live" href="/dashboard" target="_blank" rel="noopener">Live demo</a><button type="button" class="b" data-t="end">Close</button>`;
@@ -221,8 +221,8 @@ function clock() {
 }
 async function slide() {
   const list = talk.ids, id = list[talk.at];
-  for (const el of root.querySelectorAll('.slide')) { el.classList.toggle('is-now', el.id === id); if (el.id !== id) el.querySelectorAll('[data-visual]').forEach(v => v.stop?.()); }
-  talk.bar.querySelector('.dots').textContent = `${talk.at + 1} / ${list.length}`;
+  for (const el of root.querySelectorAll('.slide, .hero')) { el.classList.toggle('is-now', el.id === id); if (el.id !== id) el.querySelectorAll('[data-visual]').forEach(v => v.stop?.()); }
+  talk.bar.querySelector('.dots').textContent = talk.at ? `${talk.at} / ${list.length - 1}` : 'Cover';
   clock();
   const now = document.getElementById(id);
   now.scrollTop = 0;
@@ -244,7 +244,7 @@ function stopTalk() {
   if (!talk) return;
   clearInterval(talk.timer); talk.size?.disconnect(); talk.bar.remove();
   document.body.classList.remove('is-talk');
-  root.querySelectorAll('.slide').forEach(el => { el.classList.remove('is-now'); el.style.zoom = ''; });
+  root.querySelectorAll('.slide, .hero').forEach(el => { el.classList.remove('is-now'); el.style.zoom = ''; });
   const y = talk.y; talk = null; scrollTo(0, y);
   if (document.fullscreenElement) document.exitFullscreen();
 }

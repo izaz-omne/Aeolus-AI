@@ -9,7 +9,7 @@ Two scripts: the 180-second pitch from the docs page, then the older wind-planni
 1. Open `/docs`, press **Admin**, sign in, and choose **On for everyone** (or today's dates).
 2. Open `/health` on the API, then load `/docs` once. On the free plan the first visit can take a minute.
 3. Open the demo once, so the first virtual plant is ready.
-4. Press **Present**. It shows all 14 slides. Use the arrow keys. Click the clock to restart it when you begin to speak.
+4. Press **Present**. It opens on the cover (logo, name, team). Leave it on screen while people sit down. Press the right arrow to begin with slide 1. There are 14 slides after the cover. Use the arrow keys. Click the clock to restart it when you begin to speak.
 
 Fourteen slides in 180 seconds is fast. Say one or two sentences on each, and give the time to the demo.
 
@@ -34,6 +34,9 @@ Fourteen slides in 180 seconds is fast. Say one or two sentences on each, and gi
 | 2:37 | 13 Team | Names, and what you ask for: one developer who lets us check a real site. | |
 | 2:46 | 14 Vision | "10 gigawatts at sea could give 21 percent of our electricity. That is 100 farms, and each one starts with our question: is this the right place?" | |
 | 2:55 | | Stop. | |
+
+**Questions about the technology:** close Present and open **Technical, System architecture**. The buttons on top change the figure.
+Every point of the submission form is under **Product, Product matrix**, with a filter for what runs and what does not.
 
 **Live demo** in the bar opens the platform in a new tab.
 

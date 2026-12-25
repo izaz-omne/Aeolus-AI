@@ -153,7 +153,7 @@ test('month bars never print NaN, also in an empty month', () => assert.doesNotM
 
 test('Present always shows the whole deck', () => {
   const js = readFileSync(new URL('../js/docs/main.js', import.meta.url), 'utf8');
-  assert.match(js, /const ids = of\('pitch'\)\.map/); assert.doesNotMatch(js, /3-minute|SHORT|isShort/);
+  assert.match(js, /const ids = \['cover', \.\.\.of\('pitch'\)\.map/); assert.doesNotMatch(js, /3-minute|SHORT|isShort/);
 });
 
 test('numbers we could not confirm are named as estimates on the page', () => {

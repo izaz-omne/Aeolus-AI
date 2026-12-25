@@ -4,17 +4,20 @@ Checked on 26 December 2026.
 
 | Part | Where | State |
 |---|---|---|
-| Database | Neon, project `aeolus-planner`, Singapore, Postgres 18 | Filled with a copy of the local database |
+| Database | Neon, project `aeolus-planner`, Singapore, Postgres 18 | Filled with a copy of the local database. It is not connected to Git: the API on `main` uses it through `DATABASE_URL` |
 | Cache | Render Key Value `aeolus-planner-cache` | Runs |
 | API | Render service `aeolus-planner-api`: https://aeolus-planner-api.onrender.com | Runs |
-| Website | Vercel, https://aeolusai.vercel.app | Builds the branch `feat/demand-planner-judging` after every push |
+| Website | Vercel, https://aeolusai.vercel.app | Builds the branch `main` after every push |
 
 The old API `aeolus-api` was not changed.
 
 ## 1. API: publish a new version
 
-The service builds the branch `feat/demand-planner-judging` from the public repository, folder `backend`. It does not
-notice a push by itself: open the service on Render > **Manual Deploy** > **Deploy latest commit**.
+Everything online comes from the branch `main` (since 26 December 2026; `main-bkp` keeps what `main` was before).
+The service builds the folder `backend` of the public repository. It does not notice a push by itself.
+By hand: open the service on Render > **Manual Deploy** > **Deploy latest commit**.
+Automatic: save the service's **Deploy Hook** (Render > Settings) as the repository secret `RENDER_DEPLOY_HOOK`; then
+`.github/workflows/deploy-api.yml` calls it after each push to `main` that changes `backend/`.
 Good: https://aeolus-planner-api.onrender.com/health says `"status":"ok"`.
 
 Settings: `DATABASE_URL` (Neon, the address without `-pooler`), `REDIS_URL`, `JWT_SECRET`, `GROQ_API_KEY`,
@@ -25,7 +28,7 @@ Do not set `INSTALL_AGENTS`: it needs more memory.
 
 1. `vercel.json` at the top of the repository tells Vercel to serve the folder `frontend`. Setting **Root Directory** to
    `frontend` in the project does the same; then `frontend/vercel.json` counts instead. Keep the rewrites in both the same.
-2. Project Settings > Environments > Production > Branch Tracking: `feat/demand-planner-judging`.
+2. Project Settings > Environments > Production > Branch Tracking: `main`.
 3. Deploy that branch. Good: `/docs` and `/grid/` open and show numbers.
 
 If it is a new Vercel project with another address, put that address in `CORS_ORIGINS` on Render.

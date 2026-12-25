@@ -3,10 +3,11 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { blocks } from '../js/docs/blocks.js';
-import { advice, approveButton, chartTitle, dayResult, firstHour, hourRows, legend, linesOf, lineChart, logBlock, longest, sealedLine, stateLine, yearStrip } from '../js/docs/demo.js';
+import { advice, chartTitle, dayResult, firstHour, hourRows, linesOf, logBlock, longest, sealedLine, yearStrip } from '../js/docs/demo.js';
 import { company, monthly, sealedTable } from '../js/docs/grid.js';
 import { gridStep, meterChart, meterRows, panel, worth } from '../js/docs/meter.js';
 import { PITCH, shares, themeOf } from '../js/docs/pitch.js';
+import { PITCH_MORE } from '../js/docs/pitch-more.js';
 import { PITCH_WIND } from '../js/docs/pitch-wind.js';
 import { caseGrid, layoutPlan } from '../js/docs/plant.js';
 import { bdt, esc, hourRanges } from '../js/docs/util.js';
@@ -42,13 +43,13 @@ test('every chart named in the built-in page exists', () => {
 
 test('the built-in page has every part the docs page must show', () => {
   const ids = new Set(doc.sections.map(s => s.id));
-  for (const id of ['background', 'problem', 'solution', 'why-now', 'demo', 'market', 'business-model', 'traction', 'competition', 'advantage', 'go-to-market', 'team', 'vision',
+  for (const id of ['background', 'why-wind', 'problem', 'solution', 'why-now', 'demo', 'market', 'business-model', 'traction', 'competition', 'advantage', 'go-to-market', 'sdg', 'team', 'vision',
     'overview', 'features', 'architecture', 'data-flow', 'stack', 'api', 'data-layer', 'ai-layer', 'roadmap', 'performance', 'security', 'analytics', 'contributors', 'changelog', 'limits']) assert.ok(ids.has(id), id);
 });
 
-test('the pitch has the 13 named sections, the problem we solve, the way from site to grid, the demand planner and a thank you, in order, each with a figure and a colour', () => {
+test('the pitch has the 13 named sections, why wind, the problem we solve, the way from site to grid, the demand planner, the UN goals and a thank you, in order, each with a figure and a colour', () => {
   const pitch = doc.sections.filter(s => s.part === 'pitch');
-  assert.deepEqual(pitch.map(s => s.label), ['Background', 'Problem', 'The Problem We Solve', 'Solution', 'Why Now', 'Product Demo', 'From Site to Grid', 'Demand Planner', 'Market Opportunity', 'Business Model', 'Traction', 'Competition', 'Unique Advantage', 'Go-To-Market', 'Team', 'Vision', 'Thank You']);
+  assert.deepEqual(pitch.map(s => s.label), ['Background', 'Why Wind', 'Problem', 'The Problem We Solve', 'Solution', 'Why Now', 'Product Demo', 'From Site to Grid', 'Demand Planner', 'Market Opportunity', 'Business Model', 'Traction', 'Competition', 'Unique Advantage', 'Go-To-Market', 'SDG Goals', 'Team', 'Vision', 'Thank You']);
   for (const [i, s] of pitch.entries()) { assert.ok(s.visual, s.id); assert.match(themeOf(s.id, i), /^th-[a-z]+/); }
   assert.match(themeOf('made-in-admin', 3), /^th-[a-z]+$/);
 });
@@ -78,12 +79,12 @@ test('shares add up exactly, also for tiny parts', () => {
 test('pitch figures draw the numbers of the server, and never print NaN', () => {
   const cutGwh = Array.from({ length: 357 }, (_, i) => (i % 9 ? 1 : i % 2 ? null : 0));
   const live = { grid: { alone: JSON.parse(readFileSync(new URL('../../backend/app/data/demand_backtest.json', import.meta.url), 'utf8')), facts: { ...JSON.parse(readFileSync(new URL('../../backend/app/data/demand_assumptions.json', import.meta.url), 'utf8')).facts, eveningTk: 14.14, otherTk: 10.18 },
-    picture: { perThousand: { gas: 377.29, liquid: 97.28, coal: 344.7, hydro: 8.52, solar: 12.9, wind: 0.8, nuclear: 0.09, imports: 158.41 }, monthPeakMw: [11976, 12997, 14955, 16802, 17592, 18255, 17229, 18995, 18460, 18179, 16316, 12503], cutGwh },
+    picture: { perThousand: { gas: 377.29, liquid: 97.28, coal: 344.7, hydro: 8.52, solar: 12.9, wind: 0.8, nuclear: 0.09, imports: 158.41 }, sunAndWind: { days: 335, sunMw: flat(100), cutMw: flat(300), seaPct: flat(35), nightPct: { sun: 0, sea: 53, cut: 58 }, aprilToSeptemberPct: { sea: 81, cut: 87 } }, monthPeakMw: [11976, 12997, 14955, 16802, 17592, 18255, 17229, 18995, 18460, 18179, 16316, 12503], cutGwh },
     business: JSON.parse(readFileSync(new URL('../../backend/app/data/demand_assumptions.json', import.meta.url), 'utf8')).business,
     year: { ...JSON.parse(readFileSync(new URL('../../backend/app/data/demand_wind_backtest.json', import.meta.url), 'utf8')) } },
-  wind: { area: { cells: 3615 }, error: { farms: 30 }, check: { otherPlanGwhPerYear: 121, measured: { gwhPerYear: 86 }, plant: { expectedGwhPerYear: 146, tariffUsdPerKwh: 0.12, bdtPerUsd: 122, url: 'https://example.org' } } } };
-  for (const name of ['pitch-mix', 'pitch-city', 'pitch-scene', 'pitch-now', 'pitch-income', 'pitch-plans', 'pitch-lights', 'pitch-venn', 'pitch-path', ...PITCH_WIND.map(p => p[0]).filter(n => n !== 'pitch-bridge')]) { // the bridge asks the server first
-    const el = { querySelector: () => ({}) }; [...PITCH, ...PITCH_WIND].find(p => p[0] === name)[2](el, { live, doc: { team: [{ name: 'A <b>', role: 'Lead', email: '' }] } });
+  wind: { area: { cells: 3615, counts: { open: 538 } }, error: { farms: 30 }, check: { otherPlanGwhPerYear: 121, measured: { gwhPerYear: 86 }, plant: { expectedGwhPerYear: 146, tariffUsdPerKwh: 0.12, bdtPerUsd: 122, url: 'https://example.org' } } } };
+  for (const name of ['pitch-mix', 'pitch-city', 'pitch-scene', 'pitch-now', 'pitch-income', 'pitch-plans', 'pitch-lights', 'pitch-venn', 'pitch-path', ...[...PITCH_WIND, ...PITCH_MORE].map(p => p[0]).filter(n => !['pitch-bridge', 'pitch-vision'].includes(n))]) { // these two ask the server first
+    const el = { querySelector: () => ({}) }; [...PITCH, ...PITCH_WIND, ...PITCH_MORE].find(p => p[0] === name)[2](el, { live, doc: { team: [{ name: 'A <b>', role: 'Lead', email: '' }] } });
     assert.ok(el.innerHTML.length > 300, name); assert.doesNotMatch(el.innerHTML, /NaN|undefined|null/, name);
     assert.doesNotMatch(el.innerHTML, /style="[^"]*"[^<>]*style="/, `${name}: two style attributes`);
   }
@@ -100,16 +101,6 @@ test('pitch slides stay short: one title, one sentence or two, little text', () 
 
 test('no hype words on the page', () => {
   assert.doesNotMatch(JSON.stringify(doc), /revolutionary|synerg|disrupt|cutting.edge|game.chang|world.class|ai-powered|machine learning/i);
-});
-
-test('the chart says in words what it shows, and never prints NaN', () => {
-  for (const step of ['usage', 'forecast', 'control', 'savings']) {
-    const svg = lineChart(plan, step) + legend(plan, step);
-    assert.match(svg, /aria-label="Hourly electricity demand on 12 October 2026/);
-    assert.doesNotMatch(svg, /NaN|undefined/);
-  }
-  const today = { ...plan, usage: null, usageSoFar: [11000, 11100, ...Array(22).fill(null)] };
-  assert.doesNotMatch(lineChart(today, 'control'), /NaN|undefined|null/);
 });
 
 test('text from the server is escaped', () => assert.equal(esc('<img onerror="x">'), '&lt;img onerror=&quot;x&quot;&gt;'));
@@ -152,21 +143,7 @@ test('everybody can read the decision log, only an operator gets the buttons', (
   const plan = { planId: 'abc', needsPerson: false }, log = { stopped: false, unchanged: true, total: 1, decisions: [{ number: 1, at: '2026-12-25T09:00:00Z', decision: 'approved', operator: '12ab34', day: '2026-09-23', planId: 'abc', detail: null }] };
   assert.doesNotMatch(logBlock(log, plan, false), /data-decide/); assert.match(logBlock(log, plan, true), /data-decide="approved"/);
   assert.match(logBlock(log, plan, false), /This plan: <strong>approved/); assert.match(logBlock({ ...log, unchanged: false }, plan, false), /Do not trust/);
-  assert.match(stateLine(log, plan), /Approved<\/strong> by a test operator \(our team\)/); assert.match(stateLine({ ...log, decisions: [] }, plan), /Not approved/); assert.match(stateLine({ ...log, stopped: true }, plan), /stopped all plans/);
   assert.match(logBlock({ ...log, stopped: true }, plan, true), /data-decide="approved" disabled/); assert.match(logBlock({ ...log, decisions: [] }, plan, false), /only a suggestion/);
-});
-
-test('the sealed line itself is drawn on the chart of today', () => {
-  const today = { ...plan, usage: null, usageSoFar: [9000, ...Array(23).fill(null)], sealed: flat(12200) };
-  assert.match(lineChart(today, 'forecast'), /l-newest/); assert.match(legend(today, 'forecast'), /sealed the evening before/);
-  assert.doesNotMatch(lineChart(today, 'plan'), /l-newest/); assert.doesNotMatch(legend({ ...today, sealed: undefined }, 'forecast'), /sealed/);
-});
-
-test('an operator can approve on the slide, once, and nobody else sees the button', () => {
-  const plan = { planId: 'abc', needsPerson: false }, log = { stopped: false, unchanged: true, total: 0, decisions: [] };
-  assert.match(approveButton(log, plan, true), /data-decide="approved"/); assert.equal(approveButton(log, plan, false), '');
-  assert.equal(approveButton({ ...log, stopped: true }, plan, true), ''); assert.equal(approveButton(log, { ...plan, needsPerson: true }, true), '');
-  assert.equal(approveButton({ ...log, decisions: [{ planId: 'abc', decision: 'approved' }] }, plan, true), ''); assert.match(approveButton({ ...log, decisions: [{ planId: 'abc', decision: 'rejected' }, { planId: 'abc', decision: 'approved' }] }, plan, true), /approved/);
 });
 
 test('a sealed forecast shows its miss so far, and a changed or late file is not counted', () => {
@@ -202,11 +179,6 @@ test('income grows with managed use, and a small company loses money', () => {
   assert.equal(Math.round(company(20500, e, a).usd / 1e6), 100);
 });
 
-test('the chart with new wind draws what is left for power plants', () => {
-  const svg = lineChart({ ...plan, windMw: 1000, seaForecast: flat(400), seaReal: flat(500) }, 'savings');
-  assert.match(svg, /l-left/); assert.match(svg, /left for power plants/); assert.doesNotMatch(svg, /NaN|undefined/);
-});
-
 test('month bars never print NaN, also in an empty month', () => assert.doesNotMatch(monthly([{ name: 'a', cls: 'plan', values: [0, ...Array(11).fill(3)] }], 'GWh', 'x'), /NaN|undefined/));
 
 test('Present always shows the whole deck', () => {
@@ -216,7 +188,7 @@ test('Present always shows the whole deck', () => {
 
 test('numbers we could not confirm are named as estimates on the page', () => {
   const body = id => doc.sections.find(s => s.id === id).body, check = body('claims-check');
-  assert.match(check, /no public source/); assert.match(check, /World Bank map says 0 GW/); assert.match(body('market'), /our estimate/); assert.match(body('barriers'), /an estimate from our research paper/); assert.match(body('nine-steps'), /far too high/);
+  assert.match(check, /no public source/); assert.match(check, /World Bank map says 0 GW/); assert.match(body('market'), /not customers/); assert.match(body('market'), /Our sum/); assert.doesNotMatch(body('market'), /billion/); assert.match(body('barriers'), /an estimate from our research paper/); assert.match(body('nine-steps'), /far too high/);
 });
 
 test('the first menu entry is the YC pitch deck, with our logo beside the name', () => {
@@ -305,4 +277,22 @@ test('the hour beside the chart adds up: demand, minus wind, plus moved use, is 
 test('the value of the day stands out only when there is a gain', () => {
   assert.match(dayResult({ ...plan, savings: { ...plan.savings, valueBdt: 102e6 } }), /worth is-main"><b>BDT 102 million/);
   assert.doesNotMatch(dayResult({ ...plan, savings: { ...plan.savings, valueBdt: 0 } }), /is-main/);
+});
+
+test('each price step shows for whom it is, what it costs and what it unlocks', () => {
+  const { plans, payment } = JSON.parse(readFileSync(new URL('../../backend/app/data/demand_assumptions.json', import.meta.url), 'utf8')).business;
+  assert.equal(plans.length, 4); assert.equal(payment.yearlyMonthsPaid, 10);
+  for (const p of plans) { assert.ok(p.who && p.unlocks.length >= 2, p.name); for (const u of p.unlocks) assert.ok(u.length <= 45, u); }
+});
+
+test('the icons of the UN goals are there, and the page says that the UN did not approve it', () => {
+  const s = doc.sections.find(x => x.id === 'sdg'), icons = readdirSync(new URL('../Resources/sdg', import.meta.url));
+  for (const n of [7, 9, 11, 13, 14]) assert.ok(icons.includes(`goal-${n}.png`), n);
+  assert.match(s.body, /has not been approved by the United Nations/); assert.match(s.body, /un\.org\/sustainabledevelopment/);
+});
+
+test('the slides show both real dashboards, and the keys still turn the slides', () => {
+  const read = f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8');
+  assert.match(read('js/docs/planner-frame.js'), /src="\/grid\/\?slide"/); assert.match(read('js/grid/main.js'), /aeolusKey/); assert.match(read('js/docs/plant.js'), /Wind Power Dashboard/);
+  assert.match(read('js/docs/planner-frame.js'), /e\.origin === location\.origin/); assert.match(read('js/grid/main.js'), /e\.origin === location\.origin/);
 });

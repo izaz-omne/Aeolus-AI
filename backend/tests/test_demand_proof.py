@@ -170,6 +170,17 @@ def test_a_day_without_wind_data_says_so(client):
     assert (r.status_code, r.json()["error"]["code"]) == (404, "WIND_NOT_FOUND")
 
 
+def test_sun_and_wind_of_the_average_day_match_the_year():
+    s, y = d.year_picture()["sunAndWind"], p.saved()
+    assert s["days"] == y["days"]
+    assert all(len(s[k]) == 24 for k in ("sunMw", "cutMw", "seaPct"))
+    night = [*range(18, 24), *range(6)]
+    for key, name in (("sunMw", "sun"), ("seaPct", "sea"), ("cutMw", "cut")):
+        share = 100 * sum(s[key][h] for h in night) / sum(s[key])
+        assert abs(share - s["nightPct"][name]) <= 1, name
+    assert abs(sum(s["cutMw"]) * s["days"] / 1000 - y["outageGwh"]) < 0.02 * y["outageGwh"]
+
+
 def test_the_picture_of_the_year_agrees_with_the_test_year():
     p, alone = d.year_picture(), d.default_backtest()
     days = [v for v in p["cutGwh"] if v is not None]

@@ -36,14 +36,14 @@ const many = features => ({ type: 'FeatureCollection', features });
 const ROTOR = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><g><path d="M0 0C1.8-3 1.4-8 0-11.5-1.2-8-1.2-3 0 0Z"/><path d="M0 0C1.8-3 1.4-8 0-11.5-1.2-8-1.2-3 0 0Z" transform="rotate(120)"/><path d="M0 0C1.8-3 1.4-8 0-11.5-1.2-8-1.2-3 0 0Z" transform="rotate(240)"/></g><circle r="1.7"/></svg>';
 
 export class GridMap {
-  constructor(el, grid, zones) {
+  constructor(el, grid, zones, slide = false) {
     this.el = el; this.grid = grid; this.zones = zones; this.farms = []; this.sites = []; this.hidden = new Set(['plants', 'subs', '132']);
     const layers = [{ id: 'bg', type: 'background', paint: { 'background-color': '#0b1016' } }], sources = {};
     for (const [k, b] of Object.entries(BASES)) {
       sources[k] = { type: 'raster', tiles: b.tiles, tileSize: 256, maxzoom: b.maxzoom, attribution: b.attribution };
       layers.push({ id: `base-${k}`, type: 'raster', source: k, layout: { visibility: k === 'satellite' ? 'visible' : 'none' }, paint: { 'raster-fade-duration': 200, ...b.paint } });
     }
-    this.map = new window.maplibregl.Map({ container: el, style: { version: 8, sources, layers }, bounds: this.box(), fitBoundsOptions: { padding: this.room() }, attributionControl: false, maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, minZoom: 4 });
+    this.map = new window.maplibregl.Map({ container: el, style: { version: 8, sources, layers }, bounds: this.box(), fitBoundsOptions: { padding: this.room() }, attributionControl: false, maxPitch: 0, dragRotate: false, pitchWithRotate: false, touchPitch: false, minZoom: 4, ...(slide ? { keyboard: false, cooperativeGestures: true, preserveDrawingBuffer: true, trackResize: false } : {}) }); // on a slide the arrow keys turn the slides, the page still scrolls, and the map can be printed
     const m = this.map;
     m.touchZoomRotate.disableRotation(); m.keyboard.disableRotation();
     m.addControl(new window.maplibregl.NavigationControl({ showCompass: false }), 'top-left');
@@ -55,7 +55,7 @@ export class GridMap {
     shrink.observe(credit, { attributes: true, attributeFilter: ['class'] });
     this.popup = new window.maplibregl.Popup({ closeButton: false, className: 'tip', offset: 12, maxWidth: '260px' });
     let moved = false; m.on('dragstart', () => { moved = true; });
-    new ResizeObserver(() => { m.resize(); if (!moved) this.home(false); }).observe(el);
+    new ResizeObserver(() => { if (slide && matchMedia('print').matches) return; m.resize(); if (!moved) this.home(false); }).observe(el);
     this.ready = new Promise(done => { m.on('load', () => { this.overlays(); done(); }); });
   }
 

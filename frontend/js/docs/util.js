@@ -11,6 +11,11 @@ Api.onStatus(({ waking }) => {
   }
 });
 export const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+/** A dashboard keeps its size on paper and is made smaller as a whole, so its map stays as it was on the screen. */
+export function fitPaper(el, box) {
+  const w = box.offsetWidth, h = box.offsetHeight, k = Math.min(1015 / w, 500 / h);
+  for (const [name, v] of [['--pw', `${w}px`], ['--ph', `${h}px`], ['--pk', k.toFixed(4)], ['--pv', `${Math.round(h * k)}px`]]) el.style.setProperty(name, v);
+}
 export const num = (v, digits = 0) => Number(v).toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
 export const plural = (n, word) => `${num(n)} ${word}${n === 1 ? '' : 's'}`;
 

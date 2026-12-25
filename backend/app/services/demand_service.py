@@ -611,6 +611,37 @@ def year_picture() -> dict[str, Any]:
             round(max((p for p, m in zip(peaks, months, strict=True) if m == k), default=0))
             for k in range(1, 13)
         ],
+        "sunAndWind": _sun_and_wind(),
+    }
+
+
+def _sun_and_wind() -> dict[str, Any]:
+    """Sun, sea wind and power cuts by hour of the day: what works after sunset.
+
+    Only days with a full log and with wind data. "Night" is 6 pm to 6 am.
+    """
+    log, sea = saved_log(), sea_wind()
+    ids = [
+        i
+        for i in range(len(log.hours))
+        if log.complete[i] and (log.start + timedelta(days=i)).isoformat() in sea
+    ]
+    days = [log.start + timedelta(days=i) for i in ids]
+    real = np.array([sea[x.isoformat()][0] for x in days])
+    sun, cut = log.hours[ids][:, :, SOLAR], log.hours[ids][:, :, SHED]
+    night = np.array([h >= 18 or h < 6 for h in range(24)])
+    windy = np.array([4 <= x.month <= 9 for x in days])  # April to September
+
+    def part(x: np.ndarray, which: np.ndarray, axis: int) -> int:
+        return round(100 * float(x.sum(axis=axis)[which].sum() / x.sum()))
+
+    return {
+        "days": len(ids),
+        "sunMw": _round(sun.mean(axis=0)),
+        "cutMw": _round(cut.mean(axis=0)),
+        "seaPct": [round(100 * float(v), 1) for v in real.mean(axis=0)],
+        "nightPct": {k: part(v, night, 0) for k, v in (("sun", sun), ("sea", real), ("cut", cut))},
+        "aprilToSeptemberPct": {k: part(v, windy, 1) for k, v in (("sea", real), ("cut", cut))},
     }
 
 

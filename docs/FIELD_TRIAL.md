@@ -15,7 +15,7 @@ Ask before you show anything:
 3. How often was the power cut last month? What did one cut cost you?
 4. *Wind developer:* How did you choose your last site? What did the first study cost, and how long did it take?
 
-Then show slide 8, **One business** (or slide 6 to the wind developer), and ask:
+Then show slide 9, **One business** (or slide 7 to the wind developer), and ask:
 
 5. What is not clear here?
 6. Would you use it? What would it have to do first?

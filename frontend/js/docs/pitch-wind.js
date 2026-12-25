@@ -56,15 +56,6 @@ function clock(el, { live }) {
     <ul class="reasons">${why.map(([name, text], i) => `<li class="fx-rise" ${wait(1.6 + i * 0.2)}><b>${name}</b><span>${text}</span></li>`).join('')}</ul>`;
 }
 
-// Market: the wind that is wanted, then who needs a site check
-function demand(el, { live }) {
-  const f = live.grid.facts, [from, to] = f.siteSoftwareUsdMillion, farms = Math.round(f.windTargetMw / f.windTodayMw);
-  const steps = [['Clean power', `${num(f.renewGapMw)} MW`, `more needed to reach ${f.renewTargets[0][1]} % by ${f.renewTargets[0][0]}`, f.renewGapUrl], ['Site checks here', `About ${(farms - 1) * 10}`, `if each of the ${farms - 1} missing farms compares 10 places. For us 2,000 to 42,000 dollars, so other countries must follow`, '#market-demand'], ['Site software', `$${num(to[1])} million`, `a year worldwide by ${to[0]}. In ${from[0]}: $${from[1]} million`, f.siteSoftwareUrl]];
-  el.innerHTML = `<figure class="bay"><p class="huge">${count(f.windTargetMw)}<span> MW</span></p><p class="of">of wind wanted in Bangladesh by 2030 (${out(f.windTargetUrl, 'source')}). Each turbine below is one plant like Cox's Bazar: one stands, ${farms - 1} are missing.</p>
-    <svg viewBox="0 0 760 150" role="img" aria-label="${farms} wind plants: one stands, ${farms - 1} are not built yet.">${range(farms).map(i => mill(20 + i * 34.3, 118 + (i % 3) * 8, 0.56 + (i % 3) * 0.15, i ? 'ghost' : 'old', 0.4 + i * 0.07)).join('')}<path class="sea-a" d="M-60 132${'q15 -7 30 0t30 0'.repeat(15)}V150H-60Z"/></svg>
-    <ol class="chain">${steps.map(([name, size, text, url], i) => `<li class="fx-rise" ${wait(1.1 + i * 0.45)}><small>${name}</small><b>${size}</b><span>${text} (${url[0] === '#' ? `<a href="${url}">our sum</a>` : out(url, 'source')})</span></li>`).join('')}</ol></figure>`;
-}
-
 // Traction: from 100 companies to the first customers
 function connect(el, { live }) {
   const b = live.grid.business, [a, talks, demos, pilots, first] = b.firstYear.funnel.map(x => x[1]);
@@ -136,15 +127,6 @@ function promise(el, { live }) {
     <ul class="ready"><li><b>As if ${turning} to ${Math.round(n * real / c.otherPlanGwhPerYear)} of ${n} turbines worked</b><span>Cox's Bazar, 60 MW. There are two plans, so we show a range</span></li><li><b>BDT ${num(Math.round((c.otherPlanGwhPerYear - real) * c.plant.tariffUsdPerKwh * c.plant.bdtPerUsd / 10) * 10)} to ${num(Math.round((hoped - real) * c.plant.tariffUsdPerKwh * c.plant.bdtPerUsd / 10) * 10)} million a year</b><span>of electricity that is not made or sold</span></li><li><b>A plant cannot move</b><span>It stands there for 20 years or more</span></li></ul>`;
 }
 
-// Business model: what a developer pays, before the big money is spent
-function prices(el, { live }) {
-  const b = live.grid.business, price = b.plans.find(p => p.name === 'Business').usdPerMonth, own = b.businessPlanCostUsdPerMonth, tall = [54, 92, 130, 170];
-  const R = 52, L = 2 * Math.PI * R, top = 80000, one = b.services.map(s => [s.name, s.usd]);
-  el.innerHTML = `<div class="money"><figure><h4>Every month</h4><ol class="ladder">${b.plans.map((p, i) => `<li class="fx-rise" ${wait(0.15 + i * 0.18)}><b>${p.usdPerMonth ? `$${num(p.usdPerMonth)}${p.usdPerMonthHigh ? '+' : ''}` : 'Free'}</b><div style="height:${tall[i]}px"><strong>${esc(p.name)}</strong></div><span>${esc(p.gets)}</span></li>`).join('')}</ol></figure>
-    <figure class="ring-fig"><h4>What we keep of one Business plan</h4><svg viewBox="0 0 140 140" role="img" aria-label="Of ${price} dollars, about ${own} pay for servers and data and ${price - own} are left."><circle class="r-own" cx="70" cy="70" r="${R}"/><circle class="r-keep" cx="70" cy="70" r="${R}" stroke-dasharray="${(L * (1 - own / price)).toFixed(1)} ${L.toFixed(1)}" style="--len:${L.toFixed(1)}" transform="rotate(-90 70 70)"/><text class="mid" x="70" y="79" text-anchor="middle">$${price - own}</text></svg><figcaption>of $${price}. About $${own} pays for servers and data.</figcaption></figure>
-    <figure class="single"><h4>Or once, without a plan</h4><ul>${one.map(([name, [lo, hi]], i) => `<li class="fx" ${wait(0.9 + i * 0.2)}><b>$${num(lo)} to $${num(hi)}</b><span>${esc(name)}</span></li>`).join('')}<li class="mast-cost fx" ${wait(1.9)}><b>$${num(top)} or more</b><span>One wind mast (${out('https://windai.tech/blog/wind-resource-assessment-guide', 'source')}). Check first, then pay for this</span></li></ul></figure></div>`;
-}
-
 // Thank you: three facts to remember, the sea with turbines, and the people to ask
 function thanks(el, { live, doc }) {
   const facts = [[num(live.wind.area.cells), 'places in our sea, compared in seconds'], [num(live.grid.alone.days), 'real days of the country, to test the hour'], ['1st', 'check, before anyone pays for a mast']];
@@ -174,11 +156,9 @@ async function bridge(el, { live }) {
 export const PITCH_WIND = [
   ['pitch-bridge', 'Figure: from a wind site to the power grid', bridge, 'grid'],
   ['pitch-promise', 'Figure: the real plant, expected and made', promise, 'wind'],
-  ['pitch-prices', 'Figure: prices for site checks', prices, 'grid'],
   ['pitch-barriers', 'Figure: why it is slow, costly and a guess, and ten masts', barriers],
   ['pitch-answer', 'Figure: the answer to each of the three problems, with a live search', answer, ['grid', 'wind']],
   ['pitch-clock', 'Figure: the 2030 target and the time a farm needs', clock, 'grid'],
-  ['pitch-demand', 'Figure: the wind that is wanted and who needs a site check', demand, 'grid'],
   ['pitch-connect', 'Figure: from 100 companies to first customers', connect, ['grid', 'wind']],
   ['pitch-compare', 'Table: consultants, WAsP, WindAI and us', compare, 'grid'],
   ['pitch-nine', 'Figure: nine steps to a report', nine, 'grid'],

@@ -491,3 +491,16 @@ Every agent path had only been tested with scripted fakes. Against Groq (`openai
 - **Team photos** are dragged and zoomed before they are saved (`js/docs/crop.js`). The slide used to cut square photos to 1.35 : 1, which cut off heads; it shows the full square now. Photos are stored with 640 x 640 pixels.
 - **A slip repaired in the rehearsal script:** slide numbers and times follow the new deck.
 - **Auto deploy:** `.github/workflows/deploy-api.yml` calls Render's deploy hook after a push to `feat/demand-planner-judging` that changes `backend/`. Render cannot do it alone, because the service uses the public address of the repository. The hook is the repository secret `RENDER_DEPLOY_HOOK`; without it the workflow only warns.
+
+## 26 December 2026: 19 slides, both real dashboards on them, everything runs from `main`
+
+- **New slide 2, Why Wind** (`why-wind`, visual `pitch-wind-day`): sun, sea wind and power cuts of an average day. The numbers are the live block `grid.picture.sunAndWind`, made by `_sun_and_wind()` from the hourly log and the saved wind of the ten best places (335 days): 58 % of the cuts, 53 % of the sea wind and 0 % of the sun fall between 6 pm and 6 am.
+- **Slide 7, Product Demo**, has the look of the Wind Power Dashboard: best places on the left, satellite map with the open sea squares, the turbines where the layout engine puts them, five steps on the right (`js/docs/plant.js`, `plant-map.js`). Without WebGL or without the map library it draws its own map.
+- **Slide 9, Demand Planner**, is the real page `/grid/?slide` in a frame (`js/docs/planner-frame.js`). The keys still turn the slides. The old planner chart on the slide and its code are gone.
+- **Slide 10, Market:** who will use it, from the mentor business plan. Banks, government and the grid company are marked "Later": nobody has asked them yet.
+- **Slide 11, Business Model:** what each step unlocks (`business.plans[].unlocks` in `demand_assumptions.json`); a year costs ten months; the first single check counts towards the first month. Prices are assumptions.
+- **New slide 16, SDG Goals** (`sdg`, visual `pitch-goals`): goals 7, 9, 11, 13 and 14 with the official icons of the United Nations and the sentence the UN asks for.
+- **Slide 18, Vision:** Bangladesh first, then the world. 71,000 GW in 115 countries is the World Bank's (ESMAP) number by wind and depth alone. The world map is drawn from GEBCO sea depth (`js/docs/world.js`).
+- **Branches:** `main-bkp` keeps the old `main`. The website, the API and the deploy workflow use `main` from now on.
+- **All ten architecture pictures are drawn new** (`js/docs/arch.js`, places and lines in `js/docs/arch-map.js`): one SVG each, with frames for where a part runs, an icon and tool name for each part, and arrows that say what flows. `tests/arch-map.test.mjs` finds boxes, titles and lines that touch each other. Parts now carry the state **off**, **lab** or **local**: PydanticAI, OpenAI Agents SDK, smolagents and the evening worker run on our computer, not on the free server.
+- **Paper view:** both dashboards print with their maps.

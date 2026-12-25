@@ -206,7 +206,7 @@ The frontend already points at `https://aeolus-planner-api.onrender.com/api/v1` 
 `aeolus-planner-api` or change `HOSTED_API_BASE` in `frontend/js/api.js`.
 
 ### B1. Push to GitHub
-Repo https://github.com/izaz-omne/Aeolus-AI, branch `feat/online-ready` (link form: https://github.com/izaz-omne/Aeolus-AI/tree/feat/online-ready). Never push to `dev`: see `docs/HOSTING.md`.
+Repo https://github.com/izaz-omne/Aeolus-AI, branch `main`. Never push to `dev`: see `docs/HOSTING.md`.
 Put `backend/` and `frontend/` in the repo (or two repos). Check `git status` shows no `.env`, no `data/` files, no `*.pkl`.
 (`.gitignore` already excludes them; the small Delta lakehouse in `backend/app/data/lake/` IS meant to be committed.)
 

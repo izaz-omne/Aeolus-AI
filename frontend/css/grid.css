@@ -183,6 +183,10 @@
 .business{width:min(1180px,94vw);height:92dvh;max-width:none;max-height:none;padding:0;border:0;border-radius:12px;overflow:hidden;background:#fff}.business::backdrop{background:rgba(5,13,22,.76)}.business iframe{width:100%;height:100%;border:0}.business .icon-btn{position:absolute;top:12px;right:22px;z-index:2;background:#fff;color:#101828;border-color:#cbd2dc}
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:60;max-width:min(460px,92vw);padding:10px 16px;border-radius:7px;background:#e9f0f4;color:#101828;font-size:13px;box-shadow:var(--shadow)}
 
+/* Inside a slide of /docs */
+.full-link{text-decoration:none}.gp:not(.is-slide) .full-link,.is-slide .dash-switch,.is-slide .topbar .icon-btn{display:none}
+.is-slide .maplibregl-cooperative-gesture-screen{font-size:14px;padding:16px}
+
 @media (min-width:1600px){.gp{--rw:460px}.gp .panel.right .panel-scroll{width:459px}}
 @media (max-width:1366px){.gp{--lw:276px;--rw:376px}.gp .panel.left .panel-scroll{width:276px}.gp .panel.right .panel-scroll{width:375px}.gp .crumb span{display:none}}
 

@@ -1,11 +1,16 @@
 /**
- * The live demo: a visitor builds a virtual wind plant and sees what a pre-feasibility check says.
+ * The live demo, in the look of the Wind Power Dashboard: a visitor builds a virtual wind plant and sees what a pre-feasibility check says.
+ * Left the best places, in the middle the map, right the chosen step.
  * Place, plant, energy, money, decision. Every number comes from the API; nothing is saved or built.
  */
-import { Api, bdt, esc, num } from './util.js';
-import { KEY, loadAtlas, monthBars, seaMap, verdict } from './wind.js';
+import { Api, bdt, esc, num, fitPaper } from './util.js';
+import { DOTS, PlantMap, loadMap, readout } from './plant-map.js';
+import { loadAtlas, monthBars, seaMap, verdict } from './wind.js';
 
-const STEPS = [['place', 'Place', 'Where?'], ['plant', 'Plant', 'Which turbines?'], ['energy', 'Energy', 'How much a year?'], ['money', 'Money', 'What does it cost?'], ['decision', 'Decision', 'Measure here?']];
+const STEPS = [
+  ['place', 'Place', '<path d="M12 21s-7-6.2-7-11a7 7 0 0 1 14 0c0 4.8-7 11-7 11Z"/><circle cx="12" cy="10" r="2.5"/>'], ['plant', 'Plant', '<path d="M12 21v-9M12 12l-1-9M12 12l7.5 4.5M12 12l-7 5"/>'],
+  ['energy', 'Energy', '<path d="M13 2L4 14h7l-1 8 10-13h-7Z"/>'], ['money', 'Money', '<path d="M12 2v20M17 6H9.5a3 3 0 0 0 0 6h5a3 3 0 0 1 0 6H6"/>'], ['decision', 'Decision', '<path d="M4 12l5 5L20 6"/>'],
+];
 const PRIORITY = [['balanced', 'Best balance'], ['energy', 'Most energy'], ['near_shore', 'Near the coast'], ['shallow', 'Shallow water'], ['fewer_cyclones', 'Fewer storms']];
 const TYPES = [['g36', '3.6 MW'], ['g45', '4.5 MW'], ['g62', '6.2 MW']];
 const CASE = { base: 'Start values', 'capex -20%': 'Building 20 % cheaper', 'capex +20%': 'Building 20 % dearer', 'tariff -20%': 'Price 20 % lower', 'tariff +20%': 'Price 20 % higher', 'discount rate -4 points': 'Interest 4 points lower', 'discount rate +4 points': 'Interest 4 points higher', 'combined downside (capex +20%, tariff -20%)': 'Dearer and lower price', 'combined upside (capex -20%, tariff +20%)': 'Cheaper and higher price' };
@@ -32,37 +37,51 @@ export async function plantBuilder(el, { live }) {
   const sea = live.grid ? Math.round(live.grid.year.economics.windBuildBdt / live.grid.year.windMw / 1e6) : paid.capex; // million BDT per MW, world average at sea
   const ask = { model: 'g62', count: 17, capexBdtPerMw: sea * 1e6, tariffBdtPerMwh: paid.price * 1000 };
   let step = 'place', priority = 'balanced', at = 0, found = null, plant = null, turn = 0, timer = 0, own = false; // own: the visitor chose turbines, so the advice of the search no longer replaces them
-  el.innerHTML = `<div class="demo finder"><div class="steps" role="tablist">${STEPS.map(([k, n, t], i) => `<button type="button" role="tab" data-s="${k}" aria-selected="${!i}"><i>${i + 1}</i><b>${n}</b><span>${t}</span></button>`).join('')}</div>
-    <div class="stage"><div class="see"><div class="m"></div>${KEY}</div><div class="side" aria-live="polite"><p class="wait">Loading…</p></div></div><p class="small screening">A virtual plant. For a first check only, not for a bank. Nothing is saved.</p></div>`;
-  const atlas = await loadAtlas(), side = el.querySelector('.side'), map = el.querySelector('.m');
+  el.innerHTML = `<div class="wpd"><div class="wpd-top"><img src="/Resources/aeolus-mark.svg" alt=""><p><b>AEOLUS</b><small>Wind Power Dashboard</small></p><span class="wpd-tag"><i></i>Live. A virtual plant, for a first check only. Nothing is saved.</span><a class="wpd-open" href="/dashboard" target="_blank" rel="noopener">Open the full dashboard</a></div>
+    <div class="wpd-main"><div class="wpd-left"><p class="wait">Searching our sea…</p></div><div class="wpd-map"><div class="m"></div><div class="wpd-key"><span><i class="ramp"></i>Turbines can stand here. Brighter: more energy</span><span><i class="blow"></i>The wind comes from here</span></div><p class="wpd-read" aria-live="polite"></p></div>
+      <div class="wpd-right"><div class="steps" role="tablist">${STEPS.map(([k, n, icon], i) => `<button type="button" role="tab" data-s="${k}" aria-selected="${!i}"><svg viewBox="0 0 24 24" aria-hidden="true">${icon}</svg><b>${n}</b></button>`).join('')}</div><div class="side" aria-live="polite"><p class="wait">Loading…</p></div><button type="button" class="wpd-next" data-next></button></div></div></div>`;
+  const atlas = await loadAtlas(), side = el.querySelector('.side'), left = el.querySelector('.wpd-left'), box = el.querySelector('.wpd-map .m');
   const mw = () => ask.count * turbines.find(t => t.id === ask.model).ratedMw;
   const edge = p => (p?.warnings || []).filter(w => /marine protected/.test(w)).map(w => `<p class="own"><strong>Careful:</strong> ${esc(w)}</p>`).join('');
-  const facts = p => `${num(p.yield.windMs, 1)} m/s wind, ${num(p.depthM)} m deep, ${num(p.coastKm)} km to the coast, ${num(p.cyclones)} strong storms since 1980`;
+  const metric = (k, v, unit = '', note = '') => `<div class="metric"><span>${k}</span><b>${v}${unit ? ` <small>${unit}</small>` : ''}</b>${note ? `<em>${note}</em>` : ''}</div>`;
+  let map = null;
+  loadMap().then(gl => new PlantMap(gl, box, atlas, { tap: (lat, lon) => evaluate({ lat, lon }), pick: i => { if (i < found.places.length) choose(i); } }))
+    .then(m => { map = m; m.onSlide(document.body.classList.contains('is-talk')); if (plant) show(); }).catch(() => { map = false; if (plant) show(); }); // no map library or no WebGL: the drawn map
 
   const panels = {
-    place: () => `<div class="seg" role="group" aria-label="What matters most">${PRIORITY.map(([k, n]) => `<button type="button" data-p="${k}" aria-pressed="${k === priority}">${n}</button>`).join('')}</div>
-      <p>Checked <strong>${num(found.searched)}</strong> places at sea. A plant can stand on <strong>${num(found.suitable)}</strong>. The best three:</p>
-      <ol class="places">${found.places.map((q, i) => `<li><button type="button" data-i="${i}" aria-pressed="${i === at}"><i>${i + 1}</i><b>${esc(q.name)}</b><span>${facts(q)}</span></button></li>`).join('')}</ol>
-      ${edge(plant)}${at < 0 ? `<p class="own"><strong>Your place: ${esc(plant.name)}</strong><br>${facts(plant)}</p>` : '<p class="small">Or press any place on the map.</p>'}`,
-    plant: p => `<h4>${num(p.turbines)} turbines of ${num(p.turbine.ratedMw, 1)} MW: ${num(p.yield.capacityMw)} MW</h4><div class="seg" role="group" aria-label="Turbine type">${TYPES.map(([k, n]) => `<button type="button" data-m="${k}" aria-pressed="${k === ask.model}">${n}</button>`).join('')}</div>
-      <label class="slide"><span>Number of turbines</span><output>${num(ask.count)}</output><input type="range" min="1" max="80" value="${ask.count}" data-in="count"></label>${layoutPlan(p)}
-      <p class="small">Each turbine is ${p.turbine.rotorM} m wide on a ${p.turbine.hubM} m tower. ${num(p.layout.spacing[0])} rotor widths apart sideways, ${num(p.layout.spacing[1])} along the wind. The line shows where the wind comes from.${p.turbines < ask.count ? ` Only ${num(p.turbines)} fit in one site.` : ''}</p>`,
-    energy: p => { const y = p.yield; return `<div class="tiles"><div class="tile"><b>${num(y.physicsMwh / 1000)} GWh</b><span>a year, careful physics: ${y.physicsPct} % of full power</span></div><div class="tile is-good"><b>${num(y.aiMwh / 1000)} GWh</b><span>a year, AI upper estimate: ${y.lowPct} to ${y.highPct} %</span></div></div><p>The wind is stronger than at <strong>${num(p.windierThan)} of our ${num(p.homePlaces)}</strong> reference places in Bangladesh. The real Cox's Bazar plant makes ${real.realPct} % of full power.</p>${p.monthMs ? `<h4>Wind by month, m/s</h4>${monthBars(p.monthMs, 'metres per second')}` : ''}`; },
-    money: p => `<div class="tiles"><div class="tile"><b>BDT ${num(p.money.physics.breakEvenBdtPerKwh, 1)}</b><span>price it needs per unit (kWh), careful physics</span></div><div class="tile is-good"><b>BDT ${num(p.money.ai.breakEvenBdtPerKwh, 1)}</b><span>price it needs, AI upper estimate</span></div></div>
-      <label class="slide"><span>Sale price per unit</span><output>BDT ${num(ask.tariffBdtPerMwh / 1000, 1)}</output><input type="range" min="5" max="30" step="0.1" value="${ask.tariffBdtPerMwh / 1000}" data-in="price"></label>
-      <label class="slide"><span>Build cost per MW</span><output>${bdt(ask.capexBdtPerMw)}</output><input type="range" min="120" max="700" step="1" value="${ask.capexBdtPerMw / 1e6}" data-in="capex"></label>
+    place: p => `<h4>Site overview</h4><p class="site-name">${esc(p.name)}</p><div class="metrics">${metric('Wind, 100 m high', num(p.yield.windMs, 1), 'm/s')}${metric('Sea depth', num(p.depthM), 'm')}${metric('To the coast', num(p.coastKm), 'km')}${metric('Strong storms', num(p.cyclones), 'since 1980')}</div>
+      ${p.monthMs ? `<h5>Wind by month, m/s</h5>${monthBars(p.monthMs, 'metres per second')}` : ''}${edge(p)}`,
+    plant: p => `<h4>${num(p.turbines)} turbines of ${num(p.turbine.ratedMw, 1)} MW</h4><div class="seg" role="group" aria-label="Turbine type">${TYPES.map(([k, n]) => `<button type="button" data-m="${k}" aria-pressed="${k === ask.model}">${n}</button>`).join('')}</div>
+      <label class="knob"><span>Number of turbines</span><output>${num(ask.count)}</output><input type="range" min="1" max="80" value="${ask.count}" data-in="count"></label>${map === false ? layoutPlan(p) : ''}
+      <div class="metrics">${metric('Full power', num(p.yield.capacityMw), 'MW')}${metric('The plant is wide', num(p.layout.radiusM * 2 / 1000, 1), 'km')}${metric('One rotor', num(p.turbine.rotorM), 'm wide')}${metric('One tower', num(p.turbine.hubM), 'm high')}</div>
+      <p class="small">${num(p.layout.spacing[0])} rotor widths apart sideways, ${num(p.layout.spacing[1])} along the wind, so they do not take each other's wind.${p.turbines < ask.count ? ` Only ${num(p.turbines)} fit in one site.` : ''}</p>`,
+    energy: p => { const y = p.yield; return `<h4>Energy in a year</h4><div class="metrics is-two">${metric('Careful physics', num(y.physicsMwh / 1000), 'GWh', `${y.physicsPct} % of full power`)}${metric('AI upper estimate', num(y.aiMwh / 1000), 'GWh', `${y.lowPct} to ${y.highPct} %`)}</div>
+      <h5>Share of full power</h5><div class="gauge">${[['Careful', y.physicsPct, ''], ['AI', y.aiPct, 'ai'], ["Cox's Bazar, real", real.realPct, 'real']].map(([n, v, c]) => `<p class="${c}"><span>${n}</span><i style="width:${(v / 45 * 100).toFixed(1)}%"></i><b>${num(v, 1)} %</b></p>`).join('')}</div><p>The wind is stronger than at <strong>${num(p.windierThan)} of our ${num(p.homePlaces)}</strong> reference places in Bangladesh.</p>`; },
+    money: p => `<h4>Does it pay?</h4><div class="metrics is-two">${metric('Careful physics', num(p.money.physics.breakEvenBdtPerKwh, 1), 'BDT', 'needed for a unit (kWh)')}${metric('AI upper estimate', num(p.money.ai.breakEvenBdtPerKwh, 1), 'BDT', 'needed for a unit')}</div>
+      <label class="knob"><span>Sale price per unit</span><output>BDT ${num(ask.tariffBdtPerMwh / 1000, 1)}</output><input type="range" min="5" max="30" step="0.1" value="${ask.tariffBdtPerMwh / 1000}" data-in="price"></label>
+      <label class="knob"><span>Build cost per MW</span><output>${bdt(ask.capexBdtPerMw)}</output><input type="range" min="120" max="700" step="1" value="${ask.capexBdtPerMw / 1e6}" data-in="capex"></label>
       ${caseGrid(p)}<p class="small">${bdt(p.costBdt)} to build. The cost starts at the <a href="#planner-cost">world average at sea</a>; Cox's Bazar on land cost BDT ${num(paid.capex)} million per MW. The price is what that plant is paid (<a href="${esc(owner.url)}" target="_blank" rel="noopener noreferrer">${esc(owner.source)}</a>).</p>`,
     decision: p => {
-      const [tone, head, why] = verdict({ physics: { bdtPerKwh: p.money.physics.breakEvenBdtPerKwh }, ai: { bdtPerKwh: p.money.ai.breakEvenBdtPerKwh } }, ask.tariffBdtPerMwh / 1000);
-      return `<div class="verdict is-${tone}"><h4>${head}</h4><p>${why}</p></div>${p.warnings.length ? `<p class="own"><strong>Careful:</strong> ${p.warnings.map(esc).join(' ')}</p>` : ''}<p><strong>${esc(p.name)}</strong>, ${num(p.yield.capacityMw)} MW, ${num(p.yield.physicsMwh / 1000)} to ${num(p.yield.aiMwh / 1000)} GWh a year (${num(p.yield.physicsPct)} to ${num(p.yield.aiPct)} % of full power; the real Cox's Bazar plant: ${num(real.realPct)} %). It needs BDT ${num(p.money.ai.breakEvenBdtPerKwh, 1)} to ${num(p.money.physics.breakEvenBdtPerKwh, 1)} per unit; the sale price is BDT ${num(ask.tariffBdtPerMwh / 1000, 1)}. Losses between turbines and in cables come on top.</p><h4>What people still do before anyone builds</h4><ul class="todo-list"><li>Measure the wind for at least one year</li><li>Test the seabed; check ships, fishing and nature</li><li>Agree the grid connection with the government</li></ul><p><a class="b is-main" href="/dashboard">Open the full app</a></p>`;
+      const [tone, head, why] = says(p);
+      return `<div class="verdict is-${tone}"><h4>${head}</h4><p>${why}</p></div>${p.warnings.length ? `<p class="own"><strong>Careful:</strong> ${p.warnings.map(esc).join(' ')}</p>` : ''}<p>It needs BDT ${num(p.money.ai.breakEvenBdtPerKwh, 1)} to ${num(p.money.physics.breakEvenBdtPerKwh, 1)} for a unit; the sale price is BDT ${num(ask.tariffBdtPerMwh / 1000, 1)}. Losses between turbines and in cables come on top.</p><h5>What people still do before anyone builds</h5><ul class="todo-list"><li>Measure the wind for at least one year</li><li>Test the seabed; check ships, fishing and nature</li><li>Agree the grid connection with the government</li></ul>`;
     },
   };
+  const says = p => verdict({ physics: { bdtPerKwh: p.money.physics.breakEvenBdtPerKwh }, ai: { bdtPerKwh: p.money.ai.breakEvenBdtPerKwh } }, ask.tariffBdtPerMwh / 1000);
+
+  function drawLeft() {
+    left.innerHTML = `<h4>What matters most</h4><div class="chips" role="group" aria-label="What matters most">${PRIORITY.map(([k, n]) => `<button type="button" data-p="${k}" aria-pressed="${k === priority}">${n}</button>`).join('')}</div>
+      <h4>Best places <small>${num(found.suitable)} of ${num(found.searched)} can hold a plant</small></h4><ol class="places">${found.places.map((q, i) => `<li><button type="button" data-i="${i}" aria-pressed="${i === at}" style="--dot:${DOTS[i]}"><i></i><b>${esc(q.name)}</b><span>${num(q.lat, 2)}, ${num(q.lon, 2)}</span><em>${num(q.yield.windMs, 1)} m/s</em></button></li>`).join('')}${at < 0 ? `<li><button type="button" aria-pressed="true" style="--dot:${DOTS[3]}"><i></i><b>Your place: ${esc(plant.name)}</b><span>${num(plant.lat, 2)}, ${num(plant.lon, 2)}</span><em>${num(plant.yield.windMs, 1)} m/s</em></button></li>` : ''}</ol><p class="small">Or press any place in the sea.</p>`;
+    left.querySelectorAll('[data-i]').forEach(b => { b.onclick = () => choose(Number(b.dataset.i)); });
+    left.querySelectorAll('[data-p]').forEach(b => { b.onclick = () => { priority = b.dataset.p; search(`[data-p=${priority}]`); }; });
+  }
 
   function show() {
-    seaMap(map, atlas, { marks: [...found.places.map((q, i) => ({ lat: q.lat, lon: q.lon, name: q.name, text: i + 1, on: i === at })), ...(at < 0 ? [{ lat: plant.lat, lon: plant.lon, name: plant.name, text: '★', on: true }] : [])], pick: i => { if (i < found.places.length) choose(i); }, tap: (lat, lon) => evaluate({ lat, lon }), label: `Map of the sea of Bangladesh. Best places: ${found.places.map(q => q.name).join('; ')}.` });
+    const spots = [...found.places.map((q, i) => ({ lat: q.lat, lon: q.lon, name: q.name, text: i + 1, on: i === at })), ...(at < 0 ? [{ lat: plant.lat, lon: plant.lon, name: plant.name, text: '★', on: true }] : [])];
+    if (map) { map.places(spots); map.view(step !== 'place'); if (map.shown !== plant) { map.shown = plant; map.plant(plant); } } else if (map === false) seaMap(box, atlas, { dark: true, marks: spots, pick: i => { if (i < found.places.length) choose(i); }, tap: (lat, lon) => evaluate({ lat, lon }), label: `Map of the sea of Bangladesh. Best places: ${found.places.map(q => q.name).join('; ')}.` });
+    drawLeft();
+    el.querySelector('.wpd-read').innerHTML = readout(plant, says(plant));
+    const i = STEPS.findIndex(s => s[0] === step); el.querySelector('[data-next]').textContent = i < STEPS.length - 1 ? `Next: ${STEPS[i + 1][1]}` : 'Start again with the place';
     side.innerHTML = panels[step](plant);
-    side.querySelectorAll('.places button').forEach(b => { b.onclick = () => choose(Number(b.dataset.i)); });
-    side.querySelectorAll('[data-p]').forEach(b => { b.onclick = () => { priority = b.dataset.p; search(`[data-p=${priority}]`); }; });
     side.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => { own = true; ask.model = b.dataset.m; evaluate({}, `[data-m=${ask.model}]`); }; });
     side.querySelectorAll('input[data-in]').forEach(input => { input.oninput = () => {
       const k = input.dataset.in, v = Number(input.value), text = { count: num(v), price: `BDT ${num(v, 1)}`, capex: bdt(v * 1e6) }[k];
@@ -78,7 +97,7 @@ export async function plantBuilder(el, { live }) {
       const next = await Api.post('/site-design/plant', { ...ask, ...place }, { auth: false });
       if (mine !== turn) return;
       plant = next; if (where.lat != null) at = where.i ?? -1;
-      show(); if (focus) side.querySelector(focus)?.focus();
+      show(); if (focus) el.querySelector(focus)?.focus();
     } catch (err) {
       if (mine !== turn) return;
       side.querySelector('.err')?.remove();
@@ -95,6 +114,10 @@ export async function plantBuilder(el, { live }) {
       await choose(0, focus || null); // the first load moves no focus
     } catch (err) { if (mine === turn) side.innerHTML = `<p class="err">${esc(err.message)}</p>`; }
   }
-  el.querySelector('.steps').onclick = e => { const b = e.target.closest('[data-s]'); if (!b || !plant) return; step = b.dataset.s; el.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-selected', x === b)); show(); };
+  const goTo = k => { if (!plant) return; step = k; el.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-selected', String(x.dataset.s === k))); show(); side.scrollTop = 0; };
+  el.querySelector('.steps').onclick = e => { const b = e.target.closest('[data-s]'); if (b) goTo(b.dataset.s); };
+  el.querySelector('[data-next]').onclick = () => goTo(STEPS[(STEPS.findIndex(s => s[0] === step) + 1) % STEPS.length][0]);
+  el.finish = async () => { goTo('money'); fitPaper(el, el.querySelector('.wpd')); if (map) await map.still(); };
+  el.play = () => { if (map) map.onSlide(document.body.classList.contains('is-talk')); };
   await search();
 }

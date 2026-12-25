@@ -79,11 +79,12 @@
     "programmeYears": 10,
     "interestPct": 10,
     "plans": [
-      {"name": "Explorer", "usdPerMonth": 0, "gets": "A few site checks and a basic report"},
-      {"name": "Professional", "usdPerMonth": 49, "gets": "5 site checks a month, PDF reports, money cases"},
-      {"name": "Business", "usdPerMonth": 199, "gets": "25 site checks a month, for a team"},
-      {"name": "Enterprise", "usdPerMonth": 500, "usdPerMonthHigh": 2000, "gets": "API, own regional model, support contract"}
+      {"name": "Explorer", "usdPerMonth": 0, "who": "To look around", "checks": 0, "gets": "A few site checks and a basic report", "unlocks": ["Map of the whole sea", "A few site checks", "Basic report"]},
+      {"name": "Professional", "usdPerMonth": 49, "who": "One engineer", "checks": 5, "gets": "5 site checks a month, PDF reports, money cases", "unlocks": ["Full report as PDF", "Money cases: cost, price, interest", "History of every project", "Help by e-mail"]},
+      {"name": "Business", "usdPerMonth": 199, "who": "A team", "checks": 25, "gets": "25 site checks a month, for a team", "unlocks": ["Several people in one account", "Deeper look at cost and return", "All sites compared and exported", "Help comes first"]},
+      {"name": "Enterprise", "usdPerMonth": 500, "usdPerMonthHigh": 2000, "who": "A large company or a bank", "checks": null, "gets": "API, own regional model, support contract", "unlocks": ["Link to their own software (API)", "Many projects side by side", "Model tuned to their region", "Own contact and support contract"]}
     ],
+    "payment": {"yearlyMonthsPaid": 10, "firstCheckCounts": true},
     "services": [
       {"name": "One site check", "usd": [99, 199]},
       {"name": "Detailed site report", "usd": [299, 499]},

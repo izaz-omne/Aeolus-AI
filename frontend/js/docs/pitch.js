@@ -8,8 +8,8 @@ import { loadAtlas, seaMap } from './wind.js';
 
 /** Colour theme of each slide; `split` puts the figure beside the text, `beside` puts the main sentence beside the title. Slides made later in the admin panel take turns. */
 const THEME = {
-  background: 'sky split', problem: 'night beside', barriers: 'rose beside', solution: 'navy beside', 'why-now': 'dawn beside', demo: 'clear', 'site-to-grid': 'sea beside', planner: 'clear', market: 'royal split', 'business-model': 'leaf beside',
-  traction: 'night beside', competition: 'sand beside', advantage: 'sea beside', 'go-to-market': 'sky beside', team: 'dawn', vision: 'royal split', thanks: 'navy beside',
+  background: 'sky split', 'why-wind': 'sea beside', problem: 'night beside', barriers: 'rose beside', solution: 'navy beside', 'why-now': 'dawn beside', demo: 'clear', 'site-to-grid': 'sea beside', planner: 'clear', market: 'royal beside', 'business-model': 'leaf beside',
+  traction: 'night beside', competition: 'sand beside', advantage: 'sea beside', 'go-to-market': 'sky beside', sdg: 'clear beside', team: 'dawn', vision: 'royal beside', thanks: 'navy beside',
 };
 export const themeOf = (id, i) => (THEME[id] || ['sky', 'sea', 'dawn', 'leaf', 'sand'][i % 5]).split(' ').map(x => (['split', 'beside'].includes(x) ? `is-${x}` : `th-${x}`)).join(' ');
 
@@ -182,30 +182,6 @@ function path(el, { live }) {
     <figure><h4>A utility: trust grows step by step</h4><ol class="stairs">${stairs.map(([when, size, text], i) => `<li class="fx-rise" style="--d:${0.5 + i * 0.35}s;--up:${i}"><small>${when}</small><b>${size}</b><span>${text}</span></li>`).join('')}</ol></figure></div>`;
 }
 
-// 13. Vision: the sea fills up, farm by farm
-async function vision(el, { live }) {
-  const plan = live.wind.area.plan, d = await loadAtlas(), now = live.wind.check.measured.gwhPerYear;
-  el.innerHTML = `<figure><div class="m"></div><div class="grow"><label>Wind farms at sea <output></output><input type="range" min="0" max="${plan.length - 1}" step="1" value="${plan.length - 1}"></label><button type="button" class="b">Play</button></div><p class="answer"><b></b> <span></span></p><figcaption>Each square is one farm of 100 MW. 10 % is taken off for losses.</figcaption></figure>`;
-  const map = seaMap(el.querySelector('.m'), d, { dark: true, south: 20.45, north: 22.75, label: 'Map of the sea of Bangladesh. Wind farms appear from the best place to the hundredth.' });
-  const input = el.querySelector('input'), button = el.querySelector('button');
-  let timer = 0;
-  const show = () => {
-    const p = plan[input.value];
-    map.farms(d.order.slice(0, Math.round(p.gw * 10)));
-    el.querySelector('output').textContent = `${num(p.gw, p.gw < 1 ? 1 : 0)} GW`; input.setAttribute('aria-valuetext', `${p.gw} gigawatts`);
-    el.querySelector('.answer b').textContent = `${num(p.gwh)} GWh a year`;
-    el.querySelector('.answer span').textContent = `${num(p.gwh / now)} times the wind power made today`;
-  };
-  const stop = () => { clearInterval(timer); timer = 0; button.textContent = 'Play'; };
-  const play = () => { stop(); input.value = 0; show(); button.textContent = 'Stop'; timer = setInterval(() => { if (!el.isConnected || Number(input.value) >= plan.length - 1) return stop(); input.value = Number(input.value) + 1; show(); }, 420); };
-  input.oninput = () => { stop(); show(); };
-  button.onclick = () => (timer ? stop() : play());
-  el.play = () => { if (!calm()) play(); };
-  el.stop = stop;
-  el.finish = () => { stop(); input.value = plan.length - 1; show(); };
-  show();
-}
-
 // The first screen: the sea at night, wind moving over it
 async function hero(el) {
   const d = await loadAtlas(), marks = d.order.slice(0, 10).map(i => ({ lat: d.lat[i], lon: d.lon[i] }));
@@ -229,5 +205,4 @@ export const PITCH = [
   ['pitch-venn', 'Figure: two circles, other products', venn],
   ['pitch-shield', 'Live: nine safety tests of our plan', shield],
   ['pitch-path', 'Figure: first customers and steps with a utility', path, 'grid'],
-  ['pitch-vision', 'Animated map: wind farms up to 10 GW', vision, 'wind'],
 ];

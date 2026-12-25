@@ -1,11 +1,11 @@
-# Deploys the API on Render after a push that changes backend/.
+# Deploys the API on Render after a push to main that changes backend/.
 # Render cannot see our pushes itself: the service uses the public address of this repository.
 # Needs the repository secret RENDER_DEPLOY_HOOK (Render, aeolus-planner-api, Settings, Deploy Hook).
 name: Deploy API
 
 on:
   push:
-    branches: [feat/demand-planner-judging]
+    branches: [main]
     paths: ["backend/**"]
   workflow_dispatch:
 

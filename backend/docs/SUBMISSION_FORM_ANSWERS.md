@@ -1,6 +1,6 @@
 # Submission form: accurate answers (checked against the code)
 
-**GitHub repo URL:** https://github.com/izaz-omne/Aeolus-AI/tree/feat/online-ready (branch `feat/online-ready`).
+**GitHub repo URL:** https://github.com/izaz-omne/Aeolus-AI (branch `main`).
 
 **Status of the 28-item list.** Built and tested: technical, financial (LCOE, NPV, IRR) and reporting
 agents; Open-Meteo forecast with Redis cache; anomaly lab (simulated); Delta lakehouse; Neo4j layer;

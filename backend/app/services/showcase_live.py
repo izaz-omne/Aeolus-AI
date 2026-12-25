@@ -552,6 +552,11 @@ def _grid_values(g: dict[str, Any]) -> dict[str, str]:
             "g.mixTotalMillion": f"{sum(e['usd100mMix'].values()) / 1e6:,.0f}",
             "g.burntPct": f"{sum(g['picture']['perThousand'][k] for k in BURNT) / 10:.0f}",
             "g.renewPct": f"{sum(g['picture']['perThousand'][k] for k in RENEW) / 10:.0f}",
+            **{
+                f"g.{when}{who.title()}": str(share)
+                for when, part in (("night", "nightPct"), ("windy", "aprilToSeptemberPct"))
+                for who, share in g["picture"]["sunAndWind"][part].items()
+            },
             "g.held": str(check["daysHeld"]),
             "g.caught10": str(check["caughtPct"]["oneHour10"]),
             "g.caughtTwo15": str(check["caughtPct"]["twoHours15"]),

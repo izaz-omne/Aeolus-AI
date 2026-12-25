@@ -13,6 +13,7 @@ import { CHART, STEPS, firstHour, hourBars, hourOnMap, stepView, whoMoves, x, ye
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
 const FARM_MW = 100, MAX_WIND = 1000, DEFAULT_DAY = '2026-09-23', SWEEP_MS = 260;
 const icons = () => window.lucide?.createIcons();
+const SLIDE = new URLSearchParams(location.search).has('slide') && parent !== window; // inside a slide of /docs
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let a, days, facts, map, atlas, plan = null, day = '', step = 'sites', hour = null, lang = 'bn', turn = 0, log = null, timer = 0, playing = '';
@@ -263,6 +264,19 @@ function account() {
   show();
 }
 
+/** On a slide: the slide says when to play, and the keys that turn the slides go back to it. */
+function onSlide() {
+  document.body.classList.add('is-slide');
+  let first = true;
+  addEventListener('message', async e => {
+    const what = e.source === parent && e.origin === location.origin && e.data?.aeolusSlide;
+    if (what === 'stop') stop();
+    if (what === 'savings') { stop(); setStep('savings'); }
+    if (what === 'play' && first && !calm) { first = false; for (let i = 0; i < 60 && !plan; i++) await new Promise(r => setTimeout(r, 250)); if (plan && !playing) play('day'); }
+  });
+  document.addEventListener('keydown', e => { if (!e.defaultPrevented && !e.target.closest('input,select,textarea,dialog,#hours')) parent.postMessage({ aeolusKey: e.key }, location.origin); });
+}
+
 const LINES = { 400: 'Strongest lines', 230: 'Strong lines', 132: 'Local lines' };
 const legend = km => `${[400, 230, 132].map(v => `<label title="${v} kV, ${num(km[v])} km"><input type="checkbox" data-layer="${v}" ${v === 132 ? '' : 'checked'}><i class="line" style="--c:${VOLTAGES[v].colour};--w:${VOLTAGES[v].width + 0.6}px"></i>${LINES[v]}<small>${v} kV</small></label>`).join('')}<label><input type="checkbox" data-layer="subs"><i class="ring"></i>Grid stations</label><label><input type="checkbox" data-layer="plants"><i class="dot"></i>Power plants</label><label><input type="checkbox" data-layer="zones" checked><i class="zoned"></i>Regions: more red, more power cuts</label><label><input type="checkbox" data-layer="farms" checked><i class="mill"></i>Your sites and new farms</label><small class="by">Lines: © OpenStreetMap</small>`;
 
@@ -276,7 +290,7 @@ async function start() {
     Object.assign(inputs, Object.fromEntries(a.loads.map(l => [l.key, l.mw])));
     day = days.suggested.find(d => d.day === DEFAULT_DAY)?.day || days.days.at(-1);
     dayList(); choices(); $('#mapLegend').innerHTML = legend(grid.km);
-    try { map = new GridMap($('#map'), grid, year.zones); } catch { $('#map').innerHTML = '<div class="empty">This browser cannot draw the map (WebGL is off). The simulation still works.</div>'; }
+    try { map = new GridMap($('#map'), grid, year.zones, SLIDE); } catch { $('#map').innerHTML = '<div class="empty">This browser cannot draw the map (WebGL is off). The simulation still works.</div>'; }
     try { atlas = await loadAtlas(); } catch { toast('The places of the wind farms cannot be loaded right now.'); }
     if (await loadSites() && sitesMw() > 0) inputs.windMw = 0; // first what the person's own sites do, then what the AI would add
     choices();
@@ -290,5 +304,6 @@ async function start() {
   }
 }
 if (innerWidth <= 1100 && innerWidth > 900) document.body.classList.add('left-collapsed');
+if (SLIDE) onSlide();
 addEventListener('storage', async e => { if (e.key !== STORE || !atlas || !facts) return; await loadSites(); choices(); drawSites(); load(); }); // a site changed in the other tab
 icons(); account(); timeline(); start();

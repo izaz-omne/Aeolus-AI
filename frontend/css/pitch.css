@@ -89,7 +89,7 @@ html { scroll-padding-top: 60px; } .th :is(.pin) { border-color: var(--bg); back
   .index { display: none; } .hero.th .deck-name { display: block !important; }
   @page deck { size: A4 landscape; margin: 0; }
   .hero.th, .slide.th { page: deck; box-sizing: border-box; height: 209mm; min-height: 0 !important; padding: 10mm 14mm; overflow: hidden; display: grid; align-content: center; gap: 5mm; } .hero.th { grid-template-columns: 1fr 1.15fr; } .slide.th > * + * { margin: 0; } .slide.th .lead { font-size: 15pt; } .slide.th .body { font-size: 11pt; } .slide.th h2 { font-size: 25pt; }
-  .slide.th:not(#demo, #planner) .viz { zoom: .82; } #planner .viz { zoom: .76; }
+  .slide.th:not(#demo, #planner) .viz { zoom: .82; }
   .slide.is-split { grid-template-columns: 1fr 1.45fr; column-gap: 12mm; grid-template-rows: auto auto 1fr; } .slide.is-split > .viz { grid-column: 2; grid-row: 1 / span 3; align-self: center; } .slide.is-split > :is(header, .lead, .body) { grid-column: 1; }
   .slide.is-beside { grid-template-columns: 1.1fr 1fr; column-gap: 12mm; } .slide.is-beside > :is(.viz, .body) { grid-column: 1 / -1; } .slide.is-beside > .lead { align-self: end; }
 }

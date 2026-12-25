@@ -15,23 +15,23 @@ Sixteen slides in 180 seconds is fast, so the words are few: about 340 words at 
 
 | Time | Slide | Say | Do |
 |---|---|---|---|
-| 0:00 | 1 Background | "Bangladesh cut power on 246 of 340 days this year. Two questions: where should wind plants stand, and when should we use power?" |  |
+| 0:00 | 1 Background | "Bangladesh cut power on 246 of 340 days this year. Two questions: where to put wind plants, and when to use power?" |  |
 | 0:10 | 2 Problem | "Our biggest wind plant makes 41 percent less than planned. It cannot be moved." |  |
-| 0:17 | 3 The Problem We Solve | "Choosing a site is slow, costly and a guess." |  |
+| 0:17 | 3 The Problem We Solve | "Today, choosing a site is slow and costly." |  |
 | 0:22 | 4 Solution | "Aeolus AI tests the plant on screen first: the right place, then the right hour." |  |
 | 0:29 | 5 Why Now | "The target for 2030 is 20 percent renewable. We are at 2." |  |
-| 0:35 | 6 Product Demo, Place | "It checked 3,615 places. This one comes first. It touches a protected sea area, so permission comes first too." |  |
+| 0:35 | 6 Product Demo, Place | "It checked 3,615 places. This one comes first. It touches a protected area, so ask permission first." |  |
 | 0:44 | Decision | "Does it pay? Maybe, only on the hopeful estimate. So measure first." | Press **Decision** |
-| 0:52 | 7 Demand Planner, Usage | "Now the hour. A real day of the national grid, with 1,000 megawatts of virtual wind. All of this is a simulation." |  |
-| 1:02 | Forecast | "The AI forecasts the day. It misses by 3.7 percent; 'same as yesterday' by 6.2." | Press **Forecast** |
-| 1:12 | Plan | "Rickshaw charging, cooling and factories could move to better hours. Fixed rules check the plan. The government decides, and can press stop." | Press **Plan**, **Stop**, then start again |
-| 1:26 | Plan | "Now our own safety tests: a false meter, a changed plan, no wind. Nine of nine stopped; over the year, almost all." | Press **Try to break it** |
-| 1:38 | Savings | "This was a very good day, so look at the whole year. Virtual wind alone takes 198 megawatts off the highest hour. With the best simple rule: 515. With our plan: 658." | Press **Savings** |
-| 1:55 | Savings | "One timetable a month is nearly as good, so a grid company can start simply. Moving use costs 26 billion taka and pays back in about 6 years, before paying users." |  |
-| 2:09 | Savings | "But only if oil plants have power to spare. If not, power cuts get worse. A grid engineer must check that." |  |
+| 0:52 | 7 Demand Planner, Usage | "Now the hour. A real day of the grid, with 1,000 megawatts of virtual wind. It is a simulation." |  |
+| 1:02 | Forecast | "The AI forecasts the day. On unusual days it misses by 6 percent, 'same as yesterday' by 10." | Press **Forecast** |
+| 1:12 | Plan | "Rickshaw charging, cooling and factories could move to better hours. Fixed rules check the plan. The government decides: without a signed-in operator, nothing is approved." | Press **Plan**. Point at the line "Not approved" at the bottom |
+| 1:26 | Plan | "Now we attack this plan: a false meter, a changed plan, no wind. Nine of nine stopped, and so on every day we tried." | Press **Try to break it** |
+| 1:38 | Savings | "That was a good day, so look at the whole year. Virtual wind alone takes 198 megawatts off each day's highest hour. With the best simple rule: 515. With our plan: 658." | Press **Savings** |
+| 1:55 | Savings | "One timetable a month is nearly as good, so start there. The full system costs 26 billion taka and pays back in about 6 years, before paying users." |  |
+| 2:09 | Savings | "If oil plants have no power to spare, we use the careful plan: 416 megawatts, and hardly any extra power cuts." |  |
 | 2:19 | 8 Market Opportunity | "Bangladesh wants 1,370 megawatts of wind by 2030: 21 more plants." |  |
 | 2:25 | 9 Business Model | "Developers pay first, from 49 dollars a month." |  |
-| 2:29 | 10 to 13 | "The software runs, nobody pays yet. These slides show our customers, competitors and next steps." | Press the arrow key once every 2 to 3 seconds |
+| 2:29 | 10 to 13 | "The software runs, nobody pays yet. Here are our customers, competitors and next steps." | Press the arrow key once every 2 to 3 seconds |
 | 2:39 | 14 Team | "We ask for two people: a developer with a real site, and a grid engineer who checks us." |  |
 | 2:47 | 15 Vision | "Ten gigawatts at sea could give 21 percent of our electricity, once price and cost fit." |  |
 | 2:55 | 16 Thank You | "Thank you." | Leave it on the screen |
@@ -76,7 +76,7 @@ The slide labels are the pitch sections, not the judging points. *Answers to the
 - **Do you control the electricity?** No. The government and its grid company do. The planner is a simulation on the screen. It is connected to nothing.
 - **What did the planner save?** Nothing yet; it is a replay. Over 340 real days, moved use alone cuts the highest hour by 463 MW on average, one timetable a month by 442, a simple fixed rule by 48. It makes the peak higher on 5 days, the rule on 143. With 1,000 MW of virtual wind it avoids 28 percent of the power cuts (likely 22 to 36); the wind alone gives 22.
 - **Does it save CO2?** Moved use alone does not. It adds about 594,000 tonnes and 4.2 billion taka of fuel, because more people get power. Virtual wind alone saves 472,000 tonnes; with moved use as well, 169,000 are left.
-- **What if the forecast is wrong or the data is false?** Show *A plan must pass these checks first*. Nine tests run live. An error of 30 percent in one hour is nearly always noticed; one of 15 percent is missed 5 times out of 6.
+- **What if the forecast is wrong or the data is false?** Show *A plan must pass these checks first*. Nine tests run live, on the day that is shown. An error of 30 percent in one hour is always noticed in our test, one of 15 percent in 99 of 100 cases, a whole day of 15 percent in 97. Two hours in a row that are wrong by 15 percent are noticed only half of the time.
 - **What does a managed kW cost?** About 5,323 taka a year, with set-up costs from the United States. It pays back in about 6 years; the range is 2.2 to 12.5.
 - **How much use can move?** We assume 400 to 1,050 MW, depending on the month, from public statements. Not measured.
 - **Is this real?** The software and the wind data are real. The plants on the screen are virtual. There is no pilot or customer. Show *What we do not know yet*.
@@ -87,14 +87,16 @@ The slide labels are the pitch sections, not the judging points. *Answers to the
 - **What is missing in the energy number?** Losses between turbines, in cables and during repairs. A real plant will make less.
 - **Is the build cost right for the sea?** The slider starts at the world average for wind at sea, about 350 million taka per MW (IRENA). Cox's Bazar on land cost 238 million.
 - **Does this wind plant pay?** Only maybe. At 14.7 taka, the price a plant on land gets, it pays on the AI number (13.5) and not on careful physics (23.3). Losses between turbines and in cables come on top. With small turbines it does not pay on either number. So measure before anyone builds.
-- **Do you really avoid power cuts?** Wind does: 22 percent of them in our replay. Moving use helps only if oil plants can give a little more in those hours: then 28 percent, else 19, less than wind alone. The lower highest hour, 658 MW, does not depend on that.
-- **What if the meter data is false?** The plan is not signed and not given out until a person has looked.
-- **How much of the planner is AI?** Little, and we say so. The gain comes from choosing the hours well. One timetable a month, made by the same planner without AI, takes 442 MW off the highest hour; a new plan each day with the AI forecast 463; a simple rule 48. The daily plan helps when an hour is closed, data is strange or wind farms stop.
+- **Do you really avoid power cuts?** Wind does: 22 percent of them in our replay. Moving use helps only if oil plants can give a little more in those hours: then 28 percent, else 19, less than wind alone. For that case there is the careful plan: 22 percent, as with the wind alone, and 416 MW off the highest hour. The lower highest hour, 658 MW, does not depend on that.
+- **What if the meter data is false?** The plan is not signed and not given out until a signed-in operator has looked. The decision goes into a log that shows any change.
+- **Who can approve a plan?** Only a signed-in operator. Sign in under **Admin**, open the planner, step 3, and scroll to **Decision log**: approve, reject, or stop all plans. Everybody can read the log, without names. Each plan ends at midnight of its day.
+- **What if a power cut costs people more than oil power?** If oil has no spare power, the normal plan gains nothing once a unit cut off costs more than 46 taka. The careful plan gains up to 361. So then the careful plan is the right one. Show *What moving use would cost*.
+- **How much of the planner is AI?** The forecast. It matters on unusual days: on the 67 days for which it expected the biggest change it missed by 5.8 percent, "same as yesterday" by 9.7, the 7-day average by 17.9, and our plan took 696 MW off the highest hour, a timetable 658. Over the whole year the gain comes mostly from choosing the hours well. One timetable a month, made by the same planner without AI, takes 442 MW off the highest hour; a new plan each day with the AI forecast 463; a simple rule 48. With virtual wind the same planner without AI, expecting the average of the last 7 days, gets 657 MW against 658. So: a timetable for normal days, the AI for unusual ones.
 - **Is the plan always safe?** On the forecast, yes. On the real day the highest hour would have been a little higher on 5 of 340 days, and one hourly change steeper on 26. The checks use national totals, not single lines.
 - **100 million dollars?** 2,500 large companies (45 million), 15,000 teams (36) and 5,500 regional studies a year (19). It needs many countries. It is a sum, not a forecast.
 - **Who buys first?** A company that develops wind farms, when it has a new site or must compare sites. Target for year one: 100 companies, 40 talks, 15 demos, 5 paid pilots, 3 customers.
 - **Who checked your numbers?** Nobody outside yet. A separate script repeats the main sums, and we compared with one real plant.
-- **Which part is AI?** The wind correction, the grouping of the sea, and the agents that search, design and explain. The physics and the money are plain, tested code.
+- **Which part is AI?** The wind correction, the grouping of the sea, the forecast of tomorrow's use, and the agents that search, design and explain. The physics and the money are plain, tested code.
 - **Does your wind estimate hold at a real plant?** Cox's Bazar makes 16 % of full power. We said 22, the owner 28. It is one plant and our range is wide.
 
 If the network fails: use the PDF (**Share**, **Save as PDF**), saved before the talk.

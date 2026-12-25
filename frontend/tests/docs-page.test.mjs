@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { blocks } from '../js/docs/blocks.js';
-import { advice, legend, lineChart, longest, yearStrip } from '../js/docs/demo.js';
+import { advice, legend, lineChart, logBlock, longest, stateLine, yearStrip } from '../js/docs/demo.js';
 import { company, monthly } from '../js/docs/grid.js';
 import { PITCH, shares, themeOf } from '../js/docs/pitch.js';
 import { PITCH_WIND } from '../js/docs/pitch-wind.js';
@@ -137,8 +137,16 @@ test('the demand planner is always called a simulation, and the government decid
   assert.equal(slide.visual, 'grid-demo'); assert.match(slide.lead, /simulation/i); assert.match(slide.lead, /government decides/i);
   for (const id of ['planner-scope', 'planner-test', 'planner-wind', 'planner-safety']) assert.match(JSON.stringify(find(id)), /simulat/i, id);
   assert.match(find('planner-scope').body, /connected to no meter, switch or power plant/); assert.match(find('planner-test').body, /more<\/strong> fuel/);
-  const strip = yearStrip({ days: 340, economics: { paybackYears: 6.2, paybackLowYears: 2.2, paybackHighYears: 12.5 }, methods: { plan: { peakCutMw: 463, worsePeakDays: 5 }, timetable: { peakCutMw: 442 }, rule: { peakCutMw: 48, worsePeakDays: 143 } } }, { days: 335, windMw: 1000, outageGwh: 3665.6, highestHourMw: { before: 18995, wind: 18732, both: 18242 }, noSpareOilGwh: { wind: 818.2, rule: 698.3, betterRule: 696.1, timetable: 675.8, both: 680.3 }, economics: { windBuildBdt: 350e9, windPaybackYears: 19.5, moveSetupBdt: 25.8e9, movePaybackYears: 6.1 }, range: { outageAvoidedPct: [21.6, 36.2] }, methods: Object.fromEntries(['wind', 'betterRule', 'timetable', 'both'].map((k, i) => [k, { fuelSavedBdt: 10e9, outageAvoidedPct: [22.3, 24.6, 27.8, 27.6][i], peakCutMw: 658, worsePeakDays: i }])) });
-  assert.match(strip, /463 MW/); assert.match(strip, /27.6 %<\/td><td>18.6 %/); assert.match(strip, /makes the cuts worse/); assert.doesNotMatch(strip, /NaN|undefined/); assert.match(strip, /before payments to users/); assert.match(strip, /350 billion/);
+  const strip = yearStrip({ days: 340, economics: { paybackYears: 6.2, paybackLowYears: 2.2, paybackHighYears: 12.5 }, methods: { plan: { peakCutMw: 463, worsePeakDays: 5 }, timetable: { peakCutMw: 442 }, rule: { peakCutMw: 48, worsePeakDays: 143 } } }, { days: 335, windMw: 1000, outageGwh: 3665.6, highestHourMw: { before: 18995, wind: 18732, both: 18242 }, noSpareOilGwh: { wind: 818.2, rule: 698.3, betterRule: 696.1, timetable: 675.8, week: 674.7, both: 680.3, careful: 810.9 }, carefulPlan: { paybackYears: 9.4 }, economics: { windBuildBdt: 350e9, windPaybackYears: 19.5, moveSetupBdt: 25.8e9, movePaybackYears: 6.1 }, range: { outageAvoidedPct: [21.6, 36.2] }, methods: Object.fromEntries(['wind', 'betterRule', 'timetable', 'both', 'careful', 'week'].map((k, i) => [k, { fuelSavedBdt: 10e9, co2AvoidedT: 1000, outageAvoidedPct: [22.3, 24.6, 27.8, 27.6, 23.5, 27.6][i], peakCutMw: 658, worsePeakDays: i }])) });
+  assert.match(strip, /463 MW/); assert.match(strip, /our planner, no AI/); assert.match(strip, /27.6 %<\/td><td>18.6 %/); assert.match(strip, /makes the cuts worse/); assert.doesNotMatch(strip, /NaN|undefined/); assert.match(strip, /before payments to users/); assert.match(strip, /350 billion/); assert.match(strip, /careful plan<\/th>.*23\.5 %<\/td><td>22\.1 %/);
+});
+
+test('everybody can read the decision log, only an operator gets the buttons', () => {
+  const plan = { planId: 'abc', needsPerson: false }, log = { stopped: false, unchanged: true, total: 1, decisions: [{ number: 1, at: '2026-12-25T09:00:00Z', decision: 'approved', operator: '12ab34', day: '2026-09-23', planId: 'abc', detail: null }] };
+  assert.doesNotMatch(logBlock(log, plan, false), /data-decide/); assert.match(logBlock(log, plan, true), /data-decide="approved"/);
+  assert.match(logBlock(log, plan, false), /This plan: <strong>approved/); assert.match(logBlock({ ...log, unchanged: false }, plan, false), /Do not trust/);
+  assert.match(stateLine(log, plan), /Approved<\/strong> by operator/); assert.match(stateLine({ ...log, decisions: [] }, plan), /Not approved/); assert.match(stateLine({ ...log, stopped: true }, plan), /stopped all plans/);
+  assert.match(logBlock({ ...log, stopped: true }, plan, true), /data-decide="approved" disabled/); assert.match(logBlock({ ...log, decisions: [] }, plan, false), /only a suggestion/);
 });
 
 test('the virtual plant is drawn turbine by turbine, and the nine cases say what pays', () => {
@@ -189,7 +197,7 @@ test('the solution slide answers the three problems in the same order, and doubt
 test('the deck compares like with like, and the page says how little of the planner is AI', () => {
   const code = readFileSync(new URL('../js/docs/pitch-wind.js', import.meta.url), 'utf8'), body = id => doc.sections.find(s => s.id === id).body;
   assert.doesNotMatch(code, /\$15,000|\$300,000|80 to 120/); assert.match(body('barriers'), /15,000 to 50,000 dollars/);
-  assert.match(body('planner-test'), /without AI/); assert.match(body('planner-test'), /The AI forecast adds little here/); assert.match(body('planner-test'), /One timetable a month is nearly enough/); assert.match(body('limits'), /the AI forecast adds little/);
+  assert.match(body('planner-test'), /without AI/); assert.match(body('planner-test'), /Over the whole year the AI forecast adds little/); assert.match(body('planner-test'), /One timetable a month is nearly enough/); assert.match(body('limits'), /over the year the AI forecast adds little/); assert.match(body('proof-map'), /no single lines/);
 });
 
 test('two people can edit the page at once: both changes are kept', () => {

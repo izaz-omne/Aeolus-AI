@@ -256,7 +256,7 @@ async function slide() {
 function fit(el) {
   const zoom = z => { el.style.zoom = z; el.style.setProperty('--z', z); };
   zoom(1);
-  for (let z = 0.95; el.scrollHeight > el.clientHeight + 2 && z >= 0.6; z -= 0.05) zoom(z);
+  for (let z = 0.95; el.scrollHeight > el.clientHeight + 2 && z > 0.59; z -= 0.05) zoom(z);
 }
 function step(n) { const next = talk.at + n; if (next >= 0 && next < talk.ids.length) { talk.at = next; slide(); } }
 /** A link on a slide opens its section over the slide, so the talk goes on where it was. */

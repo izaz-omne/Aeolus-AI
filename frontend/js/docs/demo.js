@@ -2,7 +2,7 @@
  * The demand planner, a simulation: virtual wind farms on one real day of Bangladesh.
  * Usage -> forecast -> plan -> savings. It only suggests. The government and its grid company decide.
  */
-import { Api, bdt, dayName, esc, hourName, hourRanges, num, timeName } from './util.js';
+import { Api, bdt, dayName, esc, hourName, hourRanges, num, timeName, toast } from './util.js';
 import { KEY, loadAtlas, seaMap } from './wind.js';
 
 const STEPS = [
@@ -99,7 +99,7 @@ function farmPanel(windMw) {
 function forecastPanel(plan) {
   const c = plan.dataCheck;
   return `<div class="side">${plan.windMw > 0 ? `<h4>Power from the new wind farms, MW</h4>${windChart(plan)}<p class="small">Orange: forecast of the day before.${plan.seaReal ? ' Black: from the wind of the day itself.' : ''}</p>` : ''}
-    <h4>Can we trust yesterday's data?</h4><p class="trust ${c.ok ? 'is-ok' : 'is-held'}">${c.ok ? `Yes. ${esc(c.why)} between the meters and our forecast.` : `Not yet. ${esc(c.why)}. A person must check it before the plan is given out.`}</p>${c.ok ? '' : plan.needsPerson ? '<button type="button" class="b" data-checked>I checked the data</button>' : '<p class="small">You said that you checked it.</p>'}</div>`;
+    <h4>Can we trust yesterday's data?</h4><p class="trust ${c.ok ? 'is-ok' : 'is-held'}">${c.ok ? `Yes. ${esc(c.why)} between the meters and our forecast.` : `Not yet. ${esc(c.why)}. A person must check it before the plan is given out.`}</p>${c.ok ? '' : !plan.needsPerson ? '<p class="small">An operator checked it. The decision is in the log.</p>' : Api.signedIn ? '<button type="button" class="b" data-decide="data_checked">I checked the data</button>' : '<p class="small">Only a signed-in operator can release it.</p>'}</div>`;
 }
 
 function stepText(plan, step, facts) {
@@ -112,13 +112,17 @@ function stepText(plan, step, facts) {
   if (step === 'forecast') {
     const peak = plan.forecast.indexOf(Math.max(...plan.forecast));
     return plan.usage
-      ? `<p>The AI saw only the days before and the weather forecast. It missed by <strong>${num(plan.forecastErrorPct, 1)} %</strong> on average. Over all of 2026 it misses by ${num(facts.forecastMapePct, 1)} %; the average of the last 7 days by ${num(facts.weekMapePct, 1)} %, "same as yesterday" by ${num(facts.yesterdayMapePct, 1)} %.</p>`
+      ? `<p>The AI saw only the days before and the weather forecast. It missed by <strong>${num(plan.forecastErrorPct, 1)} %</strong> on average. Over all of 2026 it misses by ${num(facts.forecastMapePct, 1)} %; "same as yesterday" by ${num(facts.yesterdayMapePct, 1)} %, the average of the last 7 days by ${num(facts.weekMapePct, 1)} %.</p>
+        <p>The AI matters most on unusual days. On the ${num(facts.year.unusualDays.days)} days for which it expected the biggest change, it missed by <strong>${num(facts.year.unusualDays.missPct, 1)} %</strong>, "same as yesterday" by <strong>${num(facts.year.unusualDays.yesterdayMissPct, 1)} %</strong>, the 7-day average by ${num(facts.year.unusualDays.weekMissPct, 1)} %.</p>`
       : `<p>Expected peak today: <strong>${num(plan.forecast[peak])} MW at ${hourName(peak)}</strong>. Over 2026 this forecast missed by ${num(facts.forecastMapePct, 1)} % on average.</p>`;
   }
   if (step === 'plan') return '';
   const when = plan.usage ? '' : ' if the power plants run like yesterday';
   return `<p>${plan.usage ? 'Scored on what the power plants really did that day.' : `An estimate${when}. The real score is known tomorrow.`}</p>`;
 }
+
+/** A plan may be empty for a good reason: say which. */
+const nothingMoves = plan => `<li>${plan.limits.careful && plan.limits.maxAddedMw ? 'Nothing would move. Power was cut almost all day yesterday, and the careful plan adds nothing in such hours.' : 'Nothing would move.'}</li>`;
 
 const LAST = [23, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
 function planPanel(plan, inputs, a) {
@@ -130,22 +134,25 @@ function planPanel(plan, inputs, a) {
       <input type="range" min="0" max="${l.max}" step="25" value="${inputs[l.key]}" data-in="${l.key}" ${off ? 'disabled' : ''}></label>`;
   }).join('')}</div>
     <h4 class="gap">The government's control room decides</h4>
-    <button type="button" class="b stop${inputs.maxAddedMw ? '' : ' is-on'}" data-stop aria-pressed="${!inputs.maxAddedMw}">${inputs.maxAddedMw ? 'Stop: move nothing' : 'Stopped. Start again'}</button>
+    <div class="room"><div class="seg kind" role="group" aria-label="Kind of plan"><button type="button" data-careful="" aria-pressed="${!inputs.careful}">Normal plan</button><button type="button" data-careful="1" aria-pressed="${!!inputs.careful}" title="Adds nothing in hours that had power cuts the day before">Careful plan</button></div>
+    <button type="button" class="b stop${inputs.maxAddedMw ? '' : ' is-on'}" data-stop aria-pressed="${!inputs.maxAddedMw}">${inputs.maxAddedMw ? 'Stop: move nothing' : 'Stopped. Start again'}</button></div>
     <details class="close-hours"${inputs.blockedHours.length ? ' open' : ''}><summary>Close an hour${inputs.blockedHours.length ? `: ${esc(hourRanges(inputs.blockedHours))}` : ''}</summary><div class="hrs" role="group" aria-label="Hours in which no use may be added">${LAST.map(h => `<button type="button" data-hour="${h}" aria-pressed="${inputs.blockedHours.includes(h)}">${hourName(h)}</button>`).join('')}</div></details></div>
-    <div><h4>What changes</h4><ul class="hours">${plan.loads.map(l => `<li><strong>${esc(l.name)}</strong> more ${hourRanges(advice(l).more) || '–'}; less ${hourRanges(advice(l).less) || '–'}</li>`).join('') || '<li>Nothing would move.</li>'}</ul></div></div>
-    <div class="wide"><h4>National grid checks on the forecast, all passed</h4><ul class="checks">${plan.checks.map(c => `<li>${esc(c)}</li>`).join('')}</ul><p class="tries"><button type="button" class="b" data-drills>Try to break it</button> <span role="status">False meter, changed plan, wind stops: nine safety tests, live on our server.</span></p></div>`;
+    <div><h4>What changes</h4><ul class="hours">${(plan.change.some(v => v) ? plan.loads : []).map(l => `<li><strong>${esc(l.name)}</strong> more ${hourRanges(advice(l).more) || '–'}; less ${hourRanges(advice(l).less) || '–'}</li>`).join('') || nothingMoves(plan)}</ul></div></div>
+    <div class="wide"><h4>National grid checks on the forecast, all passed</h4><ul class="checks">${plan.checks.map(c => `<li>${esc(c)}</li>`).join('')}</ul><p class="tries"><button type="button" class="b" data-drills>Try to break it</button> <span role="status">False meter, changed plan, wind stops: nine safety tests on this day, live on our server.</span></p><p class="small decided" data-state></p></div>
+    <div class="wide extra" data-log></div>`;
 }
 
 /** One day proves little, so the whole year comes first: with the wind farms, and moved use alone. */
-export function yearStrip({ days, economics: e, methods: { plan: p, rule: r, timetable: t } }, year) {
+export function yearStrip({ days, economics: e, methods: { plan: p, rule: r, timetable: t } }, year, careful = false) {
   const cuts = k => `${num(100 * year.noSpareOilGwh[k] / year.outageGwh, 1)} %`, money = year.economics;
   const row = (name, k, cls = '') => `<tr class="${cls}"><th scope="row">${name}</th><td>${num(year.methods[k].peakCutMw)} MW</td><td>${num(year.methods[k].worsePeakDays)}</td><td>${num(year.methods[k].outageAvoidedPct, 1)} %</td><td>${cuts(k)}</td></tr>`;
   return `<div class="year-strip"><h4>The whole year, replayed: ${num(year.days)} days with ${num(year.windMw)} MW of virtual wind</h4>
-    <table class="year-ways"><thead><tr><td></td><th scope="col">Off the highest hour</th><th scope="col">Days with a higher peak</th><th scope="col">Power cuts avoided*</th><th scope="col">If oil has no spare power</th></tr></thead><tbody>${row('Wind alone', 'wind')}${row('+ best simple rule', 'betterRule')}${row('+ one timetable a month', 'timetable')}${row('+ our plan each day', 'both', 'is-plan')}</tbody></table>
-    <p class="small">* If oil plants can give a little more in the hours with cuts. If they cannot, the plan saves fuel but makes the cuts worse, and we would not build it.</p>
-    <p>Fuel: BDT ${num(year.methods.wind.fuelSavedBdt / 1e9, 1)} billion less with wind, <b>${num(year.methods.both.fuelSavedBdt / 1e9, 1)}</b> with our plan. Moving use costs BDT ${num(money.moveSetupBdt / 1e9)} billion to set up: paid back in about <b>${num(money.movePaybackYears)} years</b>*, before payments to users.</p>
+    <table class="year-ways"><thead><tr><td></td><th scope="col">Off each day's highest hour, average</th><th scope="col">Days with a higher peak</th><th scope="col">Power cuts avoided*</th><th scope="col">If oil has no spare power</th></tr></thead><tbody>${row('Wind alone', 'wind')}${row('+ best simple rule', 'betterRule')}${row('+ monthly timetable', 'timetable')}${row('+ our planner, no AI', 'week')}${row('+ our normal plan', 'both', careful ? '' : 'is-plan')}${row('+ our careful plan', 'careful', careful ? 'is-plan' : '')}</tbody></table>
+    <p class="small">* If oil plants can give a little more in those hours. If not, our normal plan makes the cuts worse. Then use the careful plan: it adds nothing in hours that had cuts the day before.</p>
+    <p><span class="extra">Fuel: BDT ${num(year.methods.wind.fuelSavedBdt / 1e9, 1)} billion less with wind, ${num(year.methods.both.fuelSavedBdt / 1e9, 1)} with our plan. </span>Moving use costs BDT ${num(money.moveSetupBdt / 1e9)} billion to set up: paid back in about <b>${num(money.movePaybackYears)} years</b>, with the careful plan ${num(year.carefulPlan.paybackYears)}, before payments to users. The wind farms themselves would cost BDT ${num(money.windBuildBdt / 1e9)} billion: about ${num(money.windPaybackYears)} years.</p>
+    <p>CO₂: wind alone saves ${num(1000 * Math.round(year.methods.wind.co2AvoidedT / 1000))} tonnes. Our plan leaves ${num(1000 * Math.round(year.methods.both.co2AvoidedT / 1000))}, because more people get power.</p>
     <p class="extra">The one highest hour of the year: ${num(year.highestHourMw.before)} MW, with wind ${num(year.highestHourMw.wind)}, with wind and plan <b>${num(year.highestHourMw.both)} MW</b>.</p>
-    <p class="extra">Without new wind: <b>${num(p.peakCutMw)} MW</b> off the highest hour, a timetable ${num(t.peakCutMw)}, the fixed rule ${num(r.peakCutMw)}. There the set-up pays back in about ${num(e.paybackYears)} years, before payments to users. The best simple rule (not 5 pm to 1 am, use 2 am to 10 am) was chosen afterwards, with the year known. The wind farms cost BDT ${num(money.windBuildBdt / 1e9)} billion: about ${num(money.windPaybackYears)} years.</p></div>`;
+    <p class="extra">Without new wind: <b>${num(p.peakCutMw)} MW</b> off the highest hour, a timetable ${num(t.peakCutMw)}, the fixed rule ${num(r.peakCutMw)}. There the set-up pays back in about ${num(e.paybackYears)} years, before payments to users. The best simple rule (not 5 pm to 1 am, use 2 am to 10 am) was chosen afterwards, with the year known. "No AI" means that the planner expects the average of the last 7 days.</p></div>`;
 }
 
 function savingsPanel(plan, facts) {
@@ -156,7 +163,7 @@ function savingsPanel(plan, facts) {
     tile(bdt(Math.abs(fuel)), fuel >= 0 ? 'less spent on fuel' : 'more spent on fuel, as more people get power', fuel > 0 ? 'is-good' : ''),
     tile(bdt(t.valueBdt), 'value of the day, with each kWh no longer cut off priced as oil power'),
   ];
-  return `<div class="side">${yearStrip(facts, facts.year)}<h4>This one day, power cuts avoided${t.outageAvoidedMwh > 0.5 * s.outageMwh && w ? ': much better than most days' : ''}</h4><div class="tiles is-day extra">${tiles.join('')}</div>
+  return `<div class="side">${yearStrip(facts, facts.year, plan.limits.careful)}<h4>This one day, power cuts avoided${t.outageAvoidedMwh > 0.5 * s.outageMwh && w ? ': much better than most days' : ''}</h4><div class="tiles is-day extra">${tiles.join('')}</div>
     ${w && s.outageMwh > 1 ? shares(w.outageAvoidedMwh, s.planAdds.outageAvoidedMwh, s.outageMwh) : ''}
     <p class="small extra">CO₂: ${num(Math.abs(co2))} tonnes ${co2 >= 0 ? 'less' : 'more'}${co2 < 0 ? ', because coal and gas fill the new hours' : ''}. Plan ID <code>${esc(plan.planId)}</code>: the same inputs always give the same ID.</p>
     <div class="msg"><h4>The message people would get</h4><div class="seg" role="group" aria-label="Language"><button type="button" data-lang="bn" aria-pressed="true">বাংলা</button><button type="button" data-lang="en" aria-pressed="false">English</button></div><p data-msg></p><small>Preview only. Aeolus AI does not send messages or control equipment.</small></div>
@@ -171,14 +178,32 @@ function shares(wind, moved, cut) {
 }
 
 /** Runs the nine safety tests on the server and says which were stopped. */
-async function tryToBreak(button) {
+async function tryToBreak(button, day) {
   const says = button.nextElementSibling;
   button.disabled = true; says.textContent = 'Trying…';
   try {
-    const d = await Api.get('/demand/drills');
-    says.innerHTML = `<b>${d.passed} of ${d.drills.length} stopped, just now, on the plan for 30 August.</b> ${d.drills.map(r => `<i class="${r.ok ? 'is-ok' : 'is-bad'}" title="${esc(r.name)}: ${esc(r.got)}">${r.ok ? '✓' : '✗'}</i>`).join('')} <a href="#planner-safety">See each test</a>`;
+    const d = await Api.get(`/demand/drills${day ? `?day=${day}` : ''}`);
+    says.innerHTML = `<b>${d.passed} of ${d.drills.length} stopped, just now, on the plan for ${dayName(d.day).replace(' 2026', '')}.</b> ${d.drills.map(r => `<i class="${r.ok ? 'is-ok' : 'is-bad'}" title="${esc(r.name)}: ${esc(r.got)}">${r.ok ? '✓' : '✗'}</i>`).join('')} <a href="#planner-safety">See each test</a>`;
   } catch (err) { says.textContent = err.message; }
   button.disabled = false;
+}
+
+const SAID = { approved: 'Approved', rejected: 'Rejected', data_checked: 'Strange data checked', stopped: 'All plans stopped', started: 'Plans allowed again' };
+
+/** Who decided what. Everybody can read it; only a signed-in operator gets the buttons. */
+/** One line for the slide: did an operator approve the plan that is shown? */
+export function stateLine(log, plan) {
+  const mine = log.decisions.find(d => d.planId === plan.planId);
+  if (log.stopped) return '<strong>An operator has stopped all plans.</strong>';
+  return `${mine ? `<strong>${SAID[mine.decision]}</strong> by operator ${esc(mine.operator)}, ${timeName(mine.at)}.` : '<strong>Not approved.</strong> Only a signed-in operator can approve it.'} ${log.unchanged ? 'Every decision is logged; the log is unchanged.' : 'The log was changed. Do not trust it.'}`;
+}
+
+export function logBlock(log, plan, signedIn) {
+  const mine = log.decisions.find(d => d.planId === plan.planId), last = log.decisions.slice(0, 4);
+  const buttons = signedIn ? `<p class="take"><button type="button" class="b is-main" data-decide="approved" ${log.stopped || plan.needsPerson ? 'disabled' : ''}>Approve this plan</button> <button type="button" class="b" data-decide="rejected">Reject</button> <button type="button" class="b" data-decide="${log.stopped ? 'started' : 'stopped'}">${log.stopped ? 'Allow plans again' : 'Stop all plans'}</button></p>` : '<p class="small">Only a signed-in operator can approve, reject or stop. You can read what they decided.</p>';
+  return `<h4>Decision log</h4><p>${log.stopped ? '<strong>An operator has stopped all plans.</strong>' : mine ? `This plan: <strong>${SAID[mine.decision].toLowerCase()}</strong>.` : 'Nobody has decided about this plan yet. Until then it is only a suggestion.'}</p>${buttons}
+    ${last.length ? `<ul class="hours">${last.map(d => `<li>${timeName(d.at)}: ${SAID[d.decision]}${d.day ? `, ${dayName(d.day)}` : ''}${d.planId ? ` <code>${esc(d.planId)}</code>` : ''}, operator ${esc(d.operator)}</li>`).join('')}</ul>` : ''}
+    <p class="small">${log.unchanged ? '✓ No row was changed since it was written.' : '✗ A row was changed. Do not trust this log.'} The database accepts new rows only. A test log for the simulation: nothing is switched.</p>`;
 }
 
 async function saveFile(kind, body, id) {
@@ -217,7 +242,7 @@ export async function mountDemo(el) {
     el.querySelector('[data-retry]').onclick = () => mountDemo(el);
     return;
   }
-  const inputs = { windMw: MAX_WIND, maxAddedMw: 900, blockedHours: [], ...Object.fromEntries(a.loads.map(l => [l.key, l.mw])) };
+  const inputs = { windMw: MAX_WIND, maxAddedMw: 900, blockedHours: [], careful: false, ...Object.fromEntries(a.loads.map(l => [l.key, l.mw])) };
   let day = days.suggested.find(d => d.day === DEFAULT_DAY)?.day || days.days.at(-1), step = 'usage', plan = null, lang = 'bn', turn = 0, playing = 0;
   const usable = new Set(days.days);
 
@@ -245,11 +270,32 @@ export async function mountDemo(el) {
     if (map) loadAtlas().then(d => map.isConnected && seaMap(map, d, { marks: d.order.slice(0, inputs.windMw / FARM_MW).map(i => ({ lat: d.lat[i], lon: d.lon[i] })), label: `Map of the sea of Bangladesh with ${inputs.windMw / FARM_MW} new wind farms.` })).catch(() => { map.innerHTML = '<p class="small">The map cannot be loaded right now.</p>'; });
     if (open) stage.querySelector('.as-table').open = true;
     if (focus) stage.querySelector(`[data-in="${focus}"]`)?.focus();
+    const logAt = stage.querySelector('[data-log]');
+    if (logAt) showLog(logAt);
     const msg = stage.querySelector('[data-msg]');
     if (msg) {
       msg.lang = lang; msg.innerHTML = message(plan, lang);
       stage.querySelectorAll('[data-lang]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
     }
+  }
+
+  let log = null;
+  async function showLog(at) {
+    const show = () => { at.innerHTML = logBlock(log, plan, Api.signedIn); const line = stage.querySelector('[data-state]'); if (line) line.innerHTML = stateLine(log, plan); };
+    if (log) show();
+    try {
+      log = await Api.get('/demand/decisions', { auth: false });
+      if (at.isConnected && plan) show();
+    } catch { if (!log) at.innerHTML = '<p class="small">The decision log cannot be read right now.</p>'; }
+  }
+  async function decide(button) {
+    const decision = button.dataset.decide, about = !['stopped', 'started'].includes(decision);
+    button.disabled = true;
+    try {
+      log = await Api.post('/demand/decisions', { decision, ...(about ? { plan: wanted() } : {}) });
+      toast(SAID[decision] + '. Written to the log.');
+      if (decision === 'data_checked') await load(); else draw();
+    } catch (err) { button.disabled = false; toast(err.message); }
   }
 
   const wanted = () => ({ ...(day ? { day } : {}), ...inputs });
@@ -284,12 +330,13 @@ export async function mountDemo(el) {
     const b = e.target.closest('button');
     if (!b) return;
     if (b.dataset.step) { stop(); step = b.dataset.step; draw(); }
-    if (b.dataset.day != null) { stop(); delete inputs.dataChecked; day = b.dataset.day; el.querySelector('[type=date]').value = ''; load(); }
+    if (b.dataset.day != null) { stop(); day = b.dataset.day; el.querySelector('[type=date]').value = ''; load(); }
     if (b.dataset.lang) { lang = b.dataset.lang; draw(); }
     if ('stop' in b.dataset) { stop(); inputs.maxAddedMw = inputs.maxAddedMw ? 0 : 900; load(); }
     if (b.dataset.hour) { const h = Number(b.dataset.hour), shut = inputs.blockedHours; inputs.blockedHours = shut.includes(h) ? shut.filter(v => v !== h) : [...shut, h]; load(); }
-    if ('checked' in b.dataset) { inputs.dataChecked = true; load(); }
-    if ('drills' in b.dataset) { stop(); tryToBreak(b); }
+    if (b.dataset.careful != null) { stop(); inputs.careful = !!b.dataset.careful; load(); }
+    if (b.dataset.decide) { stop(); decide(b); }
+    if ('drills' in b.dataset) { stop(); tryToBreak(b, plan?.isReplay ? plan.day : ''); }
     if (b.dataset.take && plan) { b.disabled = true; saveFile(b.dataset.take, wanted(), plan.planId).catch(err => { b.textContent = err.message; }).finally(() => { b.disabled = false; }); }
   });
   el.querySelector('.steps').addEventListener('keydown', e => {
@@ -301,7 +348,6 @@ export async function mountDemo(el) {
   });
   el.querySelector('[type=date]').addEventListener('change', e => {
     if (!e.target.value) return;
-    delete inputs.dataChecked;
     if (!usable.has(e.target.value)) { turn++; plan = null; day = e.target.value; draw(); stage.innerHTML = '<p class="wait">The grid log has gaps on that day. Pick another one.</p>'; return; }
     stop(); day = e.target.value; load();
   });

@@ -17,8 +17,8 @@ Fourteen slides in 180 seconds is fast. Say one or two sentences on each, and gi
 |---|---|---|---|
 | 0:00 | 1 Background | "Of 1,000 units of our electricity, less than one comes from wind." | |
 | 0:06 | 2 Problem | "Our biggest wind plant makes 41 percent less than planned. A plant cannot be moved, so the first estimate matters." | |
-| 0:16 | 3 The Problem We Solve | "Choosing a wind site takes weeks and costs from 5,000 to 50,000 dollars for each place. So most places are never checked." | |
-| 0:28 | 4 Solution | "Aeolus AI builds the wind plant on screen first. It is the first check, before anyone pays for a wind mast. Watch." | Press **Search our sea now** |
+| 0:16 | 3 The Problem We Solve | "Choosing a wind site is slow, costly and a guess. Experts do four jobs by hand, for weeks, for each place. So most places are never checked." | |
+| 0:28 | 4 Solution | "Aeolus AI answers all three. Seconds, not weeks. Under 10 dollars a check. Made for our coast. Watch." | Press **Search our sea now** |
 | 0:42 | 5 Why Now | "The target is 20 percent renewable by 2030. We are at 2. A wind farm needs about four years, so the site must be chosen now." | |
 | 0:53 | 6 Product Demo, Place | "It checked 3,615 places at sea. These are the best three. I can also press any place on the map." | Press place **2**, then **1** |
 | 1:02 | Plant | "30 virtual turbines. Nothing is built. I can change the type and the number." | Press **Plant**, move the slider, put it back to 30 |

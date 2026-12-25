@@ -165,3 +165,13 @@ test('the first menu entry is the YC pitch deck, with our logo beside the name',
   assert.match(readFileSync(new URL('../js/docs/main.js', import.meta.url), 'utf8'), /\['pitch', 'YC pitch deck'\]/);
   assert.match(readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8'), /aeolus-ai\.svg" alt="">Aeolus AI/);
 });
+
+test('the solution slide answers the three problems in the same order, and doubtful numbers are explained', () => {
+  const code = readFileSync(new URL('../js/docs/pitch-wind.js', import.meta.url), 'utf8'), at = name => code.indexOf(`function ${name}(`);
+  const problem = code.slice(at('barriers'), at('answer')), solution = code.slice(at('answer'), at('clock'));
+  let last = 0; for (const name of ['Slow', 'Costly', 'A guess']) { const i = problem.indexOf(`card('${name}'`); assert.ok(i > last, name); last = i; }
+  last = 0; for (const name of ['Slow', 'Costly', 'A guess']) { const i = solution.indexOf(`was('${name}'`); assert.ok(i > last, name); last = i; }
+  assert.equal(problem.split("'Why'").length, 4); assert.equal(problem.split("'Leads to'").length, 4); assert.equal(solution.split("'How'").length, 4);
+  const check = doc.sections.find(s => s.id === 'claims-check').body;
+  for (const text of [/80 to 120 weeks/, /Hundreds of thousands of dollars/, /No public tool/, /Under 10 dollars/]) assert.match(check, text);
+});

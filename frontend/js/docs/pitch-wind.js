@@ -8,24 +8,30 @@ const BLADE = 'M-1.9 -29a1.9 1.9 0 0 1 3.8 0L4 -9.4C4 -7 2.8 -5 1.4 -5H-1.4C-2.8
 /** The Aeolus AI logo, with blades that turn. The still version is Resources/aeolus-ai.svg. */
 export const LOGO = `<svg class="logo" viewBox="0 0 100 100" role="img" aria-label="Aeolus AI logo"><circle class="disc" cx="50" cy="50" r="48"/><g transform="translate(50 55.6)"><g class="spin">${[0, 120, 240].map(r => `<path d="${BLADE}" transform="rotate(${r})"/>`).join('')}</g><circle class="hub" r="4.4"/></g></svg>`;
 
-// The problem we solve: slow, costly, a guess, and what it leads to
+// The problem and the solution use the same three columns, so each answer stands where its problem stood
+const JOBS = ['Collect the data', 'Model the wind', 'Add the turbines', 'Count the money'];
+const card = (name, svg, label, big, small, parts) => `<figure><h4>${name}</h4><svg viewBox="0 0 340 146" role="img" aria-label="${label}">${svg}</svg><p class="top-line"><b>${big}</b> ${small}</p><dl>${parts.map(([term, text]) => `<div><dt>${term}</dt><dd>${text}</dd></div>`).join('')}</dl></figure>`;
+const stairs = (ghost, d) => JOBS.map((job, i) => `<g class="fx-grow job${ghost ? ' ghost' : ''}" ${wait(d + i * 0.5)}><rect x="${6 + i * 62}" y="${4 + i * 31}" width="62" height="24" rx="5"/></g>${ghost ? '' : `<text x="${i < 3 ? 76 + i * 62 : i * 62 - 2}" y="${21 + i * 31}"${i < 3 ? '' : ' text-anchor="end"'}>${job}</text>`}`).join('');
+const coins = (full, d) => range(50).map(i => `<circle class="${i < full ? 'cash' : 'cash maybe'} fx" ${wait(d + i * 0.03)} cx="${26 + (i % 10) * 32}" cy="${14 + Math.floor(i / 10) * 29}" r="11.5"/>`).join('');
+const tiles = (marks, cls) => marks.map((m, i) => `<g class="fx" ${wait(0.5 + i * 0.16)}><rect class="${cls}" x="${16 + (i % 3) * 105}" y="${4 + Math.floor(i / 3) * 71}" width="98" height="64" rx="4"/><text class="ask" x="${65 + (i % 3) * 105}" y="${(cls === 'coarse' ? 51 : 42) + Math.floor(i / 3) * 71}" text-anchor="middle">${m}</text></g>`).join('');
+
+// The problem we solve: why today's way is slow, costly and a guess, and what it leads to
 function barriers(el) {
-  const day = i => `<rect class="${i < 28 ? 'day' : 'day maybe'} fx" ${wait(0.2 + i * 0.03)} x="${18 + (i % 7) * 44}" y="${10 + Math.floor(i / 7) * 28}" width="38" height="22" rx="4"/>`;
-  const coin = i => `<circle class="${i < 15 ? 'cash' : 'cash maybe'} fx" ${wait(0.4 + i * 0.03)} cx="${26 + (i % 10) * 32}" cy="${24 + Math.floor(i / 10) * 34}" r="13"/>`;
-  const square = (x, y, d) => `<g class="fx" ${wait(d)}><rect class="coarse" x="${x}" y="${y}" width="92" height="76" rx="3"/><text class="ask" x="${x + 46}" y="${y + 52}" text-anchor="middle">?</text></g>`;
   const mast = (i, state) => `<g transform="translate(${34 + i * 63} 112)"><g class="mast ${state}" ${wait(1.6 + i * 0.12)}><path d="M-5 0L0 -92L5 0M-4 -18L3.4 -30M-3 -42L2.4 -52M0 -86L-20 0M0 -86L20 0"/><path d="M-9 -92H9M-9 -96v8M9 -96v8"/></g></g>`;
-  el.innerHTML = `<div class="trio"><figure><h4>Slow</h4><svg viewBox="0 0 340 184" role="img" aria-label="A calendar of six weeks. One site study takes four to six of them.">${range(42).map(day).join('')}</svg><p><b>4 to 6 weeks</b> to study one site</p></figure>
-    <figure><h4>Costly</h4><svg viewBox="0 0 340 184" role="img" aria-label="Fifty coins of 1,000 dollars. One site study costs 15 to 50 of them.">${range(50).map(coin).join('')}</svg><p><b>$15,000 to $50,000</b> a site</p></figure>
-    <figure><h4>A guess</h4><svg viewBox="0 0 340 184" role="img" aria-label="Weather data for the region comes in large squares that hide the coast and the storms.">${[0, 1, 2].map(x => [0, 1].map(y => square(18 + x * 104, 10 + y * 86, 0.5 + (x + y * 3) * 0.16)).join('')).join('')}</svg><p><b>28 km squares</b> in world weather data. Few tools are tuned for our coast</p></figure></div>
-    <figure class="mills"><svg viewBox="0 0 640 118" role="img" aria-label="Of ten masts that measure wind, six to seven stand on sites that fail.">${range(10).map(i => mast(i, i < 6 ? 'down' : i === 6 ? 'down half' : 'up')).join('')}</svg><figcaption>So teams guess, and measure in the wrong place. <strong>6 to 7 of 10 sites fail</strong> after the wind mast is already paid for.</figcaption></figure>`;
+  el.innerHTML = `<div class="trio why">${card('Slow', stairs(false, 0.2) + '<path class="weeks" d="M6 136H254"/><text x="262" y="141">weeks</text>', 'Four jobs, one after another: collect the data, model the wind, add the turbines, count the money.', '4 to 6 weeks', 'for one place', [['Why', 'Experts do four jobs by hand, one after another.'], ['Leads to', '20 places take <strong>80 to 120 weeks</strong>. Work on the ground cannot start.']])}
+    ${card('Costly', coins(15, 0.4), 'Fifty coins of 1,000 dollars. One site study costs 15 to 50 of them.', '$15,000 to $50,000', 'for one place', [['Why', 'Each place is a new project for a consultant.'], ['Leads to', '20 places cost <strong>$300,000 to $1 million</strong>. Small companies can pay for only a few.']])}
+    ${card('A guess', tiles(Array(6).fill('?'), 'coarse'), 'Weather data for the region comes in large squares that hide the coast and the storms.', '28 km squares', 'in world weather data', [['Why', 'It misses the local coast, monsoon wind up high, humid air and cyclone stops. We know of <strong>no public tool</strong> made for South and Southeast Asia.'], ['Leads to', 'Teams pick places by feeling.']])}</div>
+    <figure class="mills"><svg viewBox="0 0 640 118" role="img" aria-label="Of ten masts that measure wind, six to seven stand on sites that fail.">${range(10).map(i => mast(i, i < 6 ? 'down' : i === 6 ? 'down half' : 'up')).join('')}</svg><figcaption><strong>6 to 7 of 10 sites fail</strong> after the wind mast is already paid for. Each time, hundreds of thousands of dollars and months of work are lost, and clean power comes later.</figcaption></figure>`;
 }
 
-// Solution: the logo, what each problem turns into, and a search anyone can start
+// Solution: the same three problems, each with its answer, and a search anyone can start
 function answer(el, { live }) {
-  const cells = num(live.wind.area.cells), price = live.grid.business.plans.find(p => p.name === 'Professional').usdPerMonth;
-  const rows = [['4 to 6 weeks', 'Seconds', `${cells} places in our sea, searched at once`], ['$15,000 and more', `From $${price} a month`, 'Five site checks, with energy and money'], ['World data only', 'Tuned for our coast', 'Depth, borders, storms and wind by month'], ['One hopeful number', 'A careful and an AI number', 'With its usual error and nine money cases']];
-  el.innerHTML = `<div class="answer-fig"><div class="brand">${LOGO}<strong>Aeolus AI</strong><button type="button" class="b is-main">Search our sea now</button><p class="ran" role="status">Live, on our server</p></div>
-    <ol class="turns">${rows.map(([from, to, text], i) => `<li class="fx-rise" ${wait(0.3 + i * 0.35)}><s>${from}</s><i aria-hidden="true">→</i><div><b>${to}</b><span>${text}</span></div></li>`).join('')}</ol></div>`;
+  const cells = num(live.wind.area.cells), plan = name => live.grid.business.plans.find(p => p.name === name).usdPerMonth, farms = live.wind.error.farms;
+  const was = (name, old) => `<s>${name}: ${old}</s>`;
+  el.innerHTML = `<div class="trio why fixed">${card(was('Slow', '4 to 6 weeks'), stairs(true, 0) + JOBS.map((job, i) => `<rect class="quick fx" ${wait(1.6 + i * 0.12)} x="${6 + i * 6}" y="${4 + i * 31}" width="6" height="24" rx="2"/>`).join(''), 'The same four jobs, now done in one short run.', 'Seconds', 'for the whole sea', [['How', 'The data is ready before you ask. One run does all four jobs.'], ['Now', `<strong>${cells} places</strong> are compared at once, so none is left out.`]])}
+    ${card(was('Costly', '$15,000 or more'), coins(0, 0) + `<circle class="cash fx-pop" ${wait(1.7)} cx="26" cy="14" r="3"/>`, 'Fifty empty coins of 1,000 dollars. One check costs a small part of the first coin.', `Under $${Math.ceil(plan('Professional') / 5)}`, 'for one check', [['How', 'Software does the repeated work. Experts look only at the best places.'], ['Now', `20 places fit in one month of the <strong>$${plan('Business')} plan</strong>. Small companies can compare too.`]])}
+    ${card(was('A guess', 'world data only'), tiles(['Depth', 'Coast', 'Borders', 'Storms', 'Monsoon', 'Air'], 'known'), 'For every place we know the depth, the distance to the coast, the borders, the storms, the wind of each month and the weight of the air.', 'Made for our coast', '', [['How', `Local facts for each place, and an AI correction from <strong>${farms} real wind farms</strong>.`], ['Now', 'You see a careful number, an AI number and the usual error. Finer wind steps are in our lab.']])}</div>
+    <div class="brand">${LOGO}<p><strong>Then put the mast on the best place, not on a guess.</strong><span class="ran" role="status">Try it: 100 MW, live on our server</span></p><button type="button" class="b is-main">Search our sea now</button></div>`;
   const button = el.querySelector('button'), says = el.querySelector('.ran');
   button.onclick = async () => {
     button.disabled = true; says.textContent = 'Searching…';
@@ -140,8 +146,8 @@ function prices(el, { live }) {
 export const PITCH_WIND = [
   ['pitch-promise', 'Figure: the real plant, expected and made', promise, 'wind'],
   ['pitch-prices', 'Figure: prices for site checks', prices, 'grid'],
-  ['pitch-barriers', 'Figure: slow, costly, a guess, and ten masts', barriers],
-  ['pitch-answer', 'Figure: the logo and what it solves, with a live search', answer, 'grid'],
+  ['pitch-barriers', 'Figure: why it is slow, costly and a guess, and ten masts', barriers],
+  ['pitch-answer', 'Figure: the answer to each of the three problems, with a live search', answer, 'grid'],
   ['pitch-clock', 'Figure: the 2030 target and the time a farm needs', clock, 'grid'],
   ['pitch-demand', 'Figure: 200 billion dollars and who needs a site check', demand, 'grid'],
   ['pitch-connect', 'Figure: from 100 companies to first customers', connect, 'grid'],

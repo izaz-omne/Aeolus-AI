@@ -10,6 +10,7 @@ from PIL import Image
 from app.core import security
 from app.models.showcase import ShowcaseSettings, ShowcaseView
 from app.models.user import User
+from app.schemas.showcase import ShowcaseDoc
 from app.services import auth_service, rich_text, showcase_live, showcase_service, wind_facts
 
 BASE = "/api/v1/showcase"
@@ -267,7 +268,7 @@ def test_team_needs_a_photo_that_exists_and_a_real_email(client, auth_headers):
 def test_every_photo_becomes_the_same_square_without_camera_data(db, photo):
     saved = showcase_service.add_photo(db, photo)
     image = Image.open(BytesIO(saved.webp))
-    assert (image.format, image.size) == ("WEBP", (400, 400))
+    assert (image.format, image.size) == ("WEBP", (640, 640))
     assert not image.getexif()
 
 
@@ -331,13 +332,33 @@ def test_built_in_page_is_complete(client, auth_headers):
     pitch = [s["id"] for s in page["doc"]["sections"] if s["part"] == "pitch"]
     assert set(pitch) == {
         "background", "problem", "barriers", "solution",
-        "why-now", "demo", "planner", "market", "business-model", "traction",
+        "why-now", "demo", "site-to-grid", "planner", "market", "business-model", "traction",
         "competition", "advantage", "go-to-market", "team", "vision",
         "thanks",
     }  # fmt: skip
     assert all(page["live"][k] is not None for k in showcase_live.BLOCKS), [
         k for k in showcase_live.BLOCKS if page["live"][k] is None
     ]
+
+
+def test_each_slide_asks_what_the_next_one_answers(client, auth_headers):
+    _access(client, auth_headers, mode="on")
+    doc = client.get(BASE).json()["doc"]
+    pitch = [s for s in doc["sections"] if s["part"] == "pitch"]
+    questions = [doc["hook"], *(s["hook"] for s in pitch[:-1])]
+    assert all(q.endswith("?") and "{{" not in q for q in questions)
+    assert not pitch[-1]["hook"]
+    text = client.get(BASE + "/export.md").text
+    assert all(q in text for q in questions)
+
+
+def test_a_page_saved_before_the_questions_still_opens():
+    old = showcase_service.default_doc()
+    old.pop("hook")
+    for section in old["sections"]:
+        section.pop("hook", None)
+    doc = ShowcaseDoc.model_validate(old)
+    assert doc.hook == "" and all(s.hook == "" for s in doc.sections)
 
 
 def test_numbers_follow_the_application(client, auth_headers, monkeypatch):

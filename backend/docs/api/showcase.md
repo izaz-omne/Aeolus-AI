@@ -25,7 +25,9 @@ While the page is off or outside its dates, all four answer 403 `SHOWCASE_CLOSED
 | POST | `/publish` | `{revision, note, auto}`; with `auto` changes made close together stay one version |
 | POST | `/versions/{n}/restore` | Copy a version into the draft |
 | POST | `/draft/built-in` | Start again from the built-in text; the team stays |
-| POST | `/photos` | Raw JPG, PNG or WebP, at most 8 MB; becomes a 400 x 400 square |
+| POST | `/photos` | Raw JPG, PNG or WebP, at most 8 MB; becomes a 640 x 640 square. The admin panel crops it first (drag and zoom) |
+
+Every section and the cover can have a `hook` (at most 140 characters): the question at its end, which the next slide shows and answers. Pages saved before 26 December 2026 have none; they still open
 
 Emails, photos, organisations and tasks of the team are only sent while a section shows the team.
 

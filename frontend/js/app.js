@@ -2766,7 +2766,9 @@ const UI = {
         <div class="metric"><div class="k">Turbines on land / water</div><div class="v">${cls ? `${cls.nLand} / ${cls.nWater}` : '—'}</div><div class="s">${cls ? (sc.data.waterSource === 'mask' ? 'Esri land/water map' : 'approx. from DEM') : ''}</div></div>
         <div class="metric"><div class="k">Ground elevation (land)</div><div class="v">${er}</div><div class="s">${sc?.elevRange ? 'AWS Terrain Tiles' : cls?.type === 'Offshore' ? 'no bathymetry data' : 'from 3D terrain'}</div></div>
         <div class="metric"><div class="k">Min / mean spacing</div><div class="v">${fmt(ls.minNN_D, 1)} / ${fmt(ls.meanNN_D, 1)}<small>D</small></div><div class="s" style="${ls.minNN_D < 2.5 ? 'color:var(--warn)' : ''}">${ls.minNN_D < 2.5 ? 'tight — high wake risk' : 'nearest-neighbour'}</div></div>
-      </div>`;
+      </div>
+      <a class="btn primary block to-grid" href="/grid/?site=${encodeURIComponent(SiteSync.getRemoteId(s.id) || s.id)}"><i data-lucide="zap"></i>What this site does for the grid</a>`;
+    icons();
   },
   windReadout() {
     const s = store.site(), el = $('#windReadout');
@@ -3965,6 +3967,16 @@ function boot() {
   // The report pages and the PDF (js/features/report-*.js) use the same turbine and wind helpers.
   window.AEOLUS_REPORT = { models: MODELS, powerKW, shear: SHEAR, year: reportYear, monthStats, layoutStats, layoutSvg: dashboardLayoutSvg, nearest: nearestNeighbour };
   app.siteSync = SiteSync;
+  // The Grid Planner Dashboard shows what these sites do for the power grid (js/grid/sites.js reads this).
+  let handOver = 0;
+  store.on('sites', () => {
+    clearTimeout(handOver);
+    handOver = setTimeout(() => {
+      if (SiteSync.mode === 'loading') return;
+      const account = SiteSync.mode === 'live', sites = store.sites.map(s => ({ id: s.id, name: s.name, lat: s.lat, lon: s.lon, mw: app.capacityMW(s) }));
+      try { localStorage.setItem('aeolus.gridSites', JSON.stringify({ account, sample: !account && store.sites.every(s => s.isSample), sites })); } catch { /* storage is off: the planner starts without them */ }
+    }, 300);
+  });
   app.assistant = Assistant;
   const gl = webglAvailable();
   DEFAULT_SITES.forEach(o => store.addSite({ ...o, isSample: true }));

@@ -46,11 +46,17 @@ test('the built-in page has every part the docs page must show', () => {
     'overview', 'features', 'architecture', 'data-flow', 'stack', 'api', 'data-layer', 'ai-layer', 'roadmap', 'performance', 'security', 'analytics', 'contributors', 'changelog', 'limits']) assert.ok(ids.has(id), id);
 });
 
-test('the pitch has the 13 named sections, the problem we solve, the demand planner and a thank you, in order, each with a figure and a colour', () => {
+test('the pitch has the 13 named sections, the problem we solve, the way from site to grid, the demand planner and a thank you, in order, each with a figure and a colour', () => {
   const pitch = doc.sections.filter(s => s.part === 'pitch');
-  assert.deepEqual(pitch.map(s => s.label), ['Background', 'Problem', 'The Problem We Solve', 'Solution', 'Why Now', 'Product Demo', 'Demand Planner', 'Market Opportunity', 'Business Model', 'Traction', 'Competition', 'Unique Advantage', 'Go-To-Market', 'Team', 'Vision', 'Thank You']);
+  assert.deepEqual(pitch.map(s => s.label), ['Background', 'Problem', 'The Problem We Solve', 'Solution', 'Why Now', 'Product Demo', 'From Site to Grid', 'Demand Planner', 'Market Opportunity', 'Business Model', 'Traction', 'Competition', 'Unique Advantage', 'Go-To-Market', 'Team', 'Vision', 'Thank You']);
   for (const [i, s] of pitch.entries()) { assert.ok(s.visual, s.id); assert.match(themeOf(s.id, i), /^th-[a-z]+/); }
   assert.match(themeOf('made-in-admin', 3), /^th-[a-z]+$/);
+});
+
+test('every slide ends with a question that leads to the next one', () => {
+  const pitch = doc.sections.filter(s => s.part === 'pitch');
+  for (const q of [doc.hook, ...pitch.slice(0, -1).map(s => s.hook)]) { assert.match(q, /\?$/); assert.ok(q.length <= 70, q); }
+  assert.ok(!pitch.at(-1).hook, 'the last slide asks the audience');
 });
 
 test('every link to a section on the built-in page has a target', () => {
@@ -76,7 +82,7 @@ test('pitch figures draw the numbers of the server, and never print NaN', () => 
     business: JSON.parse(readFileSync(new URL('../../backend/app/data/demand_assumptions.json', import.meta.url), 'utf8')).business,
     year: { ...JSON.parse(readFileSync(new URL('../../backend/app/data/demand_wind_backtest.json', import.meta.url), 'utf8')) } },
   wind: { area: { cells: 3615 }, error: { farms: 30 }, check: { otherPlanGwhPerYear: 121, measured: { gwhPerYear: 86 }, plant: { expectedGwhPerYear: 146, tariffUsdPerKwh: 0.12, bdtPerUsd: 122, url: 'https://example.org' } } } };
-  for (const name of ['pitch-mix', 'pitch-city', 'pitch-scene', 'pitch-now', 'pitch-income', 'pitch-plans', 'pitch-lights', 'pitch-venn', 'pitch-path', ...PITCH_WIND.map(p => p[0])]) {
+  for (const name of ['pitch-mix', 'pitch-city', 'pitch-scene', 'pitch-now', 'pitch-income', 'pitch-plans', 'pitch-lights', 'pitch-venn', 'pitch-path', ...PITCH_WIND.map(p => p[0]).filter(n => n !== 'pitch-bridge')]) { // the bridge asks the server first
     const el = { querySelector: () => ({}) }; [...PITCH, ...PITCH_WIND].find(p => p[0] === name)[2](el, { live, doc: { team: [{ name: 'A <b>', role: 'Lead', email: '' }] } });
     assert.ok(el.innerHTML.length > 300, name); assert.doesNotMatch(el.innerHTML, /NaN|undefined|null/, name);
     assert.doesNotMatch(el.innerHTML, /style="[^"]*"[^<>]*style="/, `${name}: two style attributes`);

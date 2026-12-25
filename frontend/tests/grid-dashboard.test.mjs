@@ -53,7 +53,7 @@ test('the axis holds every line of the step, also the bottom of the power cuts',
 });
 
 test('the map says what an hour means in each step', () => {
-  assert.match(hourOnMap(plan, 'usage', 20).text, /600 MW of it cut off, somewhere in the country/);
+  assert.match(hourOnMap(plan, 'usage', 20).text, /600 MW of it cut off, nationwide/);
   assert.match(hourOnMap(plan, 'usage', 3).text, /No power cut/);
   assert.match(hourOnMap(plan, 'plan', 20).big, /300 MW of use waits/);
   assert.match(hourOnMap(plan, 'plan', 5).big, /300 MW of use comes back/);

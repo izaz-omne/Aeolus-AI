@@ -200,3 +200,4 @@ h1.brand-sub{margin:2px 0 0;font-weight:500;color:var(--text2);white-space:nowra
 @media (max-width:1180px){h1.brand-sub{display:block}}
 @media (max-width:900px){.dash-switch span{display:none}}
 @media (max-width:600px){h1.brand-sub{font-size:10px}.dash-switch a{padding:5px 7px}}
+.to-grid{margin-top:12px;justify-content:center;text-decoration:none}

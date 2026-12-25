@@ -7,6 +7,7 @@ import { hourAt, hourPanel } from '../docs/hour.js';
 import { SAID, hourRows, linesOf, logBlock, message, saveFile, tryToBreak } from '../docs/demo.js';
 import { loadAtlas } from '../docs/wind.js';
 import { GridMap, VOLTAGES } from './map.js';
+import { MAX_SITES_MW, STEPS_MW, STORE, firstChoice, fromServer, placeSites, savedSites, siteList, sitesView, suggest } from './sites.js';
 import { CHART, STEPS, firstHour, hourBars, hourOnMap, stepView, whoMoves, x, yearView } from './panels.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -14,9 +15,11 @@ const FARM_MW = 100, MAX_WIND = 1000, DEFAULT_DAY = '2026-09-23', SWEEP_MS = 260
 const icons = () => window.lucide?.createIcons();
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-let a, days, facts, map, atlas, plan = null, day = '', step = 'usage', hour = null, lang = 'bn', turn = 0, log = null, timer = 0, playing = '';
-const inputs = { windMw: MAX_WIND, maxAddedMw: 900, blockedHours: [], careful: false };
-const wanted = () => ({ ...(day ? { day } : {}), ...inputs });
+let a, days, facts, map, atlas, plan = null, day = '', step = 'sites', hour = null, lang = 'bn', turn = 0, log = null, timer = 0, playing = '';
+const inputs = { windMw: MAX_WIND, maxAddedMw: 900, blockedHours: [], careful: false }; // windMw: new farms, without the person's own sites
+let placed = [], chosen = new Set(), info = null, tip = null, tipFor = '', grid = null;
+const sitesMw = () => placed.reduce((sum, s) => sum + (chosen.has(s.id) ? s.counts : 0), 0);
+const wanted = (more = {}) => { const w = { ...inputs, ...more }; return { ...(day ? { day } : {}), ...w, windMw: Math.round(w.windMw + sitesMw()) }; };
 const hourNow = () => hour ?? firstHour(plan);
 
 // --- left: the choices --------------------------------------------------------------------
@@ -29,7 +32,8 @@ function dayList() {
 const LAST = [23, ...Array(23).keys()];
 function choices() {
   const month = plan ? Number(plan.day.slice(5, 7)) : 0, inSeason = l => !month || !l.months || l.months.includes(month), open = $('#moveSec details')?.open;
-  $('#windSec').innerHTML = `<div class="sec-h"><h3>New wind farms at sea</h3></div><div class="field"><label><span data-farms>${num(inputs.windMw / FARM_MW)} farms of ${FARM_MW} MW</span><span class="val">${num(inputs.windMw)} MW</span></label><input type="range" min="0" max="${MAX_WIND}" step="${FARM_MW}" value="${inputs.windMw}" data-wind aria-label="New wind farms at sea, megawatts" style="--p:${inputs.windMw / MAX_WIND * 100}%"></div><p class="note">Virtual. They stand at the best places of our Sea Atlas.</p>`;
+  $('#siteSec').innerHTML = `<div class="sec-h"><h3>Your wind sites</h3></div>${siteList(placed, chosen, info)}`;
+  $('#windSec').innerHTML = `<div class="sec-h"><h3>More wind farms at sea</h3></div><div class="field"><label><span data-farms>${num(inputs.windMw / FARM_MW)} farms of ${FARM_MW} MW</span><span class="val">${num(inputs.windMw)} MW</span></label><input type="range" min="0" max="${MAX_WIND}" step="${FARM_MW}" value="${inputs.windMw}" data-wind aria-label="More wind farms at sea, megawatts" style="--p:${inputs.windMw / MAX_WIND * 100}%"></div><p class="note">Virtual. They stand at the best places of our Sea Atlas.</p>`;
   $('#moveSec').innerHTML = `<div class="sec-h"><h3>Use that can move</h3></div>${a.loads.map(l => `<div class="field${inSeason(l) ? '' : ' is-off'}"><label><span>${esc(l.name)}</span><span class="val">${inSeason(l) ? `${num(inputs[l.key])} MW` : 'not in season'}</span></label><input type="range" min="0" max="${l.max}" step="25" value="${inputs[l.key]}" data-in="${l.key}" aria-label="${esc(l.name)}, megawatts" title="${esc(l.basis)}" style="--p:${inputs[l.key] / l.max * 100}%" ${inSeason(l) ? '' : 'disabled'}></div>`).join('')}
     <details class="fold"${open ? ' open' : ''}><summary>Closed hours <small>${inputs.blockedHours.length ? esc(hourRanges(inputs.blockedHours)) : 'none'}</small></summary><p class="note">In these hours no use may be added.</p><div class="hrs" role="group" aria-label="Hours in which no use may be added">${LAST.map(h => `<button type="button" data-shut="${h}" aria-pressed="${inputs.blockedHours.includes(h)}">${hourName(h)}</button>`).join('')}</div></details>`;
   $('#roomSec').innerHTML = `<div class="sec-h"><h3>The control room decides</h3></div><div class="seg" role="group" aria-label="Kind of plan"><button type="button" data-careful="" class="${inputs.careful ? '' : 'on'}" aria-pressed="${!inputs.careful}">Normal plan</button><button type="button" data-careful="1" class="${inputs.careful ? 'on' : ''}" aria-pressed="${inputs.careful}" title="Adds nothing in hours that had power cuts the day before">Careful plan</button></div>
@@ -38,23 +42,23 @@ function choices() {
 
 // --- right: the step ------------------------------------------------------------------------
 function draw() {
-  for (const b of $$('.analysis-rail [data-step]')) b.setAttribute('aria-pressed', String(b.dataset.step === step && !document.body.classList.contains('right-closed')));
+  for (const b of $$('.step-tabs [data-step], .more [data-step]')) b.setAttribute('aria-pressed', String(b.dataset.step === step));
   for (const b of $$('#daySec [data-day]')) b.setAttribute('aria-pressed', String(b.dataset.day === day));
   const at = STEPS.findIndex(s => s[0] === step), view = $('#stepView');
-  $('#prevStep').disabled = at === 0; $('#nextStep').innerHTML = at < 0 || at === 3 ? 'Back to step 1' : `Next: ${STEPS[at + 1][1]}`;
+  $('#prevStep').disabled = step === 'sites'; $('#nextStep').innerHTML = step === 'sites' ? 'See the day in 4 steps' : at < 0 || at === 3 ? 'Back to your sites' : `Next: ${STEPS[at + 1][1]}`;
   if (!plan) return;
   const why = days.suggested.find(d => d.day === plan.day)?.why;
   $('#crumb').innerHTML = `<b>${dayName(plan.day)}</b><span>${plan.isReplay ? 'Replay of a real day' : `Live. Log read ${timeName(plan.readAt)}`}${plan.weatherFrom === 'MET Norway' ? '. Weather: MET Norway (CC BY 4.0), wind at turbine height estimated from 10 m' : ''}</span>`;
   $('#crumb').title = why || '';
   const open = [...view.querySelectorAll('details[open]')].map(d => d.className);
-  view.innerHTML = step === 'year' ? yearView(plan, facts) : stepView(plan, step, facts);
+  view.innerHTML = step === 'sites' ? sitesView(plan, placed, chosen, tip, facts) : step === 'year' ? yearView(plan, facts) : stepView(plan, step, facts);
   for (const d of view.querySelectorAll('details')) if (open.includes(d.className)) d.open = true;
   $('#hours').innerHTML = hourBars(plan, mapStep()); $('#timeline').dataset.step = mapStep();
   showMessage(); showLog(); showHour();
 }
 /** The view of the whole year keeps the last step on the map. */
 let lastStep = 'usage';
-const mapStep = () => (step === 'year' ? lastStep : step);
+const mapStep = () => (step === 'year' ? lastStep : step === 'sites' ? 'usage' : step);
 
 function showMessage() {
   const at = $('#stepView [data-msg]');
@@ -108,13 +112,40 @@ async function load() {
     const kept = facts.sealed.find(r => r.day === got.day && r.unchanged && r.beforeTheDay), season = plan?.day !== got.day;
     plan = kept && !got.usage ? { ...got, sealed: kept.forecast } : got;
     if (season) choices(); // some uses exist only in their season
-    draw();
+    draw(); think();
   } catch (err) {
     if (mine !== turn) return;
     plan = null; stop(); draw(); $('#crumb').textContent = ''; $('#nowBig').textContent = 'No plan'; $('#nowText').textContent = $('#nowWind').textContent = ''; $('#hours').innerHTML = '';
     view.innerHTML = `<div class="empty">${esc(err.message)}<br><button type="button" class="btn sm" data-again>Try again</button></div>`;
   } finally { if (mine === turn) view.classList.remove('is-busy'); }
 }
+/** Aeolus AI tries the day with 0 to 1,000 MW of new farms beside the chosen sites. */
+async function think() {
+  const { windMw: _, maxAddedMw: __, ...rest } = inputs, about = JSON.stringify([day, rest, Math.round(sitesMw())]);
+  if (about === tipFor) return;
+  tipFor = about; tip = null; if (step === 'sites') draw();
+  try {
+    const plans = await Promise.all(STEPS_MW.map(mw => Api.post('/demand/plan', wanted({ windMw: mw, maxAddedMw: 900 }))));
+    if (about !== tipFor) return;
+    tip = suggest(plans.map((p, i) => ({ extraMw: STEPS_MW[i], plan: p })));
+    if (step === 'sites') draw();
+  } catch (err) { if (about === tipFor) { tipFor = ''; const at = $('#stepView .tip-box .wait'); if (at) at.textContent = `No suggestion right now. ${err.message}`; } }
+}
+/** The sites of the Wind Power Dashboard: from this browser, or from the account. */
+async function loadSites() {
+  const was = placed.map(s => s.id).join();
+  info = savedSites(Api.signedIn);
+  let list = info?.sites || [];
+  if (Api.signedIn && !info?.account) {
+    try { const [mine, classes] = await Promise.all([Api.get('/sites'), Api.get('/turbine-classes')]); list = fromServer(mine, classes); info = { account: true }; } catch { /* the list in this browser stays */ }
+  }
+  placed = atlas ? placeSites(list, atlas, grid.substations) : [];
+  const only = new URLSearchParams(location.search).get('site'), one = only && placed.find(s => s.id === only && s.known);
+  if (one) chosen = new Set([one.id]); else if (placed.map(s => s.id).join() !== was || !chosen.size) chosen = firstChoice(placed);
+  return placed.length > 0;
+}
+function drawSites() { if (map && atlas) map.setSites(placed.filter(s => chosen.has(s.id))); }
+
 function farms() {
   if (atlas && map) map.setFarms(atlas.order.slice(0, inputs.windMw / FARM_MW).map(i => ({ lat: atlas.lat[i], lon: atlas.lon[i] })));
 }
@@ -131,6 +162,7 @@ function play(kind) {
   stop();
   if (!plan) return;
   playing = kind;
+  document.body.classList.remove('right-closed');
   if (kind === 'all') { $('#playAll span').textContent = 'Stop'; setStep('usage'); } else { $('#playDay').classList.add('is-on'); $('#playDay').setAttribute('aria-label', 'Stop'); }
   if (kind === 'all' && calm) { timer = setInterval(() => { const next = STEPS[STEPS.findIndex(s => s[0] === step) + 1]; if (!next) return stop(); setStep(next[0]); }, 6000); return; }
   let h = -3; hour = 0; showHour();
@@ -152,14 +184,16 @@ document.addEventListener('click', e => {
   const d = b.dataset;
   if (b.id === 'playAll') return play('all');
   if (b.id === 'playDay') return play('day');
-  if (d.step) { stop(); if (d.step === step && !document.body.classList.contains('right-closed') && innerWidth > 900) { document.body.classList.add('right-closed'); draw(); } else setStep(d.step); }
-  if (b.id === 'nextStep' || b.id === 'prevStep') { stop(); const at = STEPS.findIndex(s => s[0] === step); setStep(STEPS[b.id === 'prevStep' ? Math.max(0, at - 1) : at < 0 || at === 3 ? 0 : at + 1][0]); }
+  if (d.step) { stop(); setStep(d.step); }
+  if (b.id === 'nextStep' || b.id === 'prevStep') { stop(); const all = ['sites', ...STEPS.map(s => s[0])], at = all.indexOf(step); setStep(all[at < 0 ? 0 : (at + (b.id === 'prevStep' ? -1 : 1) + all.length) % all.length]); }
   if (d.day != null) { stop(); day = d.day; $('#daySec [type=date]').value = ''; load(); }
   if (d.careful != null) { stop(); inputs.careful = !!d.careful; choices(); load(); }
   if ('stop' in d) { stop(); inputs.maxAddedMw = inputs.maxAddedMw ? 0 : 900; choices(); load(); }
   if (d.shut) { stop(); const h = Number(d.shut), shut = inputs.blockedHours; inputs.blockedHours = shut.includes(h) ? shut.filter(v => v !== h) : [...shut, h]; choices(); $(`[data-shut="${h}"]`).focus(); load(); }
   if (d.turn && plan) { stop(); hour = (hourNow() + Number(d.turn) + 24) % 24; showHour(); $(`#stepView [data-turn="${d.turn}"]`)?.focus(); }
   if (d.zone && b.closest('#stepView')) map.showZone(d.zone);
+  if (d.find) { document.body.classList.remove('right-closed'); map.showSite(d.find); }
+  if ('accept' in d && tip) { stop(); inputs.windMw = tip.extraMw; inputs.maxAddedMw = tip.move ? 900 : 0; choices(); farms(); hour = null; setStep(tip.move ? 'plan' : 'savings'); load(); }
   if (d.lang) { lang = d.lang; showMessage(); }
   if (d.decide) { stop(); decide(b); }
   if ('drills' in d) { stop(); tryToBreak(b, plan?.isReplay ? plan.day : '').then(() => { for (const link of $$('#stepView a[href^="#"]')) { link.href = `/docs${link.hash}`; link.target = '_blank'; } }); }
@@ -167,6 +201,7 @@ document.addEventListener('click', e => {
   if (d.take && plan) { b.disabled = true; saveFile(d.take, wanted(), plan.planId).catch(err => toast(err.message)).finally(() => { b.disabled = false; }); }
   if (d.base) { for (const o of $$('[data-base]')) { o.classList.toggle('on', o === b); o.setAttribute('aria-pressed', String(o === b)); } map.setBase(d.base); }
   if (b.id === 'homeBtn') map.home();
+  if (b.id === 'toggleRight') document.body.classList.toggle('right-closed');
   if (b.id === 'toggleLeft') document.body.classList.toggle('left-collapsed');
   if (b.id === 'businessBtn') { stop(); const box = $('#business'); if (!box.querySelector('iframe').src) box.querySelector('iframe').src = '/grid/business/'; box.showModal(); }
   if (b.id === 'businessClose') $('#business').close();
@@ -176,6 +211,11 @@ let wait;
 document.addEventListener('input', e => {
   const t = e.target;
   if ('layer' in t.dataset) { map.toggle(t.dataset.layer, t.checked); return; }
+  if (t.dataset.site) {
+    if (t.checked) chosen.add(t.dataset.site); else chosen.delete(t.dataset.site);
+    if (sitesMw() > MAX_SITES_MW) { chosen.delete(t.dataset.site); t.checked = false; toast('The simulation takes sites of up to about 1,000 MW together. Switch another one off first.'); return; }
+    stop(); drawSites(); load(); return;
+  }
   if (t.type !== 'range' || !facts) return;
   stop();
   if ('wind' in t.dataset) { inputs.windMw = Number(t.value); $('[data-farms]').textContent = `${num(inputs.windMw / FARM_MW)} farms of ${FARM_MW} MW`; farms(); } else inputs[t.dataset.in] = Number(t.value);
@@ -217,27 +257,31 @@ function account() {
     go.disabled = false;
   };
   $('#signOutBtn').onclick = () => Api.logout();
-  Api.onChange(() => { show(); if (plan && step === 'plan') showLog(); });
+  Api.onChange(async () => { show(); if (plan && step === 'plan') showLog(); if (atlas) { await loadSites(); choices(); drawSites(); load(); } });
   const theme = $('#themeToggle'); theme.checked = true;
   theme.onchange = () => { document.documentElement.dataset.theme = theme.checked ? 'dark' : 'light'; };
   show();
 }
 
-const legend = km => `<details${innerWidth > 900 ? ' open' : ''}><summary>On the map</summary><div>${[400, 230, 132].map(v => `<label><input type="checkbox" data-layer="${v}" checked><i class="line" style="--c:${VOLTAGES[v].colour};--w:${VOLTAGES[v].width + 0.6}px"></i>${v} kV lines<small>${num(km[v])} km</small></label>`).join('')}<label><input type="checkbox" data-layer="subs" checked><i class="ring"></i>Substations</label><label><input type="checkbox" data-layer="plants"><i class="dot"></i>Power plants</label><label><input type="checkbox" data-layer="zones" checked><i class="zoned"></i>Zones: use and cuts</label><label><input type="checkbox" data-layer="farms" checked><i class="mill"></i>New wind, virtual</label><small class="by">Lines: © OpenStreetMap</small></div></details>`;
+const LINES = { 400: 'Strongest lines', 230: 'Strong lines', 132: 'Local lines' };
+const legend = km => `${[400, 230, 132].map(v => `<label title="${v} kV, ${num(km[v])} km"><input type="checkbox" data-layer="${v}" ${v === 132 ? '' : 'checked'}><i class="line" style="--c:${VOLTAGES[v].colour};--w:${VOLTAGES[v].width + 0.6}px"></i>${LINES[v]}<small>${v} kV</small></label>`).join('')}<label><input type="checkbox" data-layer="subs"><i class="ring"></i>Grid stations</label><label><input type="checkbox" data-layer="plants"><i class="dot"></i>Power plants</label><label><input type="checkbox" data-layer="zones" checked><i class="zoned"></i>Regions: more red, more power cuts</label><label><input type="checkbox" data-layer="farms" checked><i class="mill"></i>Your sites and new farms</label><small class="by">Lines: © OpenStreetMap</small>`;
 
 async function start() {
   const view = $('#stepView');
   view.innerHTML = '<p class="wait">Loading the grid log…</p>';
   try {
-    let year, sealed, grid;
+    let year, sealed;
     [a, days, facts, year, sealed, grid] = await Promise.all([Api.get('/demand/assumptions'), Api.get('/demand/days'), Api.get('/demand/backtest'), Api.get('/demand/wind-backtest'), Api.get('/demand/sealed').then(r => r.days).catch(() => []), fetch('/data/bd-grid.json').then(r => r.json())]);
     facts = { ...facts, year, sealed };
     Object.assign(inputs, Object.fromEntries(a.loads.map(l => [l.key, l.mw])));
     day = days.suggested.find(d => d.day === DEFAULT_DAY)?.day || days.days.at(-1);
     dayList(); choices(); $('#mapLegend').innerHTML = legend(grid.km);
     try { map = new GridMap($('#map'), grid, year.zones); } catch { $('#map').innerHTML = '<div class="empty">This browser cannot draw the map (WebGL is off). The simulation still works.</div>'; }
+    try { atlas = await loadAtlas(); } catch { toast('The places of the wind farms cannot be loaded right now.'); }
+    if (await loadSites() && sitesMw() > 0) inputs.windMw = 0; // first what the person's own sites do, then what the AI would add
+    choices();
     const first = load();
-    if (map) { await map.ready; loadAtlas().then(d => { atlas = d; farms(); showHour(); }).catch(() => toast('The places of the wind farms cannot be loaded right now.')); }
+    if (map) { await map.ready; farms(); drawSites(); showHour(); }
     await first;
   } catch (err) {
     facts = null;
@@ -246,4 +290,5 @@ async function start() {
   }
 }
 if (innerWidth <= 1100 && innerWidth > 900) document.body.classList.add('left-collapsed');
+addEventListener('storage', async e => { if (e.key !== STORE || !atlas || !facts) return; await loadSites(); choices(); drawSites(); load(); }); // a site changed in the other tab
 icons(); account(); timeline(); start();

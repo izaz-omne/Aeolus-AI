@@ -28,6 +28,9 @@ class Section(CamelModel):
     title: str = Field(min_length=1, max_length=140)
     label: str = Field(default="", max_length=30, description="Section name shown on a slide.")
     lead: str = Field(default="", max_length=400, description="The one idea, in one sentence.")
+    hook: str = Field(
+        default="", max_length=140, description="Question at the end; the next slide answers it."
+    )
     body: Html = Field(default="", max_length=60_000)
     visual: str | None = Field(default=None, pattern=r"^[a-zA-Z0-9-]{1,40}$")
     diagram: str = Field(default="", max_length=8_000, description="Mermaid source.")
@@ -48,6 +51,7 @@ class ShowcaseDoc(CamelModel):
     title: str = Field(min_length=1, max_length=80)
     tagline: str = Field(default="", max_length=200)
     team_name: str = Field(default="", max_length=80)
+    hook: str = Field(default="", max_length=140, description="Question on the cover.")
     sections: list[Section] = Field(max_length=100)
     team: list[Member] = Field(default_factory=list, max_length=30)
 

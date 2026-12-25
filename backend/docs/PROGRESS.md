@@ -479,3 +479,14 @@ Every agent path had only been tested with scripted fakes. Against Groq (`openai
 - The calculations did not change: `js/grid/` uses the functions of `js/docs/demo.js` and the same API. The planner on slide 7 of `/docs` stays as it was.
 - "One business" moved to `/grid/business/` and opens in a window of the dashboard.
 - Files: `frontend/grid/`, `frontend/js/grid/` (`main.js`, `map.js`, `panels.js`), `frontend/css/grid.css`, `frontend/tests/grid-dashboard.test.mjs`.
+
+## 26 December 2026: from a wind site to the grid, and a question on every slide
+
+- **Grid Planner Dashboard starts with "Your sites and the grid".** It takes the sites of the Wind Power Dashboard (the browser hands the list over in `aeolus.gridSites`; signed-in users get theirs from the server), says how much of the day's power cuts they would end, and names the closest mapped grid station of each. Whether a station has room is not checked.
+- **Wind of a site:** the hourly wind of the ten best sea places, scaled by the full-power share of the closest Sea Atlas cell (at most 25 km away). Sites further inland are listed but not counted: there is no hourly wind for them.
+- **Aeolus AI suggests** compares 0, 300, 600 and 1,000 MW of new farms, with and without moved use, through `POST /demand/plan`, and takes the smallest one that is nearly the best. On a calm day it suggests no farms. It always says next to it what 335 days show: 1,000 MW end 22 % of the cuts, 28 % with moved use.
+- **The map is free again:** number box, legend and rail are gone from it. 132 kV lines, stations and power plants are off until switched on under "Map".
+- **New slide 7, From Site to Grid** (`site-to-grid`, visual `pitch-bridge`). The deck has 17 slides; the planner is slide 8.
+- **Questions:** `hook` on the cover and every slide except the last. In the talk it stands in the bar; the next slide repeats it beside its label. Both can be changed in the admin panel.
+- **Team photos** are dragged and zoomed before they are saved (`js/docs/crop.js`). The slide used to cut square photos to 1.35 : 1, which cut off heads; it shows the full square now. Photos are stored with 640 x 640 pixels.
+- **A slip repaired in the rehearsal script:** slide numbers and times follow the new deck.

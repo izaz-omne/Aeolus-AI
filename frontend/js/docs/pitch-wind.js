@@ -155,7 +155,24 @@ function thanks(el, { live, doc }) {
 }
 
 /** [name, label in the admin panel, draw, live block it needs] */
+// From site to grid: how the two dashboards answer the power cuts together
+async function bridge(el, { live }) {
+  const ask = windMw => Api.post('/demand/plan', { day: '2026-09-23', windMw }, { auth: false }), [one, ten] = await Promise.all([ask(100), ask(1000)]);
+  const all = ten.savings.outageMwh, a = one.savings.wind.outageAvoidedMwh, b = ten.savings.wind.outageAvoidedMwh, c = ten.savings.total.outageAvoidedMwh, m = live.grid.year.methods, pc = v => num(100 * v / all);
+  const steps = [
+    ['place', 'The gap', `${num(all / 1000, 1)} GWh`, 'needed on this day, but never supplied', ''],
+    ['mill', 'Wind Power Dashboard', 'Where?', 'You choose the place. It works out energy, cost and risk', '/dashboard'],
+    ['energy', 'Grid Planner Dashboard', 'What does it bring?', 'Your site joins the national grid, hour by hour', '/grid/'],
+    ['tune', 'Aeolus AI suggests', 'What is still missing?', 'How many farms more, and which use can wait', '/grid/'],
+  ];
+  const rows = [['Today', 0, 0, 0], ['One site, 100 MW', a, 0, 0], ['Ten sites', a, b - a, 0], ['Ten sites and moved use', a, b - a, c - b]];
+  el.innerHTML = `<figure class="bridge"><ol class="bridge-steps">${steps.map(([icon, name, big, text, url], i) => `<li class="fx-rise" ${wait(0.2 + i * 0.5)}><svg viewBox="0 0 48 48" aria-hidden="true">${i ? I[icon] : '<path d="M24 5a14 14 0 0 0-8 25v5h16v-5a14 14 0 0 0-8-25ZM17 38h14v4H17Z"/><path class="stroke" d="M7 43L41 7"/>'}</svg><small>${name}</small><b>${big}</b><span>${text}</span>${url && i < 3 ? `<a href="${url}" target="_blank" rel="noopener">Open it</a>` : ''}</li>`).join('')}</ol>
+    <div class="bridge-bars" role="img" aria-label="Part of the power cuts of 23 September that would end: one site ${pc(a)} percent, ten sites ${pc(b)}, with moved use ${pc(c)}.">${rows.map(([name, x, y, z], i) => `<div class="fx" ${wait(2 + i * 0.45)}><span>${name}</span><p><i class="s" style="width:${100 * x / all}%"></i><i class="w" style="width:${100 * y / all}%"></i><i class="m" style="width:${100 * z / all}%"></i></p><b>${i ? `${pc(x + y + z)} % of the cuts end` : 'All cuts stay'}</b></div>`).join('')}</div>
+    <p class="bridge-year fx" ${wait(4)}>Over ${num(live.grid.year.days)} days, windy or not: <b>${num(m.wind.outageAvoidedPct)} %</b> with ten sites, <b>${num(m.both.outageAvoidedPct)} %</b> with moved use, if oil plants can give more.</p></figure>`;
+}
+
 export const PITCH_WIND = [
+  ['pitch-bridge', 'Figure: from a wind site to the power grid', bridge, 'grid'],
   ['pitch-promise', 'Figure: the real plant, expected and made', promise, 'wind'],
   ['pitch-prices', 'Figure: prices for site checks', prices, 'grid'],
   ['pitch-barriers', 'Figure: why it is slow, costly and a guess, and ten masts', barriers],

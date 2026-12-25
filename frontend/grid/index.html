@@ -28,8 +28,8 @@
     <div class="crumb" id="crumb"></div>
     <div class="top-controls">
       <button type="button" class="btn primary play-all" id="playAll"><i data-lucide="play"></i><span>Play the simulation</span></button>
-      <button type="button" class="btn sm map-style-btn" popovertarget="mapMenu" title="Map style"><i data-lucide="layers"></i><span>Map style</span></button>
-      <div class="settings-menu map-menu" id="mapMenu" popover aria-label="Map style"><div class="seg"><button type="button" data-base="satellite" class="on" aria-pressed="true">Satellite</button><button type="button" data-base="dark" aria-pressed="false">Dark</button><button type="button" data-base="streets" aria-pressed="false">Streets</button></div></div>
+      <button type="button" class="btn sm map-style-btn" popovertarget="mapMenu" title="What the map shows"><i data-lucide="layers"></i><span>Map</span></button>
+      <div class="settings-menu map-menu" id="mapMenu" popover aria-label="What the map shows"><div class="map-legend" id="mapLegend"></div><div class="seg"><button type="button" data-base="satellite" class="on" aria-pressed="true">Satellite</button><button type="button" data-base="dark" aria-pressed="false">Dark</button><button type="button" data-base="streets" aria-pressed="false">Streets</button></div></div>
       <button type="button" class="btn sm auth-btn" id="authStatusBtn" popovertarget="settingsMenu" title="Account and sign in"><span class="auth-dot" aria-hidden="true"></span><span id="authStatusLabel">Sign in</span></button>
       <button type="button" class="icon-btn" popovertarget="settingsMenu" title="Settings" aria-label="Settings"><i data-lucide="settings"></i></button>
       <div class="settings-menu" id="settingsMenu" popover aria-label="Settings">
@@ -51,16 +51,16 @@
 
   <main class="workspace">
     <aside class="panel left" id="leftPanel" aria-label="Choices">
-      <div class="panel-scroll"><section class="psec" id="daySec"></section><section class="psec" id="windSec"></section><section class="psec" id="moveSec"></section><section class="psec" id="roomSec"></section></div>
+      <div class="panel-scroll"><section class="psec" id="siteSec"></section><section class="psec" id="daySec"></section><section class="psec" id="windSec"></section><section class="psec" id="moveSec"></section><section class="psec" id="roomSec"></section><section class="psec more"><button type="button" class="btn sm" data-step="year"><i data-lucide="calendar-range"></i>The whole year</button><button type="button" class="btn sm" id="businessBtn"><i data-lucide="factory"></i>One business</button></section></div>
     </aside>
 
     <section class="stage mode-map" aria-label="Map of the power grid">
       <button type="button" class="edge-toggle left" id="toggleLeft" title="Show or hide the choices" aria-label="Show or hide the choices"><i data-lucide="panel-left"></i><span class="et-label">Choices</span></button>
       <div class="pane map-pane"><div id="map"></div></div>
-      <div class="now" aria-live="off"><small id="nowHour"></small><b id="nowBig">Loading…</b><span id="nowText"></span><em id="nowWind"></em></div>
+      <button type="button" class="edge-toggle right" id="toggleRight" title="Show or hide the steps" aria-label="Show or hide the steps"><i data-lucide="panel-right"></i></button>
       <button type="button" class="home-btn" id="homeBtn" title="Show all of Bangladesh" aria-label="Show all of Bangladesh"><i data-lucide="maximize"></i></button>
-      <div class="map-legend" id="mapLegend"></div>
       <div class="timeline" id="timeline">
+        <p class="now"><small id="nowHour"></small><b id="nowBig">Loading…</b><span id="nowText"></span><em id="nowWind"></em></p>
         <button type="button" id="playDay" aria-label="Play the 24 hours"><i data-lucide="play"></i><i data-lucide="pause"></i></button>
         <div class="hours" id="hours" role="slider" tabindex="0" aria-label="Hour of the day" aria-valuemin="0" aria-valuemax="23"></div>
         <div class="ticks" aria-hidden="true"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span></div>
@@ -68,17 +68,13 @@
     </section>
 
     <aside class="panel right" id="rightPanel" aria-label="Simulation">
-      <div class="panel-scroll"><div id="stepView" class="step-view"></div><footer class="step-nav"><button type="button" class="btn" id="prevStep">Back</button><button type="button" class="btn primary" id="nextStep">Next</button></footer></div>
-      <div class="analysis-rail" role="toolbar" aria-orientation="vertical" aria-label="Steps of the simulation">
-        <div class="rail-title" aria-hidden="true">Simulation</div>
-        <button type="button" data-step="usage" aria-pressed="true"><i data-lucide="activity"></i><span>1 Usage</span></button>
+      <div class="panel-scroll"><div class="step-tabs" role="toolbar" aria-label="Your sites, then the four steps of the simulation">
+        <button type="button" data-step="sites" aria-pressed="true"><i data-lucide="map-pin"></i><span>Your sites</span></button>
+        <button type="button" data-step="usage" aria-pressed="false"><i data-lucide="activity"></i><span>1 Usage</span></button>
         <button type="button" data-step="forecast" aria-pressed="false"><i data-lucide="line-chart"></i><span>2 Forecast</span></button>
         <button type="button" data-step="plan" aria-pressed="false"><i data-lucide="arrow-left-right"></i><span>3 Plan</span></button>
         <button type="button" data-step="savings" aria-pressed="false"><i data-lucide="piggy-bank"></i><span>4 Savings</span></button>
-        <span class="rail-sep" aria-hidden="true"></span>
-        <button type="button" data-step="year" aria-pressed="false" title="The whole year, replayed"><i data-lucide="calendar-range"></i><span>Year</span></button>
-        <button type="button" id="businessBtn" title="The same four steps for one business"><i data-lucide="factory"></i><span>Business</span></button>
-      </div>
+      </div><div id="stepView" class="step-view"></div><footer class="step-nav"><button type="button" class="btn" id="prevStep">Back</button><button type="button" class="btn primary" id="nextStep">Next</button></footer></div>
     </aside>
   </main>
 </div>

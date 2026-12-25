@@ -37,7 +37,7 @@ const ROTOR = '<svg viewBox="-12 -12 24 24" aria-hidden="true"><g><path d="M0 0C
 
 export class GridMap {
   constructor(el, grid, zones) {
-    this.el = el; this.grid = grid; this.zones = zones; this.farms = []; this.hidden = new Set(['plants']);
+    this.el = el; this.grid = grid; this.zones = zones; this.farms = []; this.sites = []; this.hidden = new Set(['plants', 'subs', '132']);
     const layers = [{ id: 'bg', type: 'background', paint: { 'background-color': '#0b1016' } }], sources = {};
     for (const [k, b] of Object.entries(BASES)) {
       sources[k] = { type: 'raster', tiles: b.tiles, tileSize: 256, maxzoom: b.maxzoom, attribution: b.attribution };
@@ -60,7 +60,7 @@ export class GridMap {
   }
 
   box() { return [[88.02, 20.45], [92.7, 26.65]]; }
-  room() { const el = this.el, phone = innerWidth <= 900; return phone ? { top: 84, bottom: 92, left: 10, right: 10 } : { top: 14, bottom: 94, left: Math.min(205, el.clientWidth * 0.28), right: 92 }; }
+  room() { const el = this.el, phone = innerWidth <= 900; return phone ? { top: 12, bottom: 112, left: 10, right: 10 } : { top: 14, bottom: 116, left: 50, right: 50 }; }
   home(slow = true) { this.map.fitBounds(this.box(), { padding: this.room(), duration: slow ? 700 : 0 }); }
 
   overlays() {
@@ -81,11 +81,12 @@ export class GridMap {
       m.addLayer({ id: `glow-${kv}`, type: 'line', source: 'lines', filter, layout, paint: { 'line-color': colour, 'line-width': width * 3.4, 'line-opacity': 0.16, 'line-blur': 3 } });
       m.addLayer({ id: `line-${kv}`, type: 'line', source: 'lines', filter, layout, paint: { 'line-color': colour, 'line-width': ['interpolate', ['linear'], ['zoom'], 5, width * 0.7, 8, width * 1.25, 12, width * 2.2], 'line-opacity': 0.95 } });
     }
+    for (const id of ['subs', 'plants', 'line-132', 'glow-132']) this.off = [...(this.off || []), id];
     m.addLayer({ id: 'links', type: 'line', source: 'links', paint: { 'line-color': '#7df0d8', 'line-width': 1.4, 'line-dasharray': [2, 2], 'line-opacity': 0.85 } });
     m.addLayer({ id: 'subs', type: 'circle', source: 'subs', paint: { 'circle-radius': ['interpolate', ['linear'], ['zoom'], 5, 1.4, 8, 3.4, 12, 6], 'circle-color': '#0b1117', 'circle-stroke-color': colour, 'circle-stroke-width': ['interpolate', ['linear'], ['zoom'], 5, 0.9, 9, 1.8] } });
     m.addLayer({ id: 'plants', type: 'circle', source: 'plants', layout: { visibility: 'none' }, paint: { 'circle-radius': ['interpolate', ['linear'], ['sqrt', ['get', 'mw']], 7, 3, 36, 11], 'circle-color': '#f2d06b', 'circle-opacity': 0.75, 'circle-stroke-color': '#0b1117', 'circle-stroke-width': 1 } });
 
-    const say = { subs: p => `<b>${esc(p.name || 'Substation')}</b><br>Substation, ${p.kv} kV`, plants: p => `<b>${esc(p.name)}</b><br>Power plant, ${num(p.mw)} MW${p.fuel ? `, ${esc(p.fuel)}` : ''}`, line: p => `<b>${p.kv} kV line</b>${p.name ? `<br>${esc(p.name)}` : ''}<br>This section: ${num(p.km, p.km < 10 ? 1 : 0)} km` };
+    const say = { subs: p => `<b>${esc(p.name || 'Grid station')}</b><br>Grid station, ${p.kv} kV`, plants: p => `<b>${esc(p.name)}</b><br>Power plant, ${num(p.mw)} MW${p.fuel ? `, ${esc(p.fuel)}` : ''}`, line: p => `<b>${p.kv} kV line</b>${p.name ? `<br>${esc(p.name)}` : ''}<br>This section: ${num(p.km, p.km < 10 ? 1 : 0)} km` };
     const look = e => {
       const near = [[e.point.x - 4, e.point.y - 4], [e.point.x + 4, e.point.y + 4]];
       const f = m.queryRenderedFeatures(near, { layers: ['plants', 'subs', 'line-400', 'line-230', 'line-132'] })[0];
@@ -96,10 +97,11 @@ export class GridMap {
     };
     m.on('mousemove', look); m.on('click', look);
     m.on('mouseout', () => { if (!this.held) this.popup.remove(); });
+    this.off.forEach(id => m.setLayoutProperty(id, 'visibility', 'none'));
     this.drawZones();
   }
 
-  /** A press on a zone or a farm keeps its text open. In the north it opens downwards, away from the box with the hour. */
+  /** A press on a zone or a farm keeps its text open. In the north it opens downwards. */
   tell(at, html) { this.held = true; this.popup.options.anchor = at[1] > 24 ? 'top' : undefined; this.popup.setLngLat(at).setHTML(html).addTo(this.map); }
 
   hush() { this.held = false; this.popup.remove(); }
@@ -108,7 +110,7 @@ export class GridMap {
     this.zoneMarks = this.zones.zones.map(z => {
       const [name, lat, lon] = ZONES[z.name] || [z.name], el = document.createElement('button');
       if (lat == null) return null;
-      el.type = 'button'; el.className = 'zone'; el.dataset.zone = z.name; el.style.setProperty('--size', `${Math.round(11 * Math.sqrt(z.demandSharePct))}px`); el.style.setProperty('--cut', cutColour(z.cutOfOwnPct));
+      el.type = 'button'; el.className = 'zone'; el.dataset.zone = z.name; el.style.setProperty('--cut', cutColour(z.cutOfOwnPct));
       el.innerHTML = `<i></i><span>${esc(name)}</span>`;
       el.onclick = e => { e.stopPropagation(); this.showZone(z.name); };
       return new window.maplibregl.Marker({ element: el }).setLngLat([lon, lat]).addTo(this.map);
@@ -129,15 +131,32 @@ export class GridMap {
       el.onclick = e => { e.stopPropagation(); this.tell(at, `<b>Virtual wind farm ${i + 1}</b><br>100 MW. It does not exist yet.<br>${num(sub.km)} km in a straight line to ${sub.name ? esc(sub.name) : 'a substation'} (${sub.kv} kV).<br><small>The closest mapped substation, not a cable design</small>`); };
       return { at, sub, el, mark: new window.maplibregl.Marker({ element: el }).setLngLat(at).addTo(this.map) };
     });
-    this.map.getSource('links').setData(many(this.farms.map(f => feature({ type: 'LineString', coordinates: [f.at, f.sub.at] }))));
+    this.link();
   }
+
+  /** The sites of the Wind Power Dashboard that take part: with their names, above everything else. */
+  setSites(sites) {
+    for (const s of this.sites) s.mark.remove();
+    this.sites = sites.map(s => {
+      const el = document.createElement('button');
+      el.type = 'button'; el.className = 'site-pin'; el.dataset.pin = s.id; el.setAttribute('aria-label', `${s.name}, ${num(s.mw)} megawatts`); el.innerHTML = `${ROTOR}<span>${esc(s.name.replace(/ \((study|assistant)\)$/i, ''))}</span>`;
+      el.onclick = e => { e.stopPropagation(); this.showSite(s.id); };
+      return { ...s, el, mark: new window.maplibregl.Marker({ element: el }).setLngLat(s.at).addTo(this.map) };
+    });
+    this.link();
+  }
+  showSite(id) {
+    const s = this.sites.find(v => v.id === id);
+    if (s) this.tell(s.at, `<b>${esc(s.name)}</b><br>${num(s.mw)} MW, your site. Virtual.<br>${num(s.sub.km)} km in a straight line to ${s.sub.name ? esc(s.sub.name) : 'a grid station'} (${s.sub.kv} kV).<br><small>The closest mapped station. Not a cable design</small>`);
+  }
+  link() { this.map.getSource('links').setData(many([...this.farms, ...this.sites].map(f => feature({ type: 'LineString', coordinates: [f.at, f.sub.at] })))); }
 
   /** `power` 0 to 1: how hard the wind blows on the new farms in this hour. */
   setHour({ colour, strength, power }) {
     if (!this.map.getLayer('tint')) return; // the first plan can be faster than the map
     this.map.setPaintProperty('tint', 'fill-color', colour);
     this.map.setPaintProperty('tint', 'fill-opacity', Math.min(0.5, strength));
-    for (const f of this.farms) { f.el.style.setProperty('--turn', `${(7 - 5.8 * Math.sqrt(power)).toFixed(1)}s`); f.el.style.setProperty('--glow', power.toFixed(2)); f.el.classList.toggle('is-still', power < 0.03); }
+    for (const f of [...this.farms, ...this.sites]) { f.el.style.setProperty('--turn', `${(7 - 5.8 * Math.sqrt(power)).toFixed(1)}s`); f.el.style.setProperty('--glow', power.toFixed(2)); f.el.classList.toggle('is-still', power < 0.03); }
   }
 
   setBase(k) { for (const b of Object.keys(BASES)) this.map.setLayoutProperty(`base-${b}`, 'visibility', b === k ? 'visible' : 'none'); this.map.setPaintProperty('around', 'fill-opacity', k === 'streets' ? 0.12 : 0.42); this.map.setPaintProperty('border', 'line-color', k === 'streets' ? '#1c2b36' : '#dfe9ee'); }
@@ -146,6 +165,6 @@ export class GridMap {
     if (on) this.hidden.delete(what); else this.hidden.add(what);
     const show = id => this.map.setLayoutProperty(id, 'visibility', on ? 'visible' : 'none');
     if (VOLTAGES[what]) { show(`line-${what}`); show(`glow-${what}`); } else if (what === 'zones') for (const z of this.zoneMarks) z.getElement().hidden = !on;
-    else if (what === 'farms') { show('links'); for (const f of this.farms) f.el.hidden = !on; } else show(what);
+    else if (what === 'farms') { show('links'); for (const f of [...this.farms, ...this.sites]) f.el.hidden = !on; } else show(what);
   }
 }

@@ -26,7 +26,7 @@ from app.services import rich_text
 
 DHAKA = timezone(timedelta(hours=6), "Asia/Dhaka")  # no summer time
 DEFAULT_DOC = Path(__file__).resolve().parents[1] / "data" / "showcase_default.json"
-PHOTO_SIDE = 400
+PHOTO_SIDE = 640
 PHOTO_MAX_BYTES = 8 * 1024 * 1024
 PHOTO_MAX_PIXELS = 50_000_000
 AUTO_NOTE = "Edited in the admin panel"
@@ -295,6 +295,7 @@ def public_doc(doc: dict[str, Any], values: dict[str, str]) -> dict[str, Any]:
             **s,
             "title": fill(s["title"], values),
             "lead": fill(s["lead"], values),
+            "hook": fill(s.get("hook", ""), values),  # versions from before 26 December have none
             "body": fill(s["body"], values, html=True),
             "diagram": fill(s["diagram"], values),
         }
@@ -355,6 +356,8 @@ def markdown(
         "",
         f"Version {version_number}. Exported {stamp}, Bangladesh time.",
     ]
+    if doc.get("hook"):
+        lines += ["", f"*{doc['hook']}*"]
     for part, name in _PARTS.items():
         chosen = [s for s in doc["sections"] if s["part"] == part]
         if chosen:
@@ -369,6 +372,8 @@ def markdown(
             if s["diagram"]:
                 lines += ["", "```mermaid", s["diagram"].strip(), "```"]
             lines += _md_live(s["visual"], live)
+            if s.get("hook"):
+                lines += ["", f"*{s['hook']}*"]
             if s["visual"] == "team":
                 lines += [
                     "- "

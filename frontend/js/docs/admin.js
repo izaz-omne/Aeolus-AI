@@ -1,5 +1,6 @@
 /** Admin panel of the docs page: who sees it and when, the text, the team, and old versions. */
 import { blocks, drawDiagram } from './blocks.js';
+import { cropPhoto } from './crop.js';
 import { adopt, merge } from './merge.js';
 import { Api, esc, timeName, toast } from './util.js';
 
@@ -153,7 +154,7 @@ async function clicks(e) {
     $(`[data-mv="${d.mv}"][data-id="${d.id}"]`)?.focus();
   }
   if (d.add) {
-    const x = { id: `section-${uid()}`, part: d.add, title: 'New section', label: '', lead: '', body: '', visual: null, diagram: '', hidden: false };
+    const x = { id: `section-${uid()}`, part: d.add, title: 'New section', label: '', lead: '', hook: '', body: '', visual: null, diagram: '', hidden: false };
     s.draft.sections.push(x); view = { kind: 'section', id: x.id }; changed(); show(); toForm();
     $('.adm-main [name=title]').select();
   }
@@ -224,6 +225,7 @@ function sectionView(el) {
   el.innerHTML = `<h1>Edit section</h1>
     ${x.part === 'pitch' ? `<label>Section name on the slide, such as Problem <input name="label" maxlength="30" value="${esc(x.label)}"></label>` : ''}<label>Title <input name="title" maxlength="140" value="${esc(x.title)}"></label>
     <label>The one idea, in one sentence <textarea name="lead" rows="2" maxlength="400">${esc(x.lead)}</textarea></label>
+    ${x.part === 'pitch' ? `<label>Question at the end. The next slide answers it <input name="hook" maxlength="140" value="${esc(x.hook || '')}"></label>` : ''}
     <div class="field"><span id="bodyLabel">Text</span><div class="tools" role="toolbar" aria-label="Text tools">${TOOLS.map(([c, t, n]) => `<button type="button" data-c="${c}" title="${n}" aria-label="${n}">${t}</button>`).join('')}
       <select aria-label="Insert a live number"><option value="">Live number…</option>${Object.entries(s.values).map(([k, v]) => `<option value="{{${k}}}">${esc(k)}: ${esc(v)}</option>`).join('')}</select></div>
     <div class="editor body" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="bodyLabel"></div></div>
@@ -264,7 +266,7 @@ function sectionView(el) {
 }
 
 function pageView(el) {
-  el.innerHTML = `<h1>Title and tagline</h1><label>Name <input name="title" maxlength="80" value="${esc(s.draft.title)}"></label><label>Tagline: what it does, in one sentence <textarea name="tagline" rows="2" maxlength="200">${esc(s.draft.tagline)}</textarea></label>`;
+  el.innerHTML = `<h1>Title and tagline</h1><label>Name <input name="title" maxlength="80" value="${esc(s.draft.title)}"></label><label>Tagline: what it does, in one sentence <textarea name="tagline" rows="2" maxlength="200">${esc(s.draft.tagline)}</textarea></label><label>Question on the cover. The first slide answers it <input name="hook" maxlength="140" value="${esc(s.draft.hook || '')}"></label>`;
   el.oninput = e => { s.draft[e.target.name] = e.target.value; changed(); };
 }
 
@@ -273,10 +275,10 @@ function teamView(el) {
   const { team } = s.draft;
   el.innerHTML = `<h1>Team</h1>${s.missing.length ? `<ul class="todo">${s.missing.map(m => `<li>${esc(m)}</li>`).join('')}</ul>` : ''}
     <label>Team name, if you have one <input name="teamName" maxlength="80" value="${esc(s.draft.teamName)}"></label>
-    ${team.map((m, i) => `<fieldset data-i="${i}"><legend>Member ${i + 1}</legend><div class="pic">${s.photos[m.photoId] ? `<img src="${esc(s.photos[m.photoId])}" alt="">` : '<span class="ini">?</span>'}<label class="b">Photo<input type="file" accept="image/jpeg,image/png,image/webp" hidden></label></div>
+    ${team.map((m, i) => `<fieldset data-i="${i}"><legend>Member ${i + 1}</legend><div class="pic">${s.photos[m.photoId] ? `<img src="${esc(s.photos[m.photoId])}" alt="">` : '<span class="ini">?</span>'}<label class="b">${m.photoId ? 'New photo' : 'Add photo'}<input type="file" accept="image/jpeg,image/png,image/webp" hidden></label>${s.photos[m.photoId] ? '<button type="button" class="b" data-crop>Move or zoom</button>' : ''}</div>
       <div><label>Full name <input name="name" maxlength="80" value="${esc(m.name)}"></label><label>Role <input name="role" maxlength="120" value="${esc(m.role)}"></label><label>University or company <input name="org" maxlength="200" value="${esc(m.org || '')}"></label><label>What they did <input name="work" maxlength="240" value="${esc(m.work || '')}"></label><label>Email, shown to visitors <input name="email" type="email" maxlength="254" value="${esc(m.email)}"></label>
       <p><button type="button" class="b" data-up aria-label="Move up">↑</button> <button type="button" class="b" data-down aria-label="Move down">↓</button> <button type="button" class="b is-danger" data-rm>Remove</button></p></div></fieldset>`).join('')}
-    <button type="button" class="b is-main" data-new>Add a member</button><p class="hint">Photos are cropped to the same square. Location data in the photo is removed.</p>`;
+    <button type="button" class="b is-main" data-new>Add a member</button><p class="hint">After you choose a photo you drag it until the face fits. To get back a part that was cut off, choose the photo again. Location data in the photo is removed.</p>`;
   el.oninput = e => {
     const i = e.target.closest('fieldset')?.dataset.i;
     if (e.target.type === 'file') return;
@@ -284,19 +286,26 @@ function teamView(el) {
     if (team.every(m => m.name.trim()) && [...el.querySelectorAll('[type=email]')].every(x => x.checkValidity())) changed();
     else { problem = 'Not saved yet: finish the name and the email'; frame(); }
   };
-  el.onchange = async e => {
-    if (e.target.type !== 'file' || !e.target.files[0]) return;
-    const m = team[e.target.closest('fieldset').dataset.i];
+  const setPhoto = async (m, from) => {
     try {
-      const res = await Api.fetch(`${A}/photos`, { method: 'POST', body: e.target.files[0], headers: { 'Content-Type': 'application/octet-stream' }, timeoutMs: 60_000 });
+      const square = await cropPhoto(from, m.name.split(' ')[0]);
+      if (!square) return;
+      const res = await Api.fetch(`${A}/photos`, { method: 'POST', body: square, headers: { 'Content-Type': 'application/octet-stream' }, timeoutMs: 60_000 });
       const out = await res.json();
       if (!res.ok) throw new Error(out.error?.message || 'The photo could not be used.');
       s.photos[out.id] = out.dataUrl; m.photoId = out.id; changed(); show();
     } catch (err) { fail(err); }
   };
+  el.onchange = e => {
+    const file = e.target.type === 'file' && e.target.files[0];
+    if (!file) return;
+    e.target.value = ''; // the same file can be chosen again
+    setPhoto(team[e.target.closest('fieldset').dataset.i], file);
+  };
   el.onclick = e => {
     const b = e.target.closest('button'), i = Number(e.target.closest('fieldset')?.dataset.i);
     if (!b) return;
+    if ('crop' in b.dataset) { setPhoto(team[i], s.photos[team[i].photoId]); return; }
     if ('new' in b.dataset) { team.push({ id: uid(), name: `Member ${team.length + 1}`, role: '', org: '', work: '', email: '', photoId: null }); }
     else if ('rm' in b.dataset) { if (!confirm(`Remove ${team[i].name}?`)) return; team.splice(i, 1); }
     else if ('up' in b.dataset && i > 0) team.splice(i - 1, 0, team.splice(i, 1)[0]);

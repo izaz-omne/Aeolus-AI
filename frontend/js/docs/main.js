@@ -22,6 +22,10 @@ function inner(s) {
 }
 const anchor = s => `<a class="anchor" href="#${s.id}" aria-label="Link to ${esc(s.title)}">#</a>`;
 
+/** Each slide ends with a question. The next slide starts with it, and its title is the answer. */
+const ask = (hook, next) => (hook && next ? `<p class="hook"><a href="#${next.id}">${esc(hook)}</a></p>` : '');
+const asked = (pitch, i, doc) => { const q = i ? pitch[i - 1].hook : doc.hook; return q ? `<em class="asked">${esc(q)}</em>` : ''; };
+
 /** Fill a block the first time it comes near the screen. */
 async function fill(el) {
   if (el.dataset.done) return el.dataset.done === '1' ? el.ready : undefined;
@@ -66,9 +70,9 @@ function draw() {
   $('parts').hidden = false; $('actions').hidden = false;
   root.innerHTML = `
     <section class="hero th th-night" id="cover"><div><p class="lockup">${LOGO}Aeolus AI</p><p class="deck-name">${DECK}</p><h1>${esc(doc.tagline)}</h1>${doc.teamName || doc.team.length ? `<div class="by">${doc.teamName ? `<b>${esc(doc.teamName)}</b>` : ''}<span>${doc.team.map(m => esc(m.name)).join(', ')}</span></div>` : ''}
-      <p class="go"><a class="b is-main" href="/dashboard">Live demo</a> <button type="button" class="b" data-present>Present the pitch</button> <a class="b" href="#part-proof">See the proof</a></p></div><div class="viz" data-visual="pitch-hero"></div></section>
+      <p class="go"><a class="b is-main" href="/dashboard">Live demo</a> <button type="button" class="b" data-present>Present the pitch</button> <a class="b" href="#part-proof">See the proof</a></p>${ask(doc.hook, pitch[0])}</div><div class="viz" data-visual="pitch-hero"></div></section>
     <nav class="index" aria-label="${DECK}">${chapters(pitch)}</nav>
-    <div class="deck" id="part-pitch">${pitch.map((s, i) => `<section class="slide th ${themeOf(s.id, i)}" id="${s.id}" data-section="${s.id}"><header><p class="no"><b>${i + 1}</b> ${esc(s.label)}</p><h2>${esc(s.title)}${anchor(s)}</h2></header>${s.id === 'demo' ? '<p class="live-link"><a class="b is-main" href="/dashboard" target="_blank" rel="noopener">Open the full platform</a></p>' : ''}${inner(s)}</section>`).join('')}</div>
+    <div class="deck" id="part-pitch">${pitch.map((s, i) => `<section class="slide th ${themeOf(s.id, i)}" id="${s.id}" data-section="${s.id}"><header><p class="no"><b>${i + 1}</b> <span>${esc(s.label)}</span>${asked(pitch, i, doc)}</p><h2>${esc(s.title)}${anchor(s)}</h2></header>${s.id === 'demo' ? '<p class="live-link"><a class="b is-main" href="/dashboard" target="_blank" rel="noopener">Open the full platform</a></p>' : ''}${inner(s)}${ask(s.hook, pitch[i + 1])}</section>`).join('')}</div>
     ${rest.length ? `<div class="docs"><details class="toc" ${innerWidth > 900 ? 'open' : ''}><summary>Sections</summary><nav aria-label="Sections">${rest.map(([p, name]) => `<b>${name}</b>${of(p).map(s => `<a href="#${s.id}">${esc(s.title)}</a>`).join('')}`).join('')}</nav></details>
       <div class="articles">${rest.map(([p, name]) => `<div class="part" id="part-${p}"><p class="part-name">${name}</p>${of(p).map(s => `<article id="${s.id}" data-section="${s.id}"><h2>${esc(s.title)}${anchor(s)}</h2>${inner(s)}</article>`).join('')}</div>`).join('')}</div></div>` : ''}`;
 
@@ -233,7 +237,7 @@ function startTalk() {
   const ids = ['cover', ...of('pitch').map(s => s.id)]; // the cover opens the talk and has no number
   const bar = document.createElement('div');
   bar.className = 'talk-bar';
-  bar.innerHTML = `<span class="deck-name-bar">${DECK}</span><span class="dots"></span><span class="clock" title="Click to restart the clock"><b>0:00</b></span><button type="button" class="b" data-t="-1" aria-label="Previous slide">←</button><button type="button" class="b" data-t="1" aria-label="Next slide">→</button><a class="b is-live" href="/dashboard" target="_blank" rel="noopener">Live demo</a><button type="button" class="b" data-t="end">Close</button>`;
+  bar.innerHTML = `<span class="deck-name-bar">${DECK}</span><span class="dots"></span><button type="button" class="b ask-next" data-t="1" hidden></button><span class="clock" title="Click to restart the clock"><b>0:00</b></span><button type="button" class="b" data-t="-1" aria-label="Previous slide">←</button><button type="button" class="b" data-t="1" aria-label="Next slide">→</button><a class="b is-live" href="/dashboard" target="_blank" rel="noopener">Live demo</a><button type="button" class="b" data-t="end">Close</button>`;
   document.body.append(bar);
   talk = { ids, at: 0, start: Date.now(), bar, y: scrollY };
   document.body.classList.add('is-talk');
@@ -256,6 +260,8 @@ async function slide() {
   for (const el of root.querySelectorAll('.slide, .hero')) { el.classList.toggle('is-now', el.id === id); if (el.id !== id) el.querySelectorAll('[data-visual]').forEach(v => v.stop?.()); }
   talk.bar.querySelector('.dots').textContent = talk.at ? `${talk.at} / ${list.length - 1}` : 'Cover';
   clock();
+  const q = talk.at ? page.doc.sections.find(s => s.id === id)?.hook : page.doc.hook, next1 = talk.bar.querySelector('.ask-next'); // the question stands in the bar, so it takes no room from the slide
+  next1.textContent = q || ''; next1.hidden = !q || talk.at === list.length - 1; talk.bar.classList.toggle('has-ask', !next1.hidden);
   const now = document.getElementById(id);
   now.scrollTop = 0;
   fit(now);

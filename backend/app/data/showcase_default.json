@@ -12,7 +12,8 @@
    "visual": "pitch-mix",
    "diagram": "",
    "hidden": false,
-   "label": "Background"
+   "label": "Background",
+   "hook": "We have a windy coast. So why not just build wind plants?"
   },
   {
    "id": "problem",
@@ -23,7 +24,8 @@
    "visual": "pitch-promise",
    "diagram": "",
    "hidden": false,
-   "label": "Problem"
+   "label": "Problem",
+   "hook": "Why did nobody see this before building?"
   },
   {
    "id": "barriers",
@@ -34,7 +36,8 @@
    "visual": "pitch-barriers",
    "diagram": "",
    "hidden": false,
-   "label": "The Problem We Solve"
+   "label": "The Problem We Solve",
+   "hook": "Can the first check be fast and cheap?"
   },
   {
    "id": "solution",
@@ -45,7 +48,8 @@
    "visual": "pitch-answer",
    "diagram": "",
    "hidden": false,
-   "label": "Solution"
+   "label": "Solution",
+   "hook": "Why does this have to happen now?"
   },
   {
    "id": "why-now",
@@ -56,7 +60,8 @@
    "visual": "pitch-clock",
    "diagram": "",
    "hidden": false,
-   "label": "Why Now"
+   "label": "Why Now",
+   "hook": "Four years. How do we find the right place in time?"
   },
   {
    "id": "demo",
@@ -67,7 +72,20 @@
    "visual": "wind-demo",
    "diagram": "",
    "hidden": false,
-   "label": "Product Demo"
+   "label": "Product Demo",
+   "hook": "The plant has a place. Does it help the country?"
+  },
+  {
+   "id": "site-to-grid",
+   "part": "pitch",
+   "title": "Yes. Every site closes a part of the gap",
+   "label": "From Site to Grid",
+   "lead": "One dashboard finds the place. The other shows what that place does for the country, and what the AI would add.",
+   "hook": "And if the wind blows at the wrong hour?",
+   "body": "<p>Both dashboards share one list: a site you build in the first appears in the second. The day is 23 September 2026, a windy one, so the wind helps more than on most days. All numbers are simulated on the real grid log. <a href=\"#planner-wind\">The whole year</a>.</p>",
+   "visual": "pitch-bridge",
+   "diagram": "",
+   "hidden": false
   },
   {
    "id": "planner",
@@ -78,7 +96,8 @@
    "visual": "grid-demo",
    "diagram": "",
    "hidden": false,
-   "label": "Demand Planner"
+   "label": "Demand Planner",
+   "hook": "Who needs this?"
   },
   {
    "id": "market",
@@ -89,7 +108,8 @@
    "visual": "pitch-demand",
    "diagram": "",
    "hidden": false,
-   "label": "Market Opportunity"
+   "label": "Market Opportunity",
+   "hook": "And who pays for it?"
   },
   {
    "id": "business-model",
@@ -100,7 +120,8 @@
    "visual": "pitch-prices",
    "diagram": "",
    "hidden": false,
-   "label": "Business Model"
+   "label": "Business Model",
+   "hook": "Nobody pays yet. Where do the first customers come from?"
   },
   {
    "id": "traction",
@@ -111,7 +132,8 @@
    "visual": "pitch-connect",
    "diagram": "",
    "hidden": false,
-   "label": "Traction"
+   "label": "Traction",
+   "hook": "Why would they choose us?"
   },
   {
    "id": "competition",
@@ -122,7 +144,8 @@
    "visual": "pitch-compare",
    "diagram": "",
    "hidden": false,
-   "label": "Competition"
+   "label": "Competition",
+   "hook": "What do we do that the others do not?"
   },
   {
    "id": "advantage",
@@ -133,7 +156,8 @@
    "visual": "pitch-nine",
    "diagram": "",
    "hidden": false,
-   "label": "Unique Advantage"
+   "label": "Unique Advantage",
+   "hook": "Where do we start?"
   },
   {
    "id": "go-to-market",
@@ -144,7 +168,8 @@
    "visual": "pitch-route",
    "diagram": "",
    "hidden": false,
-   "label": "Go-To-Market"
+   "label": "Go-To-Market",
+   "hook": "Who will do all this?"
   },
   {
    "id": "team",
@@ -155,7 +180,8 @@
    "visual": "team",
    "diagram": "",
    "hidden": false,
-   "label": "Team"
+   "label": "Team",
+   "hook": "How far can it go?"
   },
   {
    "id": "vision",
@@ -166,7 +192,8 @@
    "visual": "pitch-vision",
    "diagram": "",
    "hidden": false,
-   "label": "Vision"
+   "label": "Vision",
+   "hook": "What must Bangladesh know first?"
   },
   {
    "id": "thanks",
@@ -928,5 +955,6 @@
    "label": ""
   }
  ],
- "team": []
+ "team": [],
+ "hook": "How often does Bangladesh run short of electricity?"
 }

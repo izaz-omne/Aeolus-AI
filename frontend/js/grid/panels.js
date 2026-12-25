@@ -126,7 +126,7 @@ export function hourOnMap(plan, step, h) {
   if (step === 'usage') {
     if (!plan.usage) return out(real == null ? 'Not published yet' : `${num(real)} MW`, real == null ? 'The grid log runs a few hours late' : 'needed in this hour');
     const cut = plan.shed[h];
-    return out(`${num(real)} MW needed`, cut > 1 ? `${num(cut)} MW of it cut off, somewhere in the country` : 'No power cut in this hour', '#f0565b', cut > 1 ? 0.08 + 3 * cut / real : 0, cut > 1 ? 'is-bad' : 'is-good');
+    return out(`${num(real)} MW needed`, cut > 1 ? `${num(cut)} MW of it cut off, nationwide` : 'No power cut in this hour', '#f0565b', cut > 1 ? 0.08 + 3 * cut / real : 0, cut > 1 ? 'is-bad' : 'is-good');
   }
   if (step === 'forecast') { const f = (plan.sealed || plan.forecast)[h]; return out(`${num(f)} MW expected`, real == null ? 'The real use is not known yet' : `Real: ${num(real)} MW. Missed by ${num(100 * Math.abs(real - f) / real, 1)} %`, '#f2a04e', 0.1); }
   if (step === 'plan') return Math.abs(c) <= 5 ? out('Nothing moves', 'in this hour') : c < 0 ? out(`${num(-c)} MW of use waits`, 'and comes back at a better hour', '#f2a04e', 0.08 + 0.34 * -c / 900, 'is-down') : out(`${num(c)} MW of use comes back`, 'in this better hour', '#6ea2ff', 0.08 + 0.34 * c / 900, 'is-up');

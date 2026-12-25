@@ -68,7 +68,7 @@ The slide labels are the 14 pitch sections, not the judging points. *Answers to 
 - **The World Bank says Bangladesh has 0 GW at sea.** Its map counts only wind above 7 m/s. Ours is mostly 5 to 6.5. So the exact place and turbine decide if a farm can pay, and some places never will. That is why the first choice matters.
 - **Do 6 to 7 of 10 sites really fail?** It is an estimate from our research paper. We found no public source.
 - **WindAI sells a check for 49.99 dollars. Why you?** It checks a point that you give it. We search the whole sea, with storms, depth and borders, and show the cost in the same run. It learned from more than 300 farms, we from 30.
-- **Do all nine steps work?** Six are live. Three run in our lab. The lab version gives 181 GWh for Cox's Bazar, the real plant about 86. We found the main reason: one correction is multiplied twice. Counted once it gives 96. We do not use it until it is repaired and checked. Show *The nine-step method*.
+- **Do all nine steps work?** Six are live. Three run in our lab. The lab version gives 96 GWh for Cox's Bazar, the real plant about 86. An older version gave 181, because one correction was multiplied twice; we found and repaired it. One plant is not enough proof, so we do not use it live until it is checked on more. Show *The nine-step method*.
 - **Do the AI agents collect the wind data?** No. Our programs collect and check it first. The agents ask our tools for it. Only the forecast is asked live. Show *How the AI agents get and use the data*.
 
 - **Do you control the electricity?** No. The government and its grid company do. We work years earlier, when a plant is only an idea.

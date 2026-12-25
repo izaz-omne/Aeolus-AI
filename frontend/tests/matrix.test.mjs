@@ -85,7 +85,7 @@ test('the nine-step method is complete and says what is live and what is lab', (
   assert.equal(parts.length, 9);
   parts.forEach((x, i) => { assert.ok(x.startsWith(`${i + 1}: `)); for (const row of ['What goes in', 'Data source', 'What happens', 'AI', 'What comes out', 'Why it matters', 'In the live platform', 'In our lab']) assert.ok(x.includes(`<td>${row}</td>`), `step ${i + 1}: ${row}`); });
   for (const n of [3, 4, 9]) assert.equal(PARTS[`n${n}`][5], 'lab');
-  assert.match(s.body, /1,000 calculated examples/); assert.match(s.body, /multiplied twice/);
+  assert.match(s.body, /1,000 calculated examples/); const short = doc.sections.find(x => x.id === 'nine-steps').body; assert.match(short, /it now gives 96 GWh/); assert.match(short, /multiplied twice/);
 });
 
 test('the page shows which data each agent uses, with tools that exist', () => {

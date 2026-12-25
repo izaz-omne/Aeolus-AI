@@ -7,7 +7,7 @@ Checked on 26 December 2026.
 | Database | Neon, project `aeolus-planner`, Singapore, Postgres 18 | Filled with a copy of the local database. It is not connected to Git: the API on `main` uses it through `DATABASE_URL` |
 | Cache | Render Key Value `aeolus-planner-cache` | Runs |
 | API | Render service `aeolus-planner-api`: https://aeolus-planner-api.onrender.com | Runs |
-| Website | Vercel, https://aeolusai.vercel.app | Builds the branch `main` after every push |
+| Website | Vercel, https://aeolusai.vercel.app (project `aeolus-ai`, in the account of the repository's owner) | Builds the branch `main` after every push |
 
 The old API `aeolus-api` was not changed.
 

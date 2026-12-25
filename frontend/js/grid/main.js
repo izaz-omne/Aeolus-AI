@@ -266,7 +266,8 @@ function account() {
 
 /** On a slide: the slide says when to play, and the keys that turn the slides go back to it. */
 function onSlide() {
-  document.body.classList.add('is-slide');
+  document.body.classList.add('is-slide'); // grid.css hides the buttons that lead to the other dashboard
+  $('.brand').removeAttribute('href'); // a wrong click must not take the planner off the slide
   let first = true;
   addEventListener('message', async e => {
     const what = e.source === parent && e.origin === location.origin && e.data?.aeolusSlide;

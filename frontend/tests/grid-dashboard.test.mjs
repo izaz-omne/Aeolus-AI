@@ -71,3 +71,11 @@ test('both dashboards carry their names and lead to each other', () => {
   assert.match(planner, /<title>Grid Planner Dashboard/); assert.match(planner, /brand-sub">Grid Planner Dashboard/);
   assert.match(wind, /dash-switch[\s\S]{0,300}href="\/grid\/"/); assert.match(planner, /dash-switch[\s\S]{0,120}href="\/dashboard"/);
 });
+
+test('on a slide nothing leads away from the planner', () => {
+  assert.match(read('js/grid/main.js'), /\$\('\.brand'\)\.removeAttribute\('href'\)/);
+  assert.match(read('css/grid.css'), /\.is-slide a\[href="\/dashboard"\]\{display:none\}/);
+  // every other link opens a new tab
+  const links = [read('grid/index.html'), read('js/grid/sites.js'), read('js/grid/panels.js')].join(' ').match(/<a [^>]*href="[^"]*"[^>]*>/g);
+  for (const l of links) assert.match(l, /target="_blank"|href="\/dashboard"|class="brand"|aria-current|href="#/, l);
+});

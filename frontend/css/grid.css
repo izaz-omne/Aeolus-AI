@@ -184,7 +184,7 @@
 #toast{position:fixed;left:50%;bottom:28px;transform:translateX(-50%);z-index:60;max-width:min(460px,92vw);padding:10px 16px;border-radius:7px;background:#e9f0f4;color:#101828;font-size:13px;box-shadow:var(--shadow)}
 
 /* Inside a slide of /docs */
-.full-link{text-decoration:none}.gp:not(.is-slide) .full-link,.is-slide .dash-switch,.is-slide .topbar .icon-btn{display:none}
+.full-link{text-decoration:none}.gp:not(.is-slide) .full-link,.is-slide .dash-switch,.is-slide .topbar .icon-btn,.is-slide a[href="/dashboard"]{display:none}
 .is-slide .maplibregl-cooperative-gesture-screen{font-size:14px;padding:16px}
 
 @media (min-width:1600px){.gp{--rw:460px}.gp .panel.right .panel-scroll{width:459px}}

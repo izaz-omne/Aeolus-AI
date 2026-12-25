@@ -257,8 +257,32 @@ function fit(el) {
   for (let z = 0.95; el.scrollHeight > el.clientHeight + 2 && z >= 0.6; z -= 0.05) zoom(z);
 }
 function step(n) { const next = talk.at + n; if (next >= 0 && next < talk.ids.length) { talk.at = next; slide(); } }
+/** A link on a slide opens its section over the slide, so the talk goes on where it was. */
+function peek(id) {
+  const s = page.doc.sections.find(x => x.id === id), old = document.querySelector('.peek');
+  if (!s) return false;
+  const box = old || document.createElement('dialog');
+  box.className = 'peek'; box.setAttribute('aria-label', s.title);
+  box.innerHTML = `<div class="peek-top"><h2>${esc(s.title)}</h2><button type="button" class="b is-main" data-back>Back to the slide</button></div><div class="peek-in">${inner(s)}</div>`;
+  if (!old) {
+    document.body.append(box); box.showModal();
+    box.onclose = () => { box.querySelectorAll('[data-visual]').forEach(v => v.stop?.()); box.remove(); };
+    box.onclick = e => { if (e.target === box || e.target.closest('[data-back]')) box.close(); };
+  }
+  box.scrollTop = 0; box.querySelector('[data-back]').focus();
+  box.querySelectorAll('[data-visual],[data-diagram]').forEach(fill);
+  return true;
+}
+document.addEventListener('click', e => {
+  const a = talk && !e.ctrlKey && !e.metaKey && e.target.closest('.is-now a[href^="#"], .peek a[href^="#"]');
+  if (!a) return;
+  const id = a.getAttribute('href').slice(1), at = talk.ids.indexOf(id);
+  e.preventDefault();
+  if (at >= 0) { document.querySelector('.peek')?.close(); talk.at = at; slide(); } else peek(id);
+});
 function stopTalk() {
   if (!talk) return;
+  document.querySelector('.peek')?.close();
   clearInterval(talk.timer); talk.size?.disconnect(); talk.bar.remove();
   document.body.classList.remove('is-talk');
   root.querySelectorAll('.slide, .hero').forEach(el => { el.classList.remove('is-now'); el.style.zoom = ''; });
@@ -271,6 +295,7 @@ addEventListener('resize', () => { if (talk) fit(document.getElementById(talk.id
 document.addEventListener('keydown', e => {
   const typing = e.target.closest?.('input,textarea,select,[contenteditable]');
   if (talk) {
+    if (document.querySelector('.peek')) return; // Escape closes the section, the arrows scroll it
     if (e.key === 'Escape') stopTalk();
     else if (typing || e.defaultPrevented) return;
     else if (['ArrowRight', 'PageDown'].includes(e.key) || (e.key === ' ' && !e.target.closest('button'))) { e.preventDefault(); step(1); } else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); step(-1); }

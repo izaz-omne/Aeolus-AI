@@ -9,14 +9,14 @@ Two scripts: the 180-second pitch from the docs page, then the older wind-planni
 1. Open `/docs`, press **Admin**, sign in, and choose **On for everyone** (or today's dates).
 2. Open `/health` on the API, then load `/docs` once. On the free plan the first visit can take a minute.
 3. Open the demo once, so the first virtual plant is ready.
-4. Press **Present**. It opens on the cover (logo, name, team). Leave it on screen while people sit down. Press the right arrow to begin with slide 1. There are 15 slides after the cover; the last one says thank you and can stay on the screen during questions. Use the arrow keys. Click the clock to restart it when you begin to speak.
+4. Press **Present**. It opens on the cover (logo, name, team). Leave it on screen while people sit down. Press the right arrow to begin with slide 1. There are 15 slides after the cover; the last one says thank you and can stay on the screen during questions. Use the arrow keys. A link on a slide, such as *See the calculation*, opens over the slide; **Back to the slide** closes it. Click the clock to restart it when you begin to speak.
 
-Fourteen slides in 180 seconds is fast. Say one or two sentences on each, and give the time to the demo.
+Fifteen slides in 180 seconds is fast. Say one or two sentences on each, and give the time to the demo.
 
 | Time | Slide | Say | Do |
 |---|---|---|---|
 | 0:00 | 1 Background | "Of 1,000 units of our electricity, less than one comes from wind." | |
-| 0:06 | 2 Problem | "Our biggest wind plant makes 41 percent less than planned. A plant cannot be moved, so the first estimate matters." | |
+| 0:06 | 2 Problem | "The Cox's Bazar wind plant, our biggest, makes 41 percent less than planned. A plant cannot be moved, so the first estimate matters." | |
 | 0:16 | 3 The Problem We Solve | "Choosing a wind site is slow, costly and a guess. Experts do four jobs by hand, for weeks, for each place. So most places are never checked." | |
 | 0:28 | 4 Solution | "Aeolus AI answers all three. Seconds, not weeks. Under 10 dollars a check. Made for our coast. Watch." | Press **Search our sea now** |
 | 0:42 | 5 Why Now | "The target is 20 percent renewable by 2030. We are at 2. A wind farm needs about four years, so the site must be chosen now." | |
@@ -74,7 +74,9 @@ The slide labels are the pitch sections, not the judging points. *Answers to the
 - **Do you control the electricity?** No. The government and its grid company do. We work years earlier, when a plant is only an idea.
 - **Is this real?** The software and the wind data are real. The plants on the screen are virtual. There is no pilot or customer. Show *What we do not know yet*.
 - **Can a bank use it?** No. It is a first check. A bank needs a year of measured wind and an independent report.
-- **Why does Cox's Bazar make less than planned?** We do not know. The log shows only the output. It can be weak wind, repairs or a full grid.
+- **How do you get 41 percent?** The plan was 145.7 GWh a year (The Business Standard). The national log gives 86.2. The gap, 59.5, is 41 percent of the plan. Show *Cox's Bazar: how we get 41 %*; each step has its link.
+- **I read that 23 percent was expected.** Yes, an engineer of the plant said so in 2026 (The Daily Star). That is 121 GWh a year, and against it the plant makes 29 percent less. We use the 2024 plan because it is given in energy for a year. Both say the same: less than planned.
+- **Why does Cox's Bazar make less than planned?** It is not proven. The engineer says the wind was weaker in recent years. The log shows only the output, so repairs or a full grid are possible too.
 - **What is missing in the energy number?** Losses between turbines, in cables and during repairs. A real plant will make less.
 - **Is the build cost right for the sea?** The slider starts at what the Cox's Bazar plant on land cost. The sea costs more, so move it up.
 - **100 million dollars?** 2,500 large companies (45 million), 15,000 teams (36) and 5,500 regional studies a year (19). It needs many countries. It is a sum, not a forecast.

@@ -129,8 +129,8 @@ function route(el, { live }) {
 function promise(el, { live }) {
   const c = live.wind.check, n = 22, real = c.measured.gwhPerYear, hoped = c.plant.expectedGwhPerYear, turning = Math.round(n * real / hoped);
   const row = (on, d) => `<svg viewBox="0 0 1100 118" aria-hidden="true">${range(n).map(i => mill(26 + i * 49.8, 114, 0.86, i < on ? '' : 'ghost', d + i * 0.05)).join('')}</svg>`;
-  el.innerHTML = `<figure class="promise" role="img" aria-label="Cox's Bazar wind plant: ${num(hoped)} gigawatt hours a year expected, ${num(real)} made."><div><p><b>${count(hoped)} GWh</b> a year were expected</p>${row(n, 0.2)}</div><div class="real"><p><b>${count(real)} GWh</b> a year are really made</p>${row(turning, 1.4)}</div></figure>
-    <ul class="ready"><li><b>As if ${turning} of ${n} turbines worked</b><span>Cox's Bazar, our only large wind plant</span></li><li><b>About BDT ${num(Math.round((hoped - real) * c.plant.tariffUsdPerKwh * c.plant.bdtPerUsd / 10) * 10)} million a year</b><span>of electricity that is not made or sold</span></li><li><b>A plant cannot move</b><span>It stands there for 20 years or more</span></li></ul>`;
+  el.innerHTML = `<figure class="promise" role="img" aria-label="Cox's Bazar wind plant: ${num(hoped)} gigawatt hours a year planned, ${num(real)} made."><div><p><b>${count(hoped)} GWh</b> a year were planned at Cox's Bazar</p>${row(n, 0.2)}</div><div class="real"><p><b>${count(real)} GWh</b> a year are really made</p>${row(turning, 1.4)}</div></figure>
+    <ul class="ready"><li><b>As if ${turning} of ${n} turbines worked</b><span>Cox's Bazar, 60 MW, our largest wind plant</span></li><li><b>About BDT ${num(Math.round((hoped - real) * c.plant.tariffUsdPerKwh * c.plant.bdtPerUsd / 10) * 10)} million a year</b><span>of electricity that is not made or sold</span></li><li><b>A plant cannot move</b><span>It stands there for 20 years or more</span></li></ul>`;
 }
 
 // Business model: what a developer pays, before the big money is spent

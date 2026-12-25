@@ -3,6 +3,7 @@
  * Usage -> forecast -> plan -> savings. It only suggests. The government and its grid company decide.
  */
 import { Api, bdt, dayName, esc, hourName, hourRanges, num, timeName, toast } from './util.js';
+import { mountMeter } from './meter.js';
 import { KEY, loadAtlas, seaMap } from './wind.js';
 
 const STEPS = [
@@ -149,7 +150,7 @@ export function yearStrip({ days, economics: e, methods: { plan: p, rule: r, tim
   return `<div class="year-strip"><h4>The whole year, replayed: ${num(year.days)} days with ${num(year.windMw)} MW of virtual wind</h4>
     <table class="year-ways"><thead><tr><td></td><th scope="col">Off each day's highest hour, average</th><th scope="col">Days with a higher peak</th><th scope="col">Power cuts avoided*</th><th scope="col">If oil has no spare power</th></tr></thead><tbody>${row('Wind alone', 'wind')}${row('+ best simple rule', 'betterRule')}${row('+ monthly timetable', 'timetable')}${row('+ our planner, no AI', 'week')}${row('+ our normal plan', 'both', careful ? '' : 'is-plan')}${row('+ our careful plan', 'careful', careful ? 'is-plan' : '')}</tbody></table>
     <p class="small">* If oil plants can give a little more in those hours. If not, our normal plan makes the cuts worse. Then use the careful plan: it adds nothing in hours that had cuts the day before.</p>
-    <p><span class="extra">Fuel: BDT ${num(year.methods.wind.fuelSavedBdt / 1e9, 1)} billion less with wind, ${num(year.methods.both.fuelSavedBdt / 1e9, 1)} with our plan. </span>Moving use costs BDT ${num(money.moveSetupBdt / 1e9)} billion to set up: paid back in about <b>${num(money.movePaybackYears)} years</b>, with the careful plan ${num(year.carefulPlan.paybackYears)}, before payments to users. The wind farms themselves would cost BDT ${num(money.windBuildBdt / 1e9)} billion: about ${num(money.windPaybackYears)} years.</p>
+    <p><span class="extra">Fuel: BDT ${num(year.methods.wind.fuelSavedBdt / 1e9, 1)} billion less with wind, ${num(year.methods.both.fuelSavedBdt / 1e9, 1)} with our plan. </span>Moving use costs BDT ${num(money.moveSetupBdt / 1e9)} billion to set up: paid back in about <b>${num(money.movePaybackYears)} years</b>, with the careful plan ${num(year.carefulPlan.paybackYears)}, before interest and payments to users. The wind farms themselves would cost BDT ${num(money.windBuildBdt / 1e9)} billion: about ${num(money.windPaybackYears)} years.</p>
     <p>CO₂: wind alone saves ${num(1000 * Math.round(year.methods.wind.co2AvoidedT / 1000))} tonnes. Our plan leaves ${num(1000 * Math.round(year.methods.both.co2AvoidedT / 1000))}, because more people get power.</p>
     <p class="extra">The one highest hour of the year: ${num(year.highestHourMw.before)} MW, with wind ${num(year.highestHourMw.wind)}, with wind and plan <b>${num(year.highestHourMw.both)} MW</b>.</p>
     <p class="extra">Without new wind: <b>${num(p.peakCutMw)} MW</b> off the highest hour, a timetable ${num(t.peakCutMw)}, the fixed rule ${num(r.peakCutMw)}. There the set-up pays back in about ${num(e.paybackYears)} years, before payments to users. The best simple rule (not 5 pm to 1 am, use 2 am to 10 am) was chosen afterwards, with the year known. "No AI" means that the planner expects the average of the last 7 days.</p></div>`;
@@ -195,7 +196,7 @@ const SAID = { approved: 'Approved', rejected: 'Rejected', data_checked: 'Strang
 export function stateLine(log, plan) {
   const mine = log.decisions.find(d => d.planId === plan.planId);
   if (log.stopped) return '<strong>An operator has stopped all plans.</strong>';
-  return `${mine ? `<strong>${SAID[mine.decision]}</strong> by operator ${esc(mine.operator)}, ${timeName(mine.at)}.` : '<strong>Not approved.</strong> Only a signed-in operator can approve it.'} ${log.unchanged ? 'Every decision is logged; the log is unchanged.' : 'The log was changed. Do not trust it.'}`;
+  return `${mine ? `<strong>${SAID[mine.decision]}</strong> by operator ${esc(mine.operator)}, ${timeName(mine.at)}.` : '<strong>Not approved.</strong> Only a signed-in operator can approve it.'} ${log.unchanged ? (log.total ? 'Every decision is logged; the log is unchanged.' : 'Every decision will be logged; there is none yet.') : 'The log was changed. Do not trust it.'}`;
 }
 
 export function logBlock(log, plan, signedIn) {
@@ -246,14 +247,16 @@ export async function mountDemo(el) {
   let day = days.suggested.find(d => d.day === DEFAULT_DAY)?.day || days.days.at(-1), step = 'usage', plan = null, lang = 'bn', turn = 0, playing = 0;
   const usable = new Set(days.days);
 
-  el.innerHTML = `<div class="pick"><div class="seg" role="group" aria-label="Day"><button type="button" data-day="">Today, live</button>${days.suggested.map(d => `<button type="button" data-day="${d.day}" title="${esc(d.why)}">${dayName(d.day).replace(' 2026', '')}</button>`).join('')}</div>
+  el.innerHTML = `<div class="seg scale" role="group" aria-label="For whom"><button type="button" data-scale="" aria-pressed="true">The whole country</button><button type="button" data-scale="site" aria-pressed="false">One business</button></div>
+    <div class="pick"><div class="seg" role="group" aria-label="Day"><button type="button" data-day="">Today, live</button>${days.suggested.map(d => `<button type="button" data-day="${d.day}" title="${esc(d.why)}">${dayName(d.day).replace(' 2026', '')}</button>`).join('')}</div>
       <label class="other">Other day <input type="date" min="${days.days[0]}" max="${days.days.at(-1)}"></label>
       <label class="size">New wind farms at sea <output>${num(inputs.windMw)} MW</output><input type="range" min="0" max="${MAX_WIND}" step="${FARM_MW}" value="${inputs.windMw}" data-wind></label></div>
     <p class="why" data-why></p>
     <div class="steps" role="tablist" aria-label="Steps">${STEPS.map(([k, name, sub], i) => `<button type="button" role="tab" data-step="${k}"><i>${i + 1}</i><b>${name}</b><span>${sub}</span></button>`).join('')}</div>
     <div class="stage" role="tabpanel" aria-live="polite"></div>
     <p class="small sim-note"><b>A simulation.</b> Aeolus AI only suggests. The government and its grid company decide. Nothing is sent or switched.</p>
-    <div class="play"><button type="button" class="b is-main" data-play>Play the four steps</button><span class="small">Source: hourly log of Power Grid Bangladesh PLC</span></div>`;
+    <div class="play"><button type="button" class="b is-main" data-play>Play the four steps</button><span class="small">Source: hourly log of Power Grid Bangladesh PLC</span></div>
+    <div class="demo" data-meter></div>`;
   const stage = el.querySelector('.stage'), playBtn = el.querySelector('[data-play]');
 
   function draw() {
@@ -329,6 +332,12 @@ export async function mountDemo(el) {
   el.addEventListener('click', e => {
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.scale != null) {
+      stop(); el.classList.toggle('is-site', !!b.dataset.scale);
+      for (const s of el.querySelectorAll('[data-scale]')) s.setAttribute('aria-pressed', String(s === b));
+      const site = el.querySelector('[data-meter]');
+      if (b.dataset.scale) site.childElementCount ? site.show(step) : mountMeter(site, step);
+    }
     if (b.dataset.step) { stop(); step = b.dataset.step; draw(); }
     if (b.dataset.day != null) { stop(); day = b.dataset.day; el.querySelector('[type=date]').value = ''; load(); }
     if (b.dataset.lang) { lang = b.dataset.lang; draw(); }

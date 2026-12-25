@@ -248,7 +248,7 @@ async function slide() {
   fit(now);
   await Promise.all([...now.querySelectorAll('[data-visual],[data-diagram]')].map(fill));
   if (talk && talk.ids[talk.at] === id) { fit(now); now.classList.add('is-near'); enter(now); }
-  if (talk) { talk.size?.disconnect(); talk.size = new ResizeObserver(() => { if (talk) fit(now); }); now.querySelectorAll('.stage').forEach(el => talk.size.observe(el)); }
+  if (talk) { talk.size?.disconnect(); talk.size = new ResizeObserver(() => { if (talk) fit(now); }); now.querySelectorAll('.stage, .demo').forEach(el => talk.size.observe(el)); }
   const next = document.getElementById(list[talk ? talk.at + 1 : -1]);
   next?.querySelectorAll('[data-visual],[data-diagram]').forEach(fill);
 }

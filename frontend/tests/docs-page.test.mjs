@@ -5,6 +5,7 @@ import { test } from 'node:test';
 import { blocks } from '../js/docs/blocks.js';
 import { advice, legend, lineChart, logBlock, longest, stateLine, yearStrip } from '../js/docs/demo.js';
 import { company, monthly } from '../js/docs/grid.js';
+import { gridStep, meterChart, panel, worth } from '../js/docs/meter.js';
 import { PITCH, shares, themeOf } from '../js/docs/pitch.js';
 import { PITCH_WIND } from '../js/docs/pitch-wind.js';
 import { caseGrid, layoutPlan } from '../js/docs/plant.js';
@@ -147,6 +148,18 @@ test('everybody can read the decision log, only an operator gets the buttons', (
   assert.match(logBlock(log, plan, false), /This plan: <strong>approved/); assert.match(logBlock({ ...log, unchanged: false }, plan, false), /Do not trust/);
   assert.match(stateLine(log, plan), /Approved<\/strong> by operator/); assert.match(stateLine({ ...log, decisions: [] }, plan), /Not approved/); assert.match(stateLine({ ...log, stopped: true }, plan), /stopped all plans/);
   assert.match(logBlock({ ...log, stopped: true }, plan, true), /data-decide="approved" disabled/); assert.match(logBlock({ ...log, decisions: [] }, plan, false), /only a suggestion/);
+});
+
+test('one business gets the same four steps, and the tool also says when it is not worth it', () => {
+  const day = { date: '2011-12-30', usage: flat(300), forecast: flat(290), after: flat(300), limitKw: 340, savedBdt: 700, billBdt: 80000, way: 'x' };
+  const site = { name: '<b>Shop</b>', days: 337, meanKw: 300, sharePct: 10, tariff: { name: 'Factory, 11 kV', peak: 16.06, offPeak: 11.56 }, day, checks: ['All work is done'], forecasts: [{ name: 'AI', missPct: 5 }, { name: 'Yesterday', missPct: 6 }],
+    next: { date: '2011-12-31', forecast: flat(300), change: flat(0).map((_, h) => (h === 18 ? -30 : h === 10 ? 30 : 0)), needsPerson: false, warnings: [] }, savings: { billMonthBdt: 3e6, savedMonthBdt: 30000, savedPct: 1, feeMonthBdt: 6000, leftMonthBdt: 24000, paybackMonths: 21, daysPushedAboveLimit: 0 } };
+  const known = { taught: 110, unseen: 45, aiBestOn: 42, missPct: { ai: 5.1, yesterday: 6.1, week: 7.4, fourWeeks: 6.9, sevenDays: 5.9 } };
+  const all = ['usage', 'forecast', 'plan', 'savings'].map(s => meterChart(site, s) + panel(site, s, known, '')).join('');
+  assert.doesNotMatch(all, /NaN|undefined|<b>Shop/); assert.match(all, /never seen/); assert.match(all, /The owner decides/); assert.match(all, /It is not measured/); assert.match(all, /5\.9 %/);
+  assert.match(worth(site.savings)[1], /^Worth it/); assert.match(worth({ ...site.savings, leftMonthBdt: 400 })[1], /Hardly/); assert.match(worth({ ...site.savings, leftMonthBdt: -5 })[1], /Not worth/);
+  assert.match(panel({ ...site, next: { ...site.next, needsPerson: true, warnings: ['Strange.'] } }, 'plan', known, ''), /Check the meter first/);
+  assert.equal(gridStep(594), 200); assert.equal(gridStep(41), 10);
 });
 
 test('the virtual plant is drawn turbine by turbine, and the nine cases say what pays', () => {

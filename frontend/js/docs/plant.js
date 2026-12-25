@@ -29,8 +29,9 @@ export function caseGrid(p) {
 export async function plantBuilder(el, { live }) {
   const real = live.wind.check, owner = real.plant, turbines = live.wind.turbines;
   const paid = { capex: Math.round(owner.costMillionUsd * owner.bdtPerUsd / owner.capacityMw), price: Math.round(owner.tariffUsdPerKwh * owner.bdtPerUsd * 10) / 10 };
-  const ask = { model: 'g36', count: 30, capexBdtPerMw: paid.capex * 1e6, tariffBdtPerMwh: paid.price * 1000 };
-  let step = 'place', priority = 'balanced', at = 0, found = null, plant = null, turn = 0, timer = 0;
+  const sea = live.grid ? Math.round(live.grid.year.economics.windBuildBdt / live.grid.year.windMw / 1e6) : paid.capex; // million BDT per MW, world average at sea
+  const ask = { model: 'g62', count: 17, capexBdtPerMw: sea * 1e6, tariffBdtPerMwh: paid.price * 1000 };
+  let step = 'place', priority = 'balanced', at = 0, found = null, plant = null, turn = 0, timer = 0, own = false; // own: the visitor chose turbines, so the advice of the search no longer replaces them
   el.innerHTML = `<div class="demo finder"><div class="steps" role="tablist">${STEPS.map(([k, n, t], i) => `<button type="button" role="tab" data-s="${k}" aria-selected="${!i}"><i>${i + 1}</i><b>${n}</b><span>${t}</span></button>`).join('')}</div>
     <div class="stage"><div class="see"><div class="m"></div>${KEY}</div><div class="side" aria-live="polite"><p class="wait">Loading…</p></div></div><p class="small screening">A virtual plant. For a first check only, not for a bank. Nothing is saved.</p></div>`;
   const atlas = await loadAtlas(), side = el.querySelector('.side'), map = el.querySelector('.m');
@@ -49,10 +50,10 @@ export async function plantBuilder(el, { live }) {
     money: p => `<div class="tiles"><div class="tile"><b>BDT ${num(p.money.physics.breakEvenBdtPerKwh, 1)}</b><span>price it needs per unit (kWh), careful physics</span></div><div class="tile is-good"><b>BDT ${num(p.money.ai.breakEvenBdtPerKwh, 1)}</b><span>price it needs, AI upper estimate</span></div></div>
       <label class="slide"><span>Sale price per unit</span><output>BDT ${num(ask.tariffBdtPerMwh / 1000, 1)}</output><input type="range" min="5" max="30" step="0.1" value="${ask.tariffBdtPerMwh / 1000}" data-in="price"></label>
       <label class="slide"><span>Build cost per MW</span><output>${bdt(ask.capexBdtPerMw)}</output><input type="range" min="120" max="700" step="1" value="${ask.capexBdtPerMw / 1e6}" data-in="capex"></label>
-      ${caseGrid(p)}<p class="small">${bdt(p.costBdt)} to build. Both sliders start at what the Cox's Bazar plant on land was paid (<a href="${esc(owner.url)}" target="_blank" rel="noopener noreferrer">${esc(owner.source)}</a>). Building at sea costs more: move the second slider up.</p>`,
+      ${caseGrid(p)}<p class="small">${bdt(p.costBdt)} to build. The cost starts at the <a href="#planner-cost">world average at sea</a>; Cox's Bazar on land cost BDT ${num(paid.capex)} million per MW. The price is what that plant is paid (<a href="${esc(owner.url)}" target="_blank" rel="noopener noreferrer">${esc(owner.source)}</a>).</p>`,
     decision: p => {
       const [tone, head, why] = verdict({ physics: { bdtPerKwh: p.money.physics.breakEvenBdtPerKwh }, ai: { bdtPerKwh: p.money.ai.breakEvenBdtPerKwh } }, ask.tariffBdtPerMwh / 1000);
-      return `<div class="verdict is-${tone}"><h4>${head}</h4><p>${why}</p></div>${p.warnings.length ? `<p class="own"><strong>Careful:</strong> ${p.warnings.map(esc).join(' ')}</p>` : ''}<p><strong>${esc(p.name)}</strong>, ${num(p.yield.capacityMw)} MW, ${num(p.yield.physicsMwh / 1000)} to ${num(p.yield.aiMwh / 1000)} GWh a year. It needs BDT ${num(p.money.ai.breakEvenBdtPerKwh, 1)} to ${num(p.money.physics.breakEvenBdtPerKwh, 1)} per unit; the sale price is BDT ${num(ask.tariffBdtPerMwh / 1000, 1)}.</p><h4>What people still do before anyone builds</h4><ul class="todo-list"><li>Measure the wind for at least one year</li><li>Test the seabed; check ships, fishing and nature</li><li>Agree the grid connection with the government</li></ul><p><a class="b is-main" href="/dashboard">Open the full app</a></p>`;
+      return `<div class="verdict is-${tone}"><h4>${head}</h4><p>${why}</p></div>${p.warnings.length ? `<p class="own"><strong>Careful:</strong> ${p.warnings.map(esc).join(' ')}</p>` : ''}<p><strong>${esc(p.name)}</strong>, ${num(p.yield.capacityMw)} MW, ${num(p.yield.physicsMwh / 1000)} to ${num(p.yield.aiMwh / 1000)} GWh a year (${num(p.yield.physicsPct)} to ${num(p.yield.aiPct)} % of full power; the real Cox's Bazar plant: ${num(real.realPct)} %). It needs BDT ${num(p.money.ai.breakEvenBdtPerKwh, 1)} to ${num(p.money.physics.breakEvenBdtPerKwh, 1)} per unit; the sale price is BDT ${num(ask.tariffBdtPerMwh / 1000, 1)}. Losses between turbines and in cables come on top.</p><h4>What people still do before anyone builds</h4><ul class="todo-list"><li>Measure the wind for at least one year</li><li>Test the seabed; check ships, fishing and nature</li><li>Agree the grid connection with the government</li></ul><p><a class="b is-main" href="/dashboard">Open the full app</a></p>`;
     },
   };
 
@@ -61,10 +62,10 @@ export async function plantBuilder(el, { live }) {
     side.innerHTML = panels[step](plant);
     side.querySelectorAll('.places button').forEach(b => { b.onclick = () => choose(Number(b.dataset.i)); });
     side.querySelectorAll('[data-p]').forEach(b => { b.onclick = () => { priority = b.dataset.p; search(`[data-p=${priority}]`); }; });
-    side.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => { ask.model = b.dataset.m; evaluate({}, `[data-m=${ask.model}]`); }; });
+    side.querySelectorAll('[data-m]').forEach(b => { b.onclick = () => { own = true; ask.model = b.dataset.m; evaluate({}, `[data-m=${ask.model}]`); }; });
     side.querySelectorAll('input[data-in]').forEach(input => { input.oninput = () => {
       const k = input.dataset.in, v = Number(input.value), text = { count: num(v), price: `BDT ${num(v, 1)}`, capex: bdt(v * 1e6) }[k];
-      if (k === 'count') ask.count = v; else if (k === 'price') ask.tariffBdtPerMwh = Math.round(v * 1000); else ask.capexBdtPerMw = v * 1e6;
+      if (k === 'count') { own = true; ask.count = v; } else if (k === 'price') ask.tariffBdtPerMwh = Math.round(v * 1000); else ask.capexBdtPerMw = v * 1e6;
       input.previousElementSibling.textContent = text;
       clearTimeout(timer); timer = setTimeout(() => evaluate({}, `[data-in=${k}]`), 180);
     }; });
@@ -83,12 +84,15 @@ export async function plantBuilder(el, { live }) {
       side.insertAdjacentHTML('afterbegin', `<p class="err" role="alert">${esc(err.message.replace(/^(lat|lon): /, ''))}</p>`);
     }
   }
-  const choose = (i, focus = `[data-i="${i}"]`) => evaluate({ ...found.places[i], i }, focus);
+  const choose = (i, focus = `[data-i="${i}"]`) => { const q = found.places[i]; if (!own) { ask.model = q.turbineId; ask.count = q.turbines; } return evaluate({ ...q, i }, focus); };
   async function search(focus) {
+    const mine = ++turn; // an older, slower answer must not replace a newer one
     try {
-      found = await Api.post('/site-design/try', { targetMw: Math.min(280, Math.max(10, mw())), priority }, { auth: false });
+      const got = await Api.post('/site-design/try', { targetMw: own ? Math.min(280, Math.max(10, mw())) : 100, priority }, { auth: false });
+      if (mine !== turn) return;
+      found = got;
       await choose(0, focus || null); // the first load moves no focus
-    } catch (err) { side.innerHTML = `<p class="err">${esc(err.message)}</p>`; }
+    } catch (err) { if (mine === turn) side.innerHTML = `<p class="err">${esc(err.message)}</p>`; }
   }
   el.querySelector('.steps').onclick = e => { const b = e.target.closest('[data-s]'); if (!b || !plant) return; step = b.dataset.s; el.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-selected', x === b)); show(); };
   await search();

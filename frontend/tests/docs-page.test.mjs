@@ -70,7 +70,7 @@ test('shares add up exactly, also for tiny parts', () => {
 
 test('pitch figures draw the numbers of the server, and never print NaN', () => {
   const cutGwh = Array.from({ length: 357 }, (_, i) => (i % 9 ? 1 : i % 2 ? null : 0));
-  const live = { grid: { alone: { cutDays: 246, days: 340 }, facts: { ...JSON.parse(readFileSync(new URL('../../backend/app/data/demand_assumptions.json', import.meta.url), 'utf8')).facts, eveningTk: 14.14, otherTk: 10.18 },
+  const live = { grid: { alone: JSON.parse(readFileSync(new URL('../../backend/app/data/demand_backtest.json', import.meta.url), 'utf8')), facts: { ...JSON.parse(readFileSync(new URL('../../backend/app/data/demand_assumptions.json', import.meta.url), 'utf8')).facts, eveningTk: 14.14, otherTk: 10.18 },
     picture: { perThousand: { gas: 377.29, liquid: 97.28, coal: 344.7, hydro: 8.52, solar: 12.9, wind: 0.8, nuclear: 0.09, imports: 158.41 }, monthPeakMw: [11976, 12997, 14955, 16802, 17592, 18255, 17229, 18995, 18460, 18179, 16316, 12503], cutGwh },
     business: JSON.parse(readFileSync(new URL('../../backend/app/data/demand_assumptions.json', import.meta.url), 'utf8')).business,
     year: { ...JSON.parse(readFileSync(new URL('../../backend/app/data/demand_wind_backtest.json', import.meta.url), 'utf8')) } },
@@ -137,8 +137,8 @@ test('the demand planner is always called a simulation, and the government decid
   assert.equal(slide.visual, 'grid-demo'); assert.match(slide.lead, /simulation/i); assert.match(slide.lead, /government decides/i);
   for (const id of ['planner-scope', 'planner-test', 'planner-wind', 'planner-safety']) assert.match(JSON.stringify(find(id)), /simulat/i, id);
   assert.match(find('planner-scope').body, /connected to no meter, switch or power plant/); assert.match(find('planner-test').body, /more<\/strong> fuel/);
-  const strip = yearStrip({ days: 340, methods: { plan: { peakCutMw: 463, worsePeakDays: 5 }, rule: { peakCutMw: 48, worsePeakDays: 143 } } }, { days: 335, windMw: 1000, methods: { both: { outageAvoidedPct: 27.6 } } });
-  assert.match(strip, /463 MW/); assert.match(strip, /28 %/); assert.match(strip, /not a year/); assert.match(strip, /more fuel/);
+  const strip = yearStrip({ days: 340, economics: { paybackYears: 6.2, paybackLowYears: 2.2, paybackHighYears: 12.5 }, methods: { plan: { peakCutMw: 463, worsePeakDays: 5 }, timetable: { peakCutMw: 442 }, rule: { peakCutMw: 48, worsePeakDays: 143 } } }, { days: 335, windMw: 1000, outageGwh: 3665.6, highestHourMw: { before: 18995, wind: 18732, both: 18242 }, noSpareOilGwh: { wind: 818.2, rule: 698.3, betterRule: 696.1, timetable: 675.8, both: 680.3 }, economics: { windBuildBdt: 350e9, windPaybackYears: 19.5, moveSetupBdt: 25.8e9, movePaybackYears: 6.1 }, range: { outageAvoidedPct: [21.6, 36.2] }, methods: Object.fromEntries(['wind', 'betterRule', 'timetable', 'both'].map((k, i) => [k, { fuelSavedBdt: 10e9, outageAvoidedPct: [22.3, 24.6, 27.8, 27.6][i], peakCutMw: 658, worsePeakDays: i }])) });
+  assert.match(strip, /463 MW/); assert.match(strip, /27.6 %<\/td><td>18.6 %/); assert.match(strip, /makes the cuts worse/); assert.doesNotMatch(strip, /NaN|undefined/); assert.match(strip, /before payments to users/); assert.match(strip, /350 billion/);
 });
 
 test('the virtual plant is drawn turbine by turbine, and the nine cases say what pays', () => {
@@ -168,7 +168,7 @@ test('Present always shows the whole deck', () => {
 
 test('numbers we could not confirm are named as estimates on the page', () => {
   const body = id => doc.sections.find(s => s.id === id).body, check = body('claims-check');
-  assert.match(check, /no public source/); assert.match(check, /World Bank map says 0 GW/); assert.match(body('market'), /our estimate/); assert.match(body('barriers'), /estimates/); assert.match(body('nine-steps'), /far too high/);
+  assert.match(check, /no public source/); assert.match(check, /World Bank map says 0 GW/); assert.match(body('market'), /our estimate/); assert.match(body('barriers'), /an estimate from our research paper/); assert.match(body('nine-steps'), /far too high/);
 });
 
 test('the first menu entry is the YC pitch deck, with our logo beside the name', () => {
@@ -183,7 +183,13 @@ test('the solution slide answers the three problems in the same order, and doubt
   last = 0; for (const name of ['Slow', 'Costly', 'A guess']) { const i = solution.indexOf(`was('${name}'`); assert.ok(i > last, name); last = i; }
   assert.equal(problem.split("'Why'").length, 4); assert.equal(problem.split("'Leads to'").length, 4); assert.equal(solution.split("'How'").length, 4);
   const check = doc.sections.find(s => s.id === 'claims-check').body;
-  for (const text of [/80 to 120 weeks/, /Hundreds of thousands of dollars/, /No public tool/, /Under 10 dollars/]) assert.match(check, text);
+  for (const text of [/40 to 120 weeks/, /Hundreds of thousands of dollars/, /No public tool/, /About 10 dollars/]) assert.match(check, text);
+});
+
+test('the deck compares like with like, and the page says how little of the planner is AI', () => {
+  const code = readFileSync(new URL('../js/docs/pitch-wind.js', import.meta.url), 'utf8'), body = id => doc.sections.find(s => s.id === id).body;
+  assert.doesNotMatch(code, /\$15,000|\$300,000|80 to 120/); assert.match(body('barriers'), /15,000 to 50,000 dollars/);
+  assert.match(body('planner-test'), /without AI/); assert.match(body('planner-test'), /The AI forecast adds little here/); assert.match(body('planner-test'), /One timetable a month is nearly enough/); assert.match(body('limits'), /the AI forecast adds little/);
 });
 
 test('two people can edit the page at once: both changes are kept', () => {
@@ -193,6 +199,22 @@ test('two people can edit the page at once: both changes are kept', () => {
   const newest = D('B', [S('a', 'a'), S('b', 'b'), S('c', 'theirs'), S('d', 'd')]);
   const out = merge(base, mine, newest);
   assert.equal(out.title, 'B'); assert.deepEqual(out.sections.map(x => `${x.id}:${x.title}`), ['a:mine', 'new:n', 'c:theirs', 'd:d']); assert.equal(out.team[0].title, 'Me');
+});
+
+test('two people change the same section: each keeps the fields they changed', () => {
+  const D = s => ({ title: '', tagline: '', teamName: '', sections: [s], team: [] }), was = { id: 'a', title: 't', body: 'b', hidden: false };
+  const out = merge(D(was), D({ ...was, body: 'mine' }), D({ ...was, title: 'theirs', hidden: true }));
+  assert.deepEqual(out.sections, [{ id: 'a', title: 'theirs', body: 'mine', hidden: true }]);
+});
+
+test('a figure that reads wind and planner numbers waits for both', () => {
+  const read = f => readFileSync(new URL(`../js/docs/${f}.js`, import.meta.url), 'utf8');
+  for (const [file, names] of [['pitch-wind', ['pitch-answer', 'pitch-connect', 'pitch-thanks']], ['pitch', ['pitch-city']], ['grid', ['grid-problem']]]) for (const n of names) assert.match(read(file), new RegExp(`\\['${n}'.*\\['grid', 'wind'\\]\\]`), n);
+});
+
+test('the admin panel is not drawn over by the public page', () => {
+  const code = readFileSync(new URL('../js/docs/main.js', import.meta.url), 'utf8');
+  assert.ok(code.indexOf("'visibilitychange'") > code.indexOf("query.has('edit')"));
 });
 
 test('after a save the open form still holds the same objects, so what is typed next is not lost', () => {

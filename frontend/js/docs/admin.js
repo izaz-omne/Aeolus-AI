@@ -20,9 +20,9 @@ const uid = () => Math.random().toString(36).slice(2, 10);
 export async function start(el) {
   root = el; document.body.classList.add('is-admin'); document.title = 'Edit the docs page | Aeolus AI';
   addEventListener('beforeunload', e => { if (isDirty) e.preventDefault(); });
+  setInterval(follow, LOOK_MS); document.addEventListener('visibilitychange', follow); // it waits until someone is signed in
   if (!Api.signedIn) return login();
   await open();
-  setInterval(follow, LOOK_MS); document.addEventListener('visibilitychange', follow);
 }
 
 function login(note = '') {
@@ -162,7 +162,7 @@ async function publish() {
   if (!await save()) return;
   clearLive();
   const note = prompt('What changed? This line is shown in the changelog.', '');
-  if (note === null) return;
+  if (note === null) { if (auto && s.unpublishedChanges) goLive(); frame(); return; }
   try { take(await Api.post(`${A}/publish`, { revision: s.revision, note: note.trim() })); tell(); frame(); show(); toast(`Version ${s.publishedVersion} is published.${s.access.isOpen ? '' : ' Visitors see it once the page is on.'}`); } catch (err) { fail(err); }
 }
 
@@ -253,7 +253,7 @@ function sectionView(el) {
     keep();
   };
   tools.querySelector('select').onchange = e => { editor.focus(); document.execCommand('insertText', false, e.target.value); e.target.value = ''; keep(); };
-  el.querySelector('[data-del]').onclick = () => { if (confirm(`Delete "${x.title}" from the draft? Published versions keep it.`)) { s.draft.sections = s.draft.sections.filter(y => y !== x); view = { kind: 'access' }; changed(); show(); } };
+  el.querySelector('[data-del]').onclick = () => { if (confirm(`Delete "${x.title}" for good? To only take it off the page, close this and hide it.`)) { s.draft.sections = s.draft.sections.filter(y => y !== x); view = { kind: 'access' }; changed(); show(); } };
 }
 
 function pageView(el) {

@@ -56,7 +56,7 @@ To go back: Vercel's Instant Rollback returns to the previous deployment.
 Render's free plan has no shell, so run it here. Use the Neon connection string. Close this terminal afterwards.
 
 ```powershell
-cd "E:\1. WindAI\backend"
+cd "<project folder>\backend"
 ```
 ```powershell
 $env:DATABASE_URL = "PASTE_THE_NEON_ADDRESS"

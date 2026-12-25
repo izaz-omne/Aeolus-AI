@@ -1,5 +1,7 @@
 # n8n to Telegram: Pallab's guide (local, no repo code)
 
+> **This is a second, hand-built workflow that we did not test again.** The tested one, with its ready file, is in [backend/docs/N8N_GUIDE.md](backend/docs/N8N_GUIDE.md).
+
 **Goal:** a workflow that wakes the live AEOLUS API, logs in, ranks the Bangladesh sites, gets physics and ML yield plus an AI summary for the top site, and sends one message to Telegram. It runs on your laptop in Docker and calls `https://aeolus-api.onrender.com`. Cost: $0.
 
 **Do this after the backend steps PB1 to PB4 are merged and deployed, or earlier if you want: it only uses endpoints that already exist.** Do one part at a time and stop when something does not match.

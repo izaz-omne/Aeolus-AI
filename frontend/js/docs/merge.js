@@ -1,6 +1,9 @@
 /** Two people (or two tabs) can change the docs page at once. These helpers keep both changes. */
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
+/** One section or person changed by both: my fields that I changed, their fields otherwise. */
+const fields = (base, mine, newest) => ({ ...newest, ...Object.fromEntries(Object.entries(mine).filter(([k, v]) => !same(v, base[k]))) });
+
 /** `mine` and `newest` both began as `base`. What I changed wins; everything else comes from the newest. */
 export function merge(base, mine, newest) {
   const out = structuredClone(newest);
@@ -12,7 +15,7 @@ export function merge(base, mine, newest) {
     mine[list].forEach((x, i) => {
       if (same(x, was.get(x.id))) return;
       const at = out[list].findIndex(y => y.id === x.id);
-      if (at >= 0) out[list][at] = x;
+      if (at >= 0) out[list][at] = was.has(x.id) ? fields(was.get(x.id), x, out[list][at]) : x;
       else { const before = out[list].findIndex(y => y.id === mine[list][i - 1]?.id); out[list].splice(before < 0 ? out[list].length : before + 1, 0, x); }
     });
     const order = l => l[list].map(x => x.id);

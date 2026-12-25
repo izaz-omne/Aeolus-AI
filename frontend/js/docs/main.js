@@ -87,19 +87,22 @@ function closed(details) {
   root.innerHTML = `<section class="closed"><h1>Not available</h1><p>${details?.opensAt ? `This page opens on ${timeName(details.opensAt)}, Bangladesh time.` : 'This page is closed right now.'}</p><p><a class="b" href="/">Go to the Aeolus AI home page</a> <a class="b" href="/dashboard">Open the app</a></p></section>`;
 }
 
-async function load() {
+/** `quiet`: an update of a page that is already open. If it fails, the open page stays. */
+async function load(quiet = false) {
   try {
     page = await Api.get(isPreview ? '/showcase/admin/preview' : '/showcase', isPreview ? {} : { auth: false });
   } catch (err) {
-    if (err.code === 'SHOWCASE_CLOSED') return closed(err.details);
+    if (err.code === 'SHOWCASE_CLOSED') { closed(err.details); return false; }
+    if (quiet && page) return false;
     root.innerHTML = `<section class="closed"><h1>${isPreview && err.status === 401 ? 'Sign in first' : 'The page could not be loaded'}</h1><p>${esc(err.message)}</p><p><button type="button" class="b is-main" id="retry">Try again</button></p></section>`;
     $('retry').onclick = () => { root.innerHTML = '<p class="wait">Loading…</p>'; load(); };
-    return;
+    return false;
   }
   mark = isPreview ? mark : stamp(page.version, page.publishedAt);
   if (isPreview) { $('previewNote').hidden = false; $('previewNote').textContent = 'Preview of the draft. Visitors do not see this version.'; }
   draw();
   if (!isPreview) { clearInterval(refreshTimer); refreshTimer = setInterval(refresh, REFRESH_MS); }
+  return true;
 }
 
 /** A new version, a changed draft in the preview, or the page being opened or closed: show it without a reload. */
@@ -112,9 +115,9 @@ async function look() {
     let now;
     if (isPreview) { const s = await Api.get('/showcase/admin/state'); now = stamp(s.revision); } else { const s = await Api.get('/showcase/version', { auth: false }); now = stamp(s.version, s.publishedAt); }
     if (now !== mark && !talk) {
-      const first = !mark, y = scrollY;
-      mark = now;
-      if (!first) { await load(); scrollTo({ top: y, behavior: 'instant' }); }
+      const y = scrollY;
+      if (!mark && page) mark = now;
+      else if (await load(true)) { if (isPreview) mark = now; scrollTo({ top: y, behavior: 'instant' }); }
     }
   } catch (err) { if (err.code === 'SHOWCASE_CLOSED' && mark !== 'closed') closed(err.details); } finally { looking = false; }
 }
@@ -130,7 +133,6 @@ async function refresh() {
     }
   } catch (err) { if (err.code === 'SHOWCASE_CLOSED') closed(err.details); }
 }
-document.addEventListener('visibilitychange', () => { look(); refresh(); });
 
 // --- search -----------------------------------------------------------------------------
 function results(q) {
@@ -307,5 +309,6 @@ if (query.has('edit')) import('./admin.js').then(m => m.start(root));
 else {
   load().then(look);
   setInterval(look, LOOK_MS);
+  document.addEventListener('visibilitychange', () => { look(); refresh(); }); // not in the admin panel, which draws in the same place
   try { new BroadcastChannel('aeolus-docs').onmessage = () => setTimeout(look, 100); } catch { /* an old browser waits for the timer */ } // the admin panel in another tab
 }

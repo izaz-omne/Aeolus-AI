@@ -132,7 +132,7 @@ function mcp(el, { live }) {
 export function verdict(money, price) {
   if (money.physics.bdtPerKwh <= price) return ['good', 'Yes: measure the wind here', 'It pays even on the careful physics estimate.'];
   if (money.ai.bdtPerKwh <= price) return ['maybe', 'Maybe: measure before you build', 'It pays only if the wind is closer to the AI estimate. A year of measurement would tell.'];
-  return ['bad', 'No: not at this price', 'It does not pay even on the hopeful AI estimate.'];
+  return ['bad', 'No: not at this price', 'It does not pay even on the hopeful AI estimate. Better to know now than after a mast.'];
 }
 
 /** [name, label in the admin panel, draw, needs the live wind facts] */

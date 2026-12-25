@@ -1,4 +1,4 @@
-# AEOLUS demo scripts
+# Aeolus AI demo scripts
 
 Two scripts: the 180-second pitch from the docs page, then the older wind-planning walkthrough.
 
@@ -11,39 +11,38 @@ Two scripts: the 180-second pitch from the docs page, then the older wind-planni
 3. Open the product demo and the demand planner once, so both are ready.
 4. Press **Present**. It opens on the cover (logo, name, team). Leave it on screen while people sit down. Press the right arrow to begin with slide 1. There are 16 slides after the cover; the last one says thank you and can stay on the screen during questions. Use the arrow keys. A link on a slide, such as *See the calculation*, opens over the slide; **Back to the slide** closes it. Click the clock to restart it when you begin to speak.
 
-Sixteen slides in 180 seconds is fast. Give the time to slides 2, 4, 6, 7, 8, 9 and 15. On the others say one sentence and go on. If you are late, skip slides 11 to 13 with the arrow key.
+Sixteen slides in 180 seconds is fast, so the words are few: about 340 words at a calm 140 a minute, plus the time for each click. More than one minute belongs to slide 7. Never skip a slide; slides 10 to 13 share one sentence. If you are late, say only "The software runs, nobody pays yet" there. Practise it once with a clock.
 
 | Time | Slide | Say | Do |
 |---|---|---|---|
-| 0:00 | 1 Background | "Of 1,000 units of our electricity, less than one comes from wind." | |
-| 0:05 | 2 Problem | "The Cox's Bazar wind plant, our biggest, makes 41 percent less than planned. A plant cannot be moved, so the first estimate matters." | |
-| 0:15 | 3 The Problem We Solve | "Choosing a wind site is slow, costly and a guess. So most places are never checked." | |
-| 0:22 | 4 Solution | "Aeolus AI answers all three. Seconds, not weeks. Made for our coast. Watch." | Press **Search our sea now** |
-| 0:34 | 5 Why Now | "The target is 20 percent renewable by 2030. We are at 2. A wind farm needs about four years." | |
-| 0:41 | 6 Product Demo, Place | "It checked 3,615 places at sea. These are the best three." | Press place **2**, then **1** |
-| 0:49 | Plant, Energy | "30 virtual turbines. Nothing is built. 178 gigawatt hours a year on the careful number, 305 on the AI number." | Press **Plant**, then **Energy** |
-| 0:59 | Money, Decision | "Nine money cases, at once. The answer: measure here before you build." | Press **Money**, then **Decision** |
-| 1:09 | 7 Demand Planner, Usage | "Now we put 1,000 megawatts of virtual wind into a real day of the country. This is a simulation." | |
-| 1:16 | Forecast | "The AI forecasts tomorrow's use. It misses by 3.7 percent. Same as yesterday misses by 6.2." | Press **Forecast** |
-| 1:23 | Plan | "Rickshaw charging and factories could move to better hours. The government decides. It can press stop." | Press **Plan**, **Stop**, then start again |
-| 1:33 | Savings | "One good day is not a year. Over 335 days, wind and moved use avoid 28 percent of the power cuts." | Press **Savings** |
-| 1:43 | 8 Market Opportunity | "We estimate 200 billion dollars of wind power in the Bay of Bengal. Every farm starts with the question: where?" | |
-| 1:51 | 9 Business Model | "Wind developers pay, from 49 dollars a month. A wind mast costs 80,000 dollars or more." | |
-| 1:58 | 10 Traction | "The software runs. Nobody pays yet. Our goal: 5 paid pilots and 3 customers by May." | |
-| 2:06 | 11 Competition | "Consultants need weeks. Quick tools check one spot. We search the whole sea." | |
-| 2:13 | 12 Unique Advantage | "Nine steps, from one point to a report. Six are live, three are in our lab." | |
-| 2:20 | 13 Go-To-Market | "Bangladesh first. Then India, with 57 gigawatts of wind." | |
-| 2:27 | 14 Team | Names, and what you ask for: one developer who lets us check a real site. | |
-| 2:36 | 15 Vision | "10 gigawatts at sea could give 21 percent of our electricity. That is 100 farms, and each one starts with our question: is this the right place?" | |
-| 2:50 | 16 Thank You | "Thank you." Leave it on the screen. | |
-| 2:55 | | Stop. | |
+| 0:00 | 1 Background | "Bangladesh cut power on 246 of 340 days this year. Two questions: where should wind plants stand, and when should we use power?" |  |
+| 0:10 | 2 Problem | "Our biggest wind plant makes 41 percent less than planned. It cannot be moved." |  |
+| 0:17 | 3 The Problem We Solve | "Choosing a site is slow, costly and a guess." |  |
+| 0:22 | 4 Solution | "Aeolus AI tests the plant on screen first: the right place, then the right hour." |  |
+| 0:29 | 5 Why Now | "The target for 2030 is 20 percent renewable. We are at 2." |  |
+| 0:35 | 6 Product Demo, Place | "It checked 3,615 places. This one comes first. It touches a protected sea area, so permission comes first too." |  |
+| 0:44 | Decision | "Does it pay? Maybe, only on the hopeful estimate. So measure first." | Press **Decision** |
+| 0:52 | 7 Demand Planner, Usage | "Now the hour. A real day of the national grid, with 1,000 megawatts of virtual wind. All of this is a simulation." |  |
+| 1:02 | Forecast | "The AI forecasts the day. It misses by 3.7 percent; 'same as yesterday' by 6.2." | Press **Forecast** |
+| 1:12 | Plan | "Rickshaw charging, cooling and factories could move to better hours. Fixed rules check the plan. The government decides, and can press stop." | Press **Plan**, **Stop**, then start again |
+| 1:26 | Plan | "Now our own safety tests: a false meter, a changed plan, no wind. Nine of nine stopped; over the year, almost all." | Press **Try to break it** |
+| 1:38 | Savings | "This was a very good day, so look at the whole year. Virtual wind alone takes 198 megawatts off the highest hour. With the best simple rule: 515. With our plan: 658." | Press **Savings** |
+| 1:55 | Savings | "One timetable a month is nearly as good, so a grid company can start simply. Moving use costs 26 billion taka and pays back in about 6 years, before paying users." |  |
+| 2:09 | Savings | "But only if oil plants have power to spare. If not, power cuts get worse. A grid engineer must check that." |  |
+| 2:19 | 8 Market Opportunity | "Bangladesh wants 1,370 megawatts of wind by 2030: 21 more plants." |  |
+| 2:25 | 9 Business Model | "Developers pay first, from 49 dollars a month." |  |
+| 2:29 | 10 to 13 | "The software runs, nobody pays yet. These slides show our customers, competitors and next steps." | Press the arrow key once every 2 to 3 seconds |
+| 2:39 | 14 Team | "We ask for two people: a developer with a real site, and a grid engineer who checks us." |  |
+| 2:47 | 15 Vision | "Ten gigawatts at sea could give 21 percent of our electricity, once price and cost fit." |  |
+| 2:55 | 16 Thank You | "Thank you." | Leave it on the screen |
+| 2:57 | | Stop. 3 seconds are left for a slow click. | |
 
 **Questions about the technology:** close Present and open **Technical, System architecture**. The buttons on top change the figure.
 Every point of the submission form is under **Product, Product matrix**, with a filter for what runs and what does not.
 
 **Live demo** in the bar opens the platform in a new tab.
 
-If the live demo is slow, stay on **Place** and speak over the map. If the planner is slow, stay on **Usage** and say the 28 percent.
+If the live demo is slow, stay on **Place** and speak over the map. If the planner is slow, stay on **Usage** and say what the plan adds: 460 megawatts.
 
 **One sentence to remember:** Aeolus AI checks a wind plant that does not exist yet. It does not control electricity; the government
 and its grid company do that. The demand planner is a simulation: say "could move", never "we moved". Say "virtual wind plant", not "virtual power plant": to an energy expert the second means many real
@@ -56,7 +55,7 @@ The slide labels are the pitch sections, not the judging points. *Answers to the
 
 | Point | Slides | Sections on the page |
 |---|---|---|
-| Impact | 1, 2, 3, 7 | Who gains, Nature and climate |
+| Impact | 1, 2, 3, 6, 7 | Who gains, Nature and climate |
 | Creativity | 4, 6, 7, 11, 12 | What is new here, The nine steps |
 | Validity and business | 6, 8, 9, 10 | Check against the real plant, The planner tested on 340 real days, Checked a second time, How sure we are, First customers |
 | Technical | 6, 7, 12 | What we do and what we do not, Responsible AI, Security, How a pilot would check us |
@@ -75,18 +74,23 @@ The slide labels are the pitch sections, not the judging points. *Answers to the
 - **Do the AI agents collect the wind data?** No. Our programs collect and check it first. The agents ask our tools for it. Only the forecast is asked live. Show *How the AI agents get and use the data*.
 
 - **Do you control the electricity?** No. The government and its grid company do. The planner is a simulation on the screen. It is connected to nothing.
-- **What did the planner save?** Nothing yet; it is a replay. Over 340 real days, moved use alone cuts the highest hour by 463 MW on average, a simple fixed rule by 48. It makes the peak higher on 5 days, the rule on 143. With 1,000 MW of virtual wind it avoids 28 percent of the power cuts (likely 22 to 36).
-- **Does it save CO2?** Moved use alone does not. It adds about 594,000 tonnes and 4.2 billion taka of fuel, because more people get power. With the virtual wind it saves 169,000 tonnes.
+- **What did the planner save?** Nothing yet; it is a replay. Over 340 real days, moved use alone cuts the highest hour by 463 MW on average, one timetable a month by 442, a simple fixed rule by 48. It makes the peak higher on 5 days, the rule on 143. With 1,000 MW of virtual wind it avoids 28 percent of the power cuts (likely 22 to 36); the wind alone gives 22.
+- **Does it save CO2?** Moved use alone does not. It adds about 594,000 tonnes and 4.2 billion taka of fuel, because more people get power. Virtual wind alone saves 472,000 tonnes; with moved use as well, 169,000 are left.
 - **What if the forecast is wrong or the data is false?** Show *A plan must pass these checks first*. Nine tests run live. An error of 30 percent in one hour is nearly always noticed; one of 15 percent is missed 5 times out of 6.
-- **What does a managed kW cost?** About 5,323 taka a year, with set-up costs from the United States. It pays back in about 6 years; the range is 2 to 12.
-- **How much use can move?** We assume 1,050 MW, from public statements. Not measured.
+- **What does a managed kW cost?** About 5,323 taka a year, with set-up costs from the United States. It pays back in about 6 years; the range is 2.2 to 12.5.
+- **How much use can move?** We assume 400 to 1,050 MW, depending on the month, from public statements. Not measured.
 - **Is this real?** The software and the wind data are real. The plants on the screen are virtual. There is no pilot or customer. Show *What we do not know yet*.
 - **Can a bank use it?** No. It is a first check. A bank needs a year of measured wind and an independent report.
 - **How do you get 41 percent?** The plan was 145.7 GWh a year (The Business Standard). The national log gives 86.2. The gap, 59.5, is 41 percent of the plan. Show *Cox's Bazar: how we get 41 %*; each step has its link.
 - **I read that 23 percent was expected.** Yes, an engineer of the plant said so in 2026 (The Daily Star). That is 121 GWh a year, and against it the plant makes 29 percent less. We use the 2024 plan because it is given in energy for a year. Both say the same: less than planned.
 - **Why does Cox's Bazar make less than planned?** It is not proven. The engineer says the wind was weaker in recent years. The log shows only the output, so repairs or a full grid are possible too.
 - **What is missing in the energy number?** Losses between turbines, in cables and during repairs. A real plant will make less.
-- **Is the build cost right for the sea?** The slider starts at what the Cox's Bazar plant on land cost. The sea costs more, so move it up.
+- **Is the build cost right for the sea?** The slider starts at the world average for wind at sea, about 350 million taka per MW (IRENA). Cox's Bazar on land cost 238 million.
+- **Does this wind plant pay?** Only maybe. At 14.7 taka, the price a plant on land gets, it pays on the AI number (13.5) and not on careful physics (23.3). Losses between turbines and in cables come on top. With small turbines it does not pay on either number. So measure before anyone builds.
+- **Do you really avoid power cuts?** Wind does: 22 percent of them in our replay. Moving use helps only if oil plants can give a little more in those hours: then 28 percent, else 19, less than wind alone. The lower highest hour, 658 MW, does not depend on that.
+- **What if the meter data is false?** The plan is not signed and not given out until a person has looked.
+- **How much of the planner is AI?** Little, and we say so. The gain comes from choosing the hours well. One timetable a month, made by the same planner without AI, takes 442 MW off the highest hour; a new plan each day with the AI forecast 463; a simple rule 48. The daily plan helps when an hour is closed, data is strange or wind farms stop.
+- **Is the plan always safe?** On the forecast, yes. On the real day the highest hour would have been a little higher on 5 of 340 days, and one hourly change steeper on 26. The checks use national totals, not single lines.
 - **100 million dollars?** 2,500 large companies (45 million), 15,000 teams (36) and 5,500 regional studies a year (19). It needs many countries. It is a sum, not a forecast.
 - **Who buys first?** A company that develops wind farms, when it has a new site or must compare sites. Target for year one: 100 companies, 40 talks, 15 demos, 5 paid pilots, 3 customers.
 - **Who checked your numbers?** Nobody outside yet. A separate script repeats the main sums, and we compared with one real plant.
@@ -128,7 +132,7 @@ Render's free plan sleeps after 15 minutes of inactivity (~30–60 s cold start;
 - **Show:**
   - **Long-term wind resource** (`GET /api/v1/sites/{id}/resource`): nearest ERA5 reference (`Cox's Bazar`, distance), mean wind speed, Weibull `A` & `k`, dominant wind direction dial, monthly std dev, air density, **Quarterly mean wind speed (Q1–Q4)** bar chart, and the mandatory `demo screening data, not bankable` disclaimer.
   - Clearly point out the divider separating long-term ERA5 screening data from the **Live 48-hour forecast · Open-Meteo** below it.
-- **Talking point:** *"AEOLUS pairs a live 2D/3D digital twin with long-term ERA5 screening parameters across 10 Bangladesh wind sites, clearly separated from short-range 48-hour forecasts and marked as demo screening data, not bankable."*
+- **Talking point:** *"Aeolus AI pairs a live 2D/3D digital twin with long-term ERA5 screening parameters across 10 Bangladesh wind sites, clearly separated from short-range 48-hour forecasts and marked as demo screening data, not bankable."*
 
 ### 0:30 – 1:15 · Side-by-Side Physics & AI Screening Yield + Sirajganj `EXTRAPOLATING` Warning
 - **Click:** Switch to **Site overview** on **Cox's Bazar**.
@@ -147,7 +151,7 @@ Render's free plan sleeps after 15 minutes of inactivity (~30–60 s cold start;
   > `What are the physics and AI yields for Cox's Bazar, and what data caveats apply?`
 - **Show:**
   - Pre-token `"Checking site data & methodology…"` state while Groq executes backend tool calls (`get_resource`, `get_yield_ml`) + RAG context retrieval.
-  - Streamed Markdown response showing Cox's Bazar physics & AI figures and caveats, followed by clickable **Sources** chips (e.g., `04_ml_correction_model.md`, `05_data_notes_and_caveats.md`).
+  - Streamed Markdown response showing Cox's Bazar physics & AI figures and caveats, followed by clickable **Sources** chips (e.g., `04_ai_correction_model.md`, `05_data_notes_and_caveats.md`).
   - Click a source chip to open the **Methodology & Docs** drawer (`GET /api/v1/docs/search`) showing the scored Markdown chunk and similarity score.
 - **Talking point:** *"The assistant queries real database metrics via tool calling and cites our methodology markdown docs via pgvector semantic search."*
 

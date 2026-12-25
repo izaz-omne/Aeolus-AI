@@ -123,7 +123,7 @@ function now(el, { live }) {
 // 6. Market: 100 coins of one million dollars
 function income(el, { live }) {
   const b = live.grid.business, u = b.usd100m, m = live.grid.year.economics.usd100mMix;
-  const rows = [['managed', m.managed, 'Moving electricity use', `${num(u.managedMw)} MW for utilities, BDT ${num(b.feeBdtPerKwYear)} a kW each year`], ['enterprise', m.enterprise, 'Large companies', `${num(u.enterprise.count)} at $${num(u.enterprise.usdPerMonth)} a month`], ['business', m.business, 'Teams', `${num(u.business.count)} at $${u.business.usdPerMonth} a month`], ['studies', m.studies, 'Regional wind studies', `${num(u.studies.count)} a year at $${num(u.studies.usd)}`]];
+  const rows = [['managed', m.managed, 'Moving electricity use', `${num(u.managedMw)} MW for utilities, BDT ${num(b.feeBdtPerKwYear)} a kW each year`], ['enterprise', m.enterprise, 'Large companies', `${num(u.enterprise.count)} at $${num(u.enterprise.usdPerMonth)} a month`], ['business', m.business, 'Teams', `${num(u.business.count)} at $${u.business.usdPerMonth} a month`], ['studies', m.studies, 'Regional wind studies', `${num(u.studies.count)} a year at $${num(u.studies.usd)}`]].filter(r => r[1] > 0);
   const parts = shares(rows.map(r => r[1]), 100);
   let i = 0;
   el.innerHTML = `<figure><div class="coins" role="img" aria-label="One way to 100 million dollars a year: ${rows.map((r, k) => `${r[2]} ${parts[k]} million`).join(', ')}.">${rows.map(([key], k) => range(parts[k]).map(() => `<i class="c-${key} fx-drop" ${wait(0.2 + i++ * 0.018)}>$</i>`).join('')).join('')}</div>
@@ -160,16 +160,16 @@ function venn(el) {
     <g class="fx-pop" ${wait(1.5)}>${mill(380, 214, 1.25)}<text class="us" x="380" y="256" text-anchor="middle">Aeolus AI</text><text x="380" y="286" text-anchor="middle">both, tested</text><text x="380" y="308" text-anchor="middle">on our grid</text></g></svg></figure>`;
 }
 
-// 10. Unique advantage: nine live attacks on the plan
+// 10. Unique advantage: nine live safety tests of the plan
 async function shield(el) {
-  el.innerHTML = '<p class="wait">Loading the attacks…</p>';
+  el.innerHTML = '<p class="wait">Loading the safety tests…</p>';
   const run = async () => {
     try {
       const d = await Api.get('/demand/drills');
       const card = (r, i) => `<li class="${r.ok ? 'is-ok' : 'is-bad'} fx" ${wait(0.2 + i * 0.22)}><b>${esc(r.name)}</b><span>${esc(r.got)}</span></li>`, half = Math.ceil(d.drills.length / 2);
       el.innerHTML = `<div class="guard"><ul>${d.drills.slice(0, half).map(card).join('')}</ul><div class="shield"><svg viewBox="0 0 200 230" role="img" aria-label="${d.passed} of ${d.drills.length} stopped"><path class="wave" d="M100 8L188 38V112C188 168 148 206 100 224C52 206 12 168 12 112V38Z"/><path class="plate" d="M100 20L176 46V112C176 160 142 194 100 210C58 194 24 160 24 112V46Z"/><text class="score" x="100" y="122" text-anchor="middle">${d.passed} / ${d.drills.length}</text><text class="say" x="100" y="150" text-anchor="middle">stopped</text></svg><button type="button" class="b">Attack again</button><small>Run on our server just now</small></div><ul>${d.drills.slice(half).map((r, i) => card(r, i + half)).join('')}</ul></div>`;
       el.querySelector('button').onclick = e => { e.target.disabled = true; run(); };
-    } catch (err) { el.innerHTML = `<p class="wait">The attacks cannot run right now. ${esc(err.message)}</p>`; }
+    } catch (err) { el.innerHTML = `<p class="wait">The safety tests cannot run right now. ${esc(err.message)}</p>`; }
   };
   await run();
 }
@@ -219,14 +219,14 @@ async function hero(el) {
 export const PITCH = [
   ['pitch-hero', 'Animated map: the sea and the best 10 places', hero],
   ['pitch-mix', 'Figure: 1,000 units of electricity', mix, 'grid'],
-  ['pitch-city', 'Figure: a city with a window for each day', city, 'grid'],
+  ['pitch-city', 'Figure: a city with a window for each day', city, ['grid', 'wind']],
   ['pitch-scene', 'Figure: from the sea to the city, five steps', scene],
   ['pitch-now', 'Figure: three things that changed', now, 'grid'],
   ['pitch-income', 'Figure: 100 coins, income at full size', income, 'grid'],
   ['pitch-plans', 'Figure: prices, what we keep, payback', plans, 'grid'],
   ['pitch-lights', 'Figure: 100 houses, the year test', lights, 'grid'],
   ['pitch-venn', 'Figure: two circles, other products', venn],
-  ['pitch-shield', 'Live: nine attacks on our plan', shield],
+  ['pitch-shield', 'Live: nine safety tests of our plan', shield],
   ['pitch-path', 'Figure: first customers and steps with a utility', path, 'grid'],
   ['pitch-vision', 'Animated map: wind farms up to 10 GW', vision, 'wind'],
 ];

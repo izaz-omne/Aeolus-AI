@@ -34,7 +34,7 @@ To go back: Vercel's Instant Rollback returns to the previous deployment.
 
 ## 3. Copy later changes of the local database
 
-The hosted database is separate from the local one. Edit the team, photos and texts online: `/docs/?edit`, sign in with
+The hosted database is separate from the local one. Edit the team, photos and texts online: `/admin`, sign in with
 the same email and password as on the computer, then **Publish**. New documents for the assistant: `python -m app.cli ingest-docs`
 with `DATABASE_URL` set to the Neon address.
 

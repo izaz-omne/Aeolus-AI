@@ -256,7 +256,16 @@ test('a figure that reads wind and planner numbers waits for both', () => {
 
 test('the admin panel is not drawn over by the public page', () => {
   const code = readFileSync(new URL('../js/docs/main.js', import.meta.url), 'utf8');
-  assert.ok(code.indexOf("'visibilitychange'") > code.indexOf("query.has('edit')"));
+  assert.ok(code.indexOf("'visibilitychange'") > code.indexOf('if (isAdmin)'));
+  assert.ok(code.indexOf('if (isAdmin)') > 0);
+});
+
+test('/admin opens the panel, here and on Vercel', () => {
+  const rules = f => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8')).rewrites;
+  assert.deepEqual(rules('../vercel.json'), rules('../../vercel.json'));
+  for (const source of ['/admin', '/admin/']) assert.ok(rules('../vercel.json').some(r => r.source === source && r.destination === '/docs/index.html'));
+  const pattern = readFileSync(new URL('../js/docs/main.js', import.meta.url), 'utf8').match(/\|\| \/(.+?)\/\.test\(location\.pathname\)/)[1];
+  assert.deepEqual(['/admin', '/admin/', '/docs/', '/administrator'].map(p => new RegExp(pattern).test(p)), [true, true, false, false]);
 });
 
 test('after a save the open form still holds the same objects, so what is typed next is not lost', () => {

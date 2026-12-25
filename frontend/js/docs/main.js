@@ -11,6 +11,7 @@ const $ = id => document.getElementById(id);
 const root = $('content');
 const query = new URLSearchParams(location.search);
 const isPreview = query.has('preview');
+const isAdmin = query.has('edit') || /^\/admin\/?$/.test(location.pathname); // /admin shows this same page (vercel.json)
 let page = null, watcher = null, seen = null, refreshTimer = 0, mark = '';
 
 const plain = html => { const d = document.createElement('template'); d.innerHTML = html; for (const n of d.content.querySelectorAll('p,li,td,th,h3,h4')) n.append(' '); return d.content.textContent.replace(/\s+/g, ' ').trim(); };
@@ -316,8 +317,8 @@ document.addEventListener('keydown', e => {
   } else if (!typing && e.key === '/' && !$('search').open) { e.preventDefault(); openSearch(); }
 });
 
-$('adminBtn').onclick = () => { location.search = '?edit'; };
-if (query.has('edit')) import('./admin.js').then(m => m.start(root));
+$('adminBtn').onclick = () => { location.href = '/admin'; };
+if (isAdmin) import('./admin.js').then(m => m.start(root));
 else {
   load().then(look);
   setInterval(look, LOOK_MS);

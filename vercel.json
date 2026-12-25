@@ -6,6 +6,8 @@
   "outputDirectory": "frontend",
   "rewrites": [
     { "source": "/dashboard", "destination": "/AeolusAi.html" },
-    { "source": "/dashboard/", "destination": "/AeolusAi.html" }
+    { "source": "/dashboard/", "destination": "/AeolusAi.html" },
+    { "source": "/admin", "destination": "/docs/index.html" },
+    { "source": "/admin/", "destination": "/docs/index.html" }
   ]
 }

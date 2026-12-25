@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { blocks } from '../js/docs/blocks.js';
-import { advice, legend, lineChart, longest } from '../js/docs/demo.js';
+import { advice, legend, lineChart, longest, yearStrip } from '../js/docs/demo.js';
 import { company, monthly } from '../js/docs/grid.js';
 import { PITCH, shares, themeOf } from '../js/docs/pitch.js';
 import { PITCH_WIND } from '../js/docs/pitch-wind.js';
@@ -45,9 +45,9 @@ test('the built-in page has every part the docs page must show', () => {
     'overview', 'features', 'architecture', 'data-flow', 'stack', 'api', 'data-layer', 'ai-layer', 'roadmap', 'performance', 'security', 'analytics', 'contributors', 'changelog', 'limits']) assert.ok(ids.has(id), id);
 });
 
-test('the pitch has the 13 named sections, the problem we solve and a thank you, in order, each with a figure and a colour', () => {
+test('the pitch has the 13 named sections, the problem we solve, the demand planner and a thank you, in order, each with a figure and a colour', () => {
   const pitch = doc.sections.filter(s => s.part === 'pitch');
-  assert.deepEqual(pitch.map(s => s.label), ['Background', 'Problem', 'The Problem We Solve', 'Solution', 'Why Now', 'Product Demo', 'Market Opportunity', 'Business Model', 'Traction', 'Competition', 'Unique Advantage', 'Go-To-Market', 'Team', 'Vision', 'Thank You']);
+  assert.deepEqual(pitch.map(s => s.label), ['Background', 'Problem', 'The Problem We Solve', 'Solution', 'Why Now', 'Product Demo', 'Demand Planner', 'Market Opportunity', 'Business Model', 'Traction', 'Competition', 'Unique Advantage', 'Go-To-Market', 'Team', 'Vision', 'Thank You']);
   for (const [i, s] of pitch.entries()) { assert.ok(s.visual, s.id); assert.match(themeOf(s.id, i), /^th-[a-z]+/); }
   assert.match(themeOf('made-in-admin', 3), /^th-[a-z]+$/);
 });
@@ -126,10 +126,19 @@ test('the map colour stays in range for any energy value', () => {
 test('the page is about a pre-feasibility check, and claims no control over the power grid', () => {
   const pitch = doc.sections.filter(s => s.part === 'pitch'), text = JSON.stringify(doc);
   assert.equal(pitch.find(s => s.id === 'demo').visual, 'wind-demo'); assert.match(JSON.stringify(pitch), /virtual/); assert.match(text, /pre-feasibility/);
-  assert.doesNotMatch(text, /demand.response|can wait|control room|stop button|moved use|OpenADR|load shedding|power cuts|\/demand/i);
+  assert.doesNotMatch(text, /we (control|run|operate) the (power )?grid|we have (cut|reduced) (the )?(power cuts|peak)|real-time control/i);
   for (const s of pitch) assert.doesNotMatch(s.title, /impact|creativity|innovation|validity|viability|relevance|excellence|presentation|rubric|criteri/i);
   for (const id of ['proof-map', 'scope', 'uncertainty', 'scale-case', 'environment', 'resilience', 'rules', 'mast-check', 'integrations']) assert.ok(doc.sections.some(s => s.id === id), id);
-  const figures = pitch.map(s => s.visual); for (const old of ['grid-demo', 'pitch-plans', 'pitch-city', 'pitch-lights', 'pitch-shield']) assert.ok(!figures.includes(old), old);
+  const figures = pitch.map(s => s.visual); for (const old of ['pitch-plans', 'pitch-city', 'pitch-lights', 'pitch-shield']) assert.ok(!figures.includes(old), old);
+});
+
+test('the demand planner is always called a simulation, and the government decides', () => {
+  const find = id => doc.sections.find(s => s.id === id), slide = find('planner');
+  assert.equal(slide.visual, 'grid-demo'); assert.match(slide.lead, /simulation/i); assert.match(slide.lead, /government decides/i);
+  for (const id of ['planner-scope', 'planner-test', 'planner-wind', 'planner-safety']) assert.match(JSON.stringify(find(id)), /simulat/i, id);
+  assert.match(find('planner-scope').body, /connected to no meter, switch or power plant/); assert.match(find('planner-test').body, /more<\/strong> fuel/);
+  const strip = yearStrip({ days: 340, methods: { plan: { peakCutMw: 463, worsePeakDays: 5 }, rule: { peakCutMw: 48, worsePeakDays: 143 } } }, { days: 335, windMw: 1000, methods: { both: { outageAvoidedPct: 27.6 } } });
+  assert.match(strip, /463 MW/); assert.match(strip, /28 %/); assert.match(strip, /not a year/); assert.match(strip, /more fuel/);
 });
 
 test('the virtual plant is drawn turbine by turbine, and the nine cases say what pays', () => {

@@ -1,11 +1,14 @@
-/** New wind farms on one real day of Bangladesh's grid: usage -> forecast -> control -> savings. */
+/**
+ * The demand planner, a simulation: virtual wind farms on one real day of Bangladesh.
+ * Usage -> forecast -> plan -> savings. It only suggests. The government and its grid company decide.
+ */
 import { Api, bdt, dayName, esc, hourName, hourRanges, num, timeName } from './util.js';
 import { KEY, loadAtlas, seaMap } from './wind.js';
 
 const STEPS = [
   ['usage', 'Usage', 'What the country used'],
   ['forecast', 'Forecast', 'What we expected, the evening before'],
-  ['control', 'Control', 'Which use moves, and when'],
+  ['plan', 'Plan', 'Which use could move, and when'],
   ['savings', 'Savings', 'What it would have changed'],
 ];
 const DEFAULT_DAY = '2026-09-23', FARM_MW = 100, MAX_WIND = 1000;
@@ -112,28 +115,35 @@ function stepText(plan, step, facts) {
       ? `<p>The AI saw only the days before and the weather forecast. It missed by <strong>${num(plan.forecastErrorPct, 1)} %</strong> on average. Over all of 2026 it misses by ${num(facts.forecastMapePct, 1)} %; guessing "same as yesterday" misses by ${num(facts.yesterdayMapePct, 1)} %.</p>`
       : `<p>Expected peak today: <strong>${num(plan.forecast[peak])} MW at ${hourName(peak)}</strong>. Over 2026 this forecast missed by ${num(facts.forecastMapePct, 1)} % on average.</p>`;
   }
-  if (step === 'control') return '';
+  if (step === 'plan') return '';
   const when = plan.usage ? '' : ' if the power plants run like yesterday';
   return `<p>${plan.usage ? 'Scored on what the power plants really did that day.' : `An estimate${when}. The real score is known tomorrow.`}</p>`;
 }
 
 const LAST = [23, 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22];
-function controlPanel(plan, inputs, a) {
+function planPanel(plan, inputs, a) {
   const month = Number(plan.day.slice(5, 7));
-  return `<div class="ctl side"><div><h4>How much can move?</h4>
+  return `<div class="ctl side"><div><h4>How much can move?</h4><div class="loads">
     ${a.loads.map(l => {
     const off = l.months && !l.months.includes(month);
     return `<label class="slide${off ? ' is-off' : ''}"><span>${esc(l.name)}</span><output>${off ? 'not in season' : `${num(inputs[l.key])} MW`}</output>
       <input type="range" min="0" max="${l.max}" step="25" value="${inputs[l.key]}" data-in="${l.key}" ${off ? 'disabled' : ''}></label>`;
-  }).join('')}
-    <h4 class="gap">The control room decides</h4>
+  }).join('')}</div>
+    <h4 class="gap">The government's control room decides</h4>
     <button type="button" class="b stop${inputs.maxAddedMw ? '' : ' is-on'}" data-stop aria-pressed="${!inputs.maxAddedMw}">${inputs.maxAddedMw ? 'Stop: move nothing' : 'Stopped. Start again'}</button>
     <details class="close-hours"${inputs.blockedHours.length ? ' open' : ''}><summary>Close an hour${inputs.blockedHours.length ? `: ${esc(hourRanges(inputs.blockedHours))}` : ''}</summary><div class="hrs" role="group" aria-label="Hours in which no use may be added">${LAST.map(h => `<button type="button" data-hour="${h}" aria-pressed="${inputs.blockedHours.includes(h)}">${hourName(h)}</button>`).join('')}</div></details></div>
-    <div><h4>What changes</h4><ul class="hours">${plan.loads.map(l => `<li><strong>${esc(l.name)}</strong> more ${hourRanges(advice(l).more) || '–'}; less ${hourRanges(advice(l).less) || '–'}</li>`).join('') || '<li>Nothing moves.</li>'}</ul></div></div>
+    <div><h4>What changes</h4><ul class="hours">${plan.loads.map(l => `<li><strong>${esc(l.name)}</strong> more ${hourRanges(advice(l).more) || '–'}; less ${hourRanges(advice(l).less) || '–'}</li>`).join('') || '<li>Nothing would move.</li>'}</ul></div></div>
     <div class="wide"><h4>Grid checks, all passed</h4><ul class="checks">${plan.checks.map(c => `<li>${esc(c)}</li>`).join('')}</ul></div>`;
 }
 
-function savingsPanel(plan) {
+/** One day proves little, so the whole year stands beside it: with the wind farms, and moved use alone. */
+export function yearStrip({ days, methods: { plan: p, rule: r } }, year) {
+  const both = year.methods.both;
+  return `<div class="year-strip"><p><b>One day is not a year.</b> Over ${num(year.days)} days, ${num(year.windMw)} MW of wind and moved use avoid <b>${num(both.outageAvoidedPct)} %</b> of the power cuts.</p>
+    <p>Moved use alone, ${num(days)} days: the highest hour falls by <b>${num(p.peakCutMw)} MW</b> on average, with a simple fixed rule by ${num(r.peakCutMw)} MW. It burns more fuel, because more people get power.</p></div>`;
+}
+
+function savingsPanel(plan, facts) {
   const s = plan.savings, w = s.wind, t = s.total || s, fuel = t.fuelSavedBdt, co2 = t.co2AvoidedT;
   const tiles = [
     tile(`${num(Math.max(0, t.outageAvoidedMwh))} MWh`, s.outageMwh > 1 ? `less electricity cut off, of ${num(s.outageMwh)}` : 'no power cuts to avoid', t.outageAvoidedMwh > 1 ? 'is-good' : ''),
@@ -144,6 +154,7 @@ function savingsPanel(plan) {
   return `<div class="side"><div class="tiles">${tiles.join('')}</div>
     ${w && s.outageMwh > 1 ? shares(w.outageAvoidedMwh, s.outageAvoidedMwh, s.outageMwh) : ''}
     <p class="small">CO₂: ${num(Math.abs(co2))} tonnes ${co2 >= 0 ? 'less' : 'more'}${co2 < 0 ? ', because coal and gas fill the new hours' : ''}. Plan ID <code>${esc(plan.planId)}</code>: the same inputs always give the same ID.</p>
+    ${yearStrip(facts, facts.year)}
     <div class="msg"><h4>The message people would get</h4><div class="seg" role="group" aria-label="Language"><button type="button" data-lang="bn" aria-pressed="true">বাংলা</button><button type="button" data-lang="en" aria-pressed="false">English</button></div><p data-msg></p><small>Preview only. Aeolus AI does not send messages or control equipment.</small></div>
     <p class="take"><button type="button" class="b" data-take="csv">Save as a table (CSV)</button> <button type="button" class="b" data-take="event">Save for a utility's system (OpenADR 3 shape)</button></p></div>`;
 }
@@ -161,7 +172,7 @@ async function saveFile(kind, body, id) {
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
 
-/** The longest run of hours: a message must be short. The full list is in the control step. */
+/** The longest run of hours: a message must be short. The full list is in the plan step. */
 export function longest(hours) {
   const runs = hours.filter(h => !hours.includes((h + 23) % 24)).map(h => { const run = [h]; while (hours.includes((run.at(-1) + 1) % 24) && run.length < 24) run.push((run.at(-1) + 1) % 24); return run; });
   return runs.sort((a, b) => b.length - a.length)[0] || hours;
@@ -183,7 +194,9 @@ export async function mountDemo(el) {
   el.innerHTML = '<p class="wait">Loading the grid log…</p>';
   let a, days, facts;
   try {
-    [a, days, facts] = await Promise.all([Api.get('/demand/assumptions'), Api.get('/demand/days'), Api.get('/demand/backtest')]);
+    let year;
+    [a, days, facts, year] = await Promise.all([Api.get('/demand/assumptions'), Api.get('/demand/days'), Api.get('/demand/backtest'), Api.get('/demand/wind-backtest')]);
+    facts = { ...facts, year };
   } catch (err) {
     el.innerHTML = `<p class="wait">The planner cannot be reached. ${esc(err.message)} <button type="button" class="b" data-retry>Try again</button></p>`;
     el.querySelector('[data-retry]').onclick = () => mountDemo(el);
@@ -199,6 +212,7 @@ export async function mountDemo(el) {
     <p class="why" data-why></p>
     <div class="steps" role="tablist" aria-label="Steps">${STEPS.map(([k, name, sub], i) => `<button type="button" role="tab" data-step="${k}"><i>${i + 1}</i><b>${name}</b><span>${sub}</span></button>`).join('')}</div>
     <div class="stage" role="tabpanel" aria-live="polite"></div>
+    <p class="small sim-note"><b>A simulation.</b> Aeolus AI only suggests. The government and its grid company decide. Nothing is sent or switched.</p>
     <div class="play"><button type="button" class="b is-main" data-play>Play the four steps</button><span class="small">Source: hourly log of Power Grid Bangladesh PLC</span></div>`;
   const stage = el.querySelector('.stage'), playBtn = el.querySelector('[data-play]');
 
@@ -210,8 +224,8 @@ export async function mountDemo(el) {
     if (!plan) return;
     const focus = stage.contains(document.activeElement) ? document.activeElement.dataset.in : null;
     const open = stage.querySelector('.as-table')?.open;
-    stage.innerHTML = `<div class="see">${legend(plan, step)}<div class="plot">${lineChart(plan, step)}<div class="read" hidden></div></div>${step === 'control' || step === 'savings' ? changeBars(plan) : ''}
-      ${stepText(plan, step, facts)}</div>${step === 'usage' ? farmPanel(inputs.windMw) : step === 'forecast' ? forecastPanel(plan) : step === 'control' ? controlPanel(plan, inputs, a) : savingsPanel(plan)}${tableView(plan)}`;
+    stage.innerHTML = `<div class="see">${legend(plan, step)}<div class="plot">${lineChart(plan, step)}<div class="read" hidden></div></div>${step === 'plan' || step === 'savings' ? changeBars(plan) : ''}
+      ${stepText(plan, step, facts)}</div>${step === 'usage' ? farmPanel(inputs.windMw) : step === 'forecast' ? forecastPanel(plan) : step === 'plan' ? planPanel(plan, inputs, a) : savingsPanel(plan, facts)}${tableView(plan)}`;
     const map = stage.querySelector('[data-farms]');
     if (map) loadAtlas().then(d => map.isConnected && seaMap(map, d, { marks: d.order.slice(0, inputs.windMw / FARM_MW).map(i => ({ lat: d.lat[i], lon: d.lon[i] })), label: `Map of the sea of Bangladesh with ${inputs.windMw / FARM_MW} new wind farms.` })).catch(() => { map.innerHTML = '<p class="small">The map cannot be loaded right now.</p>'; });
     if (open) stage.querySelector('.as-table').open = true;
@@ -293,7 +307,7 @@ export async function mountDemo(el) {
     const line = svg.querySelector('.cross'), read = stage.querySelector('.read'), u = (plan.usage || plan.usageSoFar || [])[h];
     line.removeAttribute('hidden'); line.setAttribute('x1', x(h)); line.setAttribute('x2', x(h));
     read.hidden = false; read.style.left = `${Math.min(82, Math.max(8, x(h) / W * 100))}%`;
-    read.innerHTML = `<b>${hourName(h)}</b>${u != null ? `<span>Demand ${num(u)}</span>` : ''}${step !== 'usage' ? `<span>Forecast ${num(plan.forecast[h])}</span>` : ''}${step === 'control' || step === 'savings' ? `<span>Change ${plan.change[h] > 0 ? '+' : ''}${num(plan.change[h])}</span>` : ''}`;
+    read.innerHTML = `<b>${hourName(h)}</b>${u != null ? `<span>Demand ${num(u)}</span>` : ''}${step !== 'usage' ? `<span>Forecast ${num(plan.forecast[h])}</span>` : ''}${step === 'plan' || step === 'savings' ? `<span>Change ${plan.change[h] > 0 ? '+' : ''}${num(plan.change[h])}</span>` : ''}`;
   });
   stage.addEventListener('pointerleave', () => { stage.querySelector('.cross')?.setAttribute('hidden', ''); const r = stage.querySelector('.read'); if (r) r.hidden = true; });
   await load();

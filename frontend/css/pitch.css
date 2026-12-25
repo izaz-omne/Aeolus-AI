@@ -23,9 +23,9 @@ html { scroll-padding-top: 60px; } .th :is(.pin) { border-color: var(--bg); back
 .index a { display: inline-flex; gap: 8px; padding: 9px 13px; border-radius: 8px; background: var(--bg); color: var(--ink); text-decoration: none; font-weight: 500; font-size: 15px; border: 1px solid var(--line); } .index a:hover { border-color: var(--accent); } .index a b { color: var(--accent); font-weight: 600; }
 
 /* slide frame */
-.slide.th { border-bottom: 0; padding-block: clamp(40px, 6vh, 64px); gap: 22px; } .slide.th .lead { max-width: 58ch; } .slide.th:not(#demo) { min-height: min(100vh, 860px); }
+.slide.th { border-bottom: 0; padding-block: clamp(40px, 6vh, 64px); gap: 22px; } .slide.th .lead { max-width: 58ch; } .slide.th:not(#demo, #planner) { min-height: min(100vh, 860px); }
 .slide .no { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; color: var(--ink); font-size: clamp(18px, 1.5vw, 24px); font-weight: 600; } .slide .no b { display: grid; place-items: center; min-width: 1.9em; height: 1.9em; border-radius: 8px; background: var(--accent); color: #fff; font-weight: 600; } :is(.th-night, .th-royal, .th-navy) .no b { color: #1d1500; }
-.is-talk .slide .no { display: flex !important; margin-bottom: 8px; } .is-talk .slide.is-now.th { background: var(--bg); inset: 0 0 calc(58px / var(--z, 1)); } .is-talk .slide.is-now.th:not(#demo) { min-height: 0; } .is-talk #demo header { display: flex; align-items: center; gap: 22px; } .is-talk #demo .no { margin: 0; } .is-talk .live-link { display: none; } .swipe { display: none; }
+.is-talk .slide .no { display: flex !important; margin-bottom: 8px; } .is-talk .slide.is-now.th { background: var(--bg); inset: 0 0 calc(58px / var(--z, 1)); } .is-talk .slide.is-now.th:not(#demo, #planner) { min-height: 0; } .is-talk :is(#demo, #planner) header { display: flex; align-items: center; gap: 22px; } .is-talk :is(#demo, #planner) .no { margin: 0; } .is-talk .live-link { display: none; } .swipe { display: none; }
 .slide .body { color: var(--soft); font-size: clamp(16px, 1.3vw, 19px); } .slide .body strong { color: var(--ink); } .slide .body a, .slide figure a { color: inherit; } .is-talk .slide.th.is-now .body { font-size: clamp(17px, 1.45vw, 28px); }
 @media (min-width: 1000px) {
   .slide.is-split { grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr); column-gap: 56px; grid-template-rows: auto auto 1fr; } .slide.is-split > .viz { grid-column: 2; grid-row: 1 / span 3; align-self: center; } .slide.is-split > :is(header, .lead, .body) { grid-column: 1; } .slide.is-split .lead { max-width: 30ch; } .slide.is-split h2 { font-size: clamp(30px, 3.1vw, 46px); }
@@ -61,7 +61,7 @@ html { scroll-padding-top: 60px; } .th :is(.pin) { border-color: var(--bg); back
 .grow { display: flex; gap: 20px; align-items: end; } .grow label { flex: 1; display: grid; grid-template-columns: 1fr auto; } .grow input { grid-column: 1 / -1; width: 100%; accent-color: var(--accent); background: transparent; } .grow output { font-weight: 600; font-size: 22px; } .th-royal .answer b { display: inline; margin-right: 8px; } .th .answer { font-size: 20px; }
 .th .team .ini { background: #fff; color: var(--accent); } .th .team { grid-template-columns: repeat(auto-fill, minmax(220px, 280px)); }
 .gusts path { fill: none; stroke: #cfe8ff; stroke-width: 3; stroke-linecap: round; opacity: 0; }
-#demo.th { --accent: #3557c9; }
+:is(#demo, #planner).th { --accent: #3557c9; }
 
 /* movement: only on a screen, and only for visitors who did not ask for less of it */
 @media screen and (prefers-reduced-motion: no-preference) {
@@ -79,14 +79,14 @@ html { scroll-padding-top: 60px; } .th :is(.pin) { border-color: var(--bg); back
   html { scroll-padding-top: 102px; } .th .team { grid-template-columns: 1fr 1fr; }
   :is(.stations, .trio, .money, .ways, .guard, .mills) { grid-template-columns: minmax(0, 1fr); } .money, .ways { gap: 34px; } .shield { order: -1; }
   .stations li { grid-template-columns: 42px 1fr; gap: 0 14px; } .stations svg { grid-row: 1 / span 2; } .ladder { grid-template-columns: 1fr 1fr; gap: 18px 12px; } .bar-row { grid-template-columns: 1fr; gap: 6px; } .funnel li { grid-template-columns: minmax(0, 1fr) 118px; font-size: 16px; gap: 10px; } .streams li { grid-template-columns: 24px 1fr; } .streams span { grid-column: 2; } .coins { gap: 3px; } .coins i { font-size: 9px; } .stairs li { padding: 11px; } .stairs b { font-size: 19px; } .stairs span { font-size: 14px; } .facts { gap: 12px; } .facts span { font-size: 14px; }
-  .slide.th:not(#demo) { min-height: 0; } .swipe { display: block; } .top .b { padding: 0 10px; } .wide-fig { overflow-x: auto; } .wide-fig > svg { min-width: 700px; } .legend.keys { font-size: 15px; } .index a { font-size: 14px; padding: 8px 10px; }
+  .slide.th:not(#demo, #planner) { min-height: 0; } .swipe { display: block; } .top .b { padding: 0 10px; } .wide-fig { overflow-x: auto; } .wide-fig > svg { min-width: 700px; } .legend.keys { font-size: 15px; } .index a { font-size: 14px; padding: 8px 10px; }
 }
 @media print {
   .th, .hero.th, .index, .index a, .th * { print-color-adjust: exact; -webkit-print-color-adjust: exact; } .gusts, .guard .b, .grow .b, .grow input, .live-link { display: none !important; }
   .index { display: none; } .hero.th .deck-name { display: block !important; }
   @page deck { size: A4 landscape; margin: 0; }
   .hero.th, .slide.th { page: deck; box-sizing: border-box; height: 209mm; min-height: 0 !important; padding: 10mm 14mm; overflow: hidden; display: grid; align-content: center; gap: 5mm; } .hero.th { grid-template-columns: 1fr 1.15fr; } .slide.th > * + * { margin: 0; } .slide.th .lead { font-size: 15pt; } .slide.th .body { font-size: 11pt; } .slide.th h2 { font-size: 25pt; }
-  .slide.th:not(#demo) .viz { zoom: .82; }
+  .slide.th:not(#demo, #planner) .viz { zoom: .82; } #planner .viz { zoom: .76; }
   .slide.is-split { grid-template-columns: 1fr 1.45fr; column-gap: 12mm; grid-template-rows: auto auto 1fr; } .slide.is-split > .viz { grid-column: 2; grid-row: 1 / span 3; align-self: center; } .slide.is-split > :is(header, .lead, .body) { grid-column: 1; }
   .slide.is-beside { grid-template-columns: 1.1fr 1fr; column-gap: 12mm; } .slide.is-beside > :is(.viz, .body) { grid-column: 1 / -1; } .slide.is-beside > .lead { align-self: end; }
 }

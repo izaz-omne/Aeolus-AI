@@ -16,7 +16,7 @@ export const blocks = new Map();
 export const register = (name, label, draw) => blocks.set(name, { label, draw });
 const need = (value, el) => { if (value) return true; el.innerHTML = '<p class="wait">This live block is not available right now.</p>'; return false; };
 
-for (const [name, label, draw, needs] of [...PITCH, ...PITCH_WIND, ...WIND, ...GRID, ...ARCH, ['wind-demo', 'Live demo: build a virtual wind plant', plantBuilder, 'wind'], ['grid-demo', 'Old demo: grid planner (not our product)', el => mountDemo(el)]]) register(name, label, (el, page) => (needs && !need(page.live[needs], el) ? undefined : draw(el, page)));
+for (const [name, label, draw, needs] of [...PITCH, ...PITCH_WIND, ...WIND, ...GRID, ...ARCH, ['wind-demo', 'Live demo: build a virtual wind plant', plantBuilder, 'wind'], ['grid-demo', 'Live demo: demand planner (a simulation)', el => mountDemo(el)]]) register(name, label, (el, page) => (needs && !need(page.live[needs], el) ? undefined : draw(el, page)));
 
 const big = (value, label) => `<div><b>${value}</b><span>${label}</span></div>`;
 

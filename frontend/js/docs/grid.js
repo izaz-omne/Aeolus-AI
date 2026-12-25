@@ -22,9 +22,17 @@ const steps = el => { el.innerHTML = '<ol class="flow is-five"><li><b>Site</b><s
 
 function year(el, { live }) {
   const m = live.grid.year.methods, row = (k, name, cls) => [name, m[k], cls];
-  const rows = [row('wind', 'New wind alone', 'is-rule'), row('rule', "Wind + today's fixed rule", 'is-rule'), row('both', 'Wind + Aeolus AI plan', 'is-plan')];
+  const rows = [row('wind', 'New wind alone', 'is-rule'), row('rule', "Wind + simple fixed rule", 'is-rule'), row('both', 'Wind + Aeolus AI plan', 'is-plan')];
   el.innerHTML = `<figure class="versus is-three">${bars('Power cuts avoided, GWh', rows.map(([n, v, c]) => [n, v.outageAvoidedGwh, num(v.outageAvoidedGwh), c]))}${bars('Lower peak for power plants, MW', rows.map(([n, v, c]) => [n, v.peakCutMw, num(v.peakCutMw), c]))}${bars('Days with a worse peak', rows.map(([n, v, c]) => [n, v.worsePeakDays, num(v.worsePeakDays), c]))}
     <figcaption>Same ${live.grid.year.days} days and the same ${num(live.grid.year.windMw)} MW of new wind. Fixed rule: "avoid 5 pm to 11 pm, use 11 pm to 7 am", every day.</figcaption></figure>`;
+}
+
+/** Moved use without new wind: the simple rule, our plan, and the best possible one. */
+function alone(el, { live }) {
+  const { days, methods: m } = live.grid.alone, rows = [['Simple fixed rule', m.rule, 'is-rule'], ['Aeolus AI plan', m.plan, 'is-plan'], ['With a perfect forecast', m.perfect, 'is-rule']];
+  const chart = (title, key) => bars(title, rows.map(([n, v, c]) => [n, v[key], num(v[key]), c]));
+  el.innerHTML = `<figure class="versus is-three">${chart('Average cut of the highest hour, MW', 'peakCutMw')}${chart('Power cuts avoided, GWh', 'outageAvoidedGwh')}${chart('Days with a higher peak', 'worsePeakDays')}
+    <figcaption>A simulation on ${num(days)} real days, no new wind. Fixed rule: "avoid 5 pm to 11 pm, use 11 pm to 7 am", every day.</figcaption></figure>`;
 }
 
 function months(el, { live }) {
@@ -83,6 +91,7 @@ export const GRID = [
   ['grid-problem', 'Charts: power cuts by month, and the real wind plant', problem, 'grid'],
   ['grid-steps', 'Five steps: site to savings', steps],
   ['grid-year', 'Charts: the year test, three methods', year, 'grid'],
+  ['grid-alone', 'Charts: the demand planner, three ways to plan', alone, 'grid'],
   ['grid-months', 'Chart: power cuts avoided by month', months, 'grid'],
   ['grid-drills', 'Live safety drills', drills],
   ['grid-scale', 'Slider: income and cost at each size', scale, 'grid'],

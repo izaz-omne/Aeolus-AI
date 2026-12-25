@@ -170,7 +170,7 @@ const act = {
     opened.forEach(d => { d.open = true; });
     // The paper copy shows the result of the demo, not its first step.
     root.querySelectorAll('[data-visual]').forEach(v => v.finish?.());
-    document.querySelector('#demo [data-step=savings]')?.click(); await new Promise(done => setTimeout(done, 300));
+    document.querySelector('#demo [data-s=money]')?.click(); await new Promise(done => setTimeout(done, 300));
     $('toast').hidden = true; print();
     opened.forEach(d => { d.open = false; });
   },

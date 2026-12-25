@@ -23,7 +23,7 @@ function barriers(el) {
 // Solution: the logo, what each problem turns into, and a search anyone can start
 function answer(el, { live }) {
   const cells = num(live.wind.area.cells), price = live.grid.business.plans.find(p => p.name === 'Professional').usdPerMonth;
-  const rows = [['4 to 6 weeks', 'Seconds', `${cells} places in our sea, searched at once`], ['$15,000 and more', `From $${price} a month`, 'Five site checks, with energy and money'], ['World data only', 'Tuned for our coast', 'Depth, borders, storms and wind by month'], ['Wind at the wrong hour', 'A plan for each day', 'Moves the use that can wait to windy hours']];
+  const rows = [['4 to 6 weeks', 'Seconds', `${cells} places in our sea, searched at once`], ['$15,000 and more', `From $${price} a month`, 'Five site checks, with energy and money'], ['World data only', 'Tuned for our coast', 'Depth, borders, storms and wind by month'], ['One hopeful number', 'A careful and an AI number', 'With its usual error and nine money cases']];
   el.innerHTML = `<div class="answer-fig"><div class="brand">${LOGO}<strong>Aeolus AI</strong><button type="button" class="b is-main">Search our sea now</button><p class="ran" role="status">Live, on our server</p></div>
     <ol class="turns">${rows.map(([from, to, text], i) => `<li class="fx-rise" ${wait(0.3 + i * 0.35)}><s>${from}</s><i aria-hidden="true">→</i><div><b>${to}</b><span>${text}</span></div></li>`).join('')}</ol></div>`;
   const button = el.querySelector('button'), says = el.querySelector('.ran');
@@ -68,7 +68,7 @@ function connect(el, { live }) {
   const steps = [[a, 'Find', 'Industry groups, LinkedIn, energy events, introductions', 'December', who], [talks, 'Talk', 'How do you choose a site today?', 'January', dots(talks, 1.2)], [demos, 'Show', 'A live check of their own site', 'February', dots(demos, 2)], [pilots, 'Pilot', 'A paid test on a real project', 'From April', dots(pilots, 2.6)], [first, 'Keep', 'A monthly plan', 'From May', dots(first, 3)]];
   el.innerHTML = `<figure><ol class="reach">${steps.map(([size, name, text, when, marks], i) => `<li class="fx" ${wait(i * 0.5)}><small>${when}</small><b>${count(size)} <em>${name}</em></b><span>${text}</span><div class="crowd" aria-hidden="true">${marks}</div></li>`).join('')}</ol>
     <div class="legend keys">${b.prospects.map(([name, size], k) => `<span><i class="dot p-${k}"></i>${esc(name)} <b>${size}</b></span>`).join('')}</div>
-    <ul class="ready"><li><b>Ready today</b><span>A live platform, open to all</span></li><li><b>Tested</b><span>${live.grid.year.days} days of real grid data replayed</span></li><li><b>Goal, November 2027</b><span>15 to 20 paying accounts in 2 countries</span></li></ul></figure>`;
+    <ul class="ready"><li><b>Ready today</b><span>A live platform, open to all</span></li><li><b>Compared with reality</b><span>${live.wind.error.farms} US wind farms and the Cox\'s Bazar plant</span></li><li><b>Goal, November 2027</b><span>15 to 20 paying accounts in 2 countries</span></li></ul></figure>`;
 }
 
 // Competition: what a developer can buy today
@@ -78,9 +78,10 @@ function compare(el, { live }) {
   const rows = [
     ['Answer in', 'Weeks', 'Days to weeks', '2 to 5 minutes', 'Seconds'],
     ['Price', '$5,000 to $50,000 a site', '€2,100 first year', '$49.99 a site', `$${price} a month, 5 sites`],
-    ['Finds the place for you', YES, NO, NO, YES],
-    ['Storms, sea depth, borders', YES, 'Partly', 'Not stated', YES],
-    ['Plans when power is used', NO, NO, NO, YES],
+    ['Finds the place for you', YES, 'Not stated', NO, YES],
+    ['Storms, depth, sea borders', YES, 'Not stated', 'Not stated', YES],
+    ['Energy as a range', YES, YES, YES, YES],
+    ['Cost and return', YES, 'Not stated', 'Separate tool', 'Same run'],
     ['Trusted by banks', YES, YES, 'Not stated', '<span>Not yet</span>'],
   ];
   el.innerHTML = `<figure><div class="wide-fig"><table class="versus-table"><thead><tr><td></td><th scope="col">Consultants</th><th scope="col">${out('https://wasp.dtu.dk/prices', 'WAsP')}<small>expert software</small></th><th scope="col">${out('https://windai.tech/', 'WindAI')}<small>online check</small></th><th scope="col" class="us">${LOGO}Aeolus AI</th></tr></thead><tbody>${rows.map(([name, ...cells], r) => `<tr class="fx" ${wait(0.3 + r * 0.25)}><th scope="row">${name}</th>${cells.map((c, i) => `<td${i === 3 ? ' class="us"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div><small class="swipe">Swipe sideways to see every column.</small></figure>`;
@@ -118,8 +119,27 @@ function route(el, { live }) {
     <figure><h4>How one customer grows</h4><ol class="grows">${ladder.map(([when, size, text], i) => `<li class="fx-rise" style="--d:${(1 + i * 0.3).toFixed(1)}s;--up:${i}"><small>${when}</small><b>${size}</b><span>${text}</span></li>`).join('')}</ol></figure>`;
 }
 
+// Problem: what the real plant was expected to make, and what it makes
+function promise(el, { live }) {
+  const c = live.wind.check, n = 22, real = c.measured.gwhPerYear, hoped = c.plant.expectedGwhPerYear, turning = Math.round(n * real / hoped);
+  const row = (on, d) => `<svg viewBox="0 0 1100 118" aria-hidden="true">${range(n).map(i => mill(26 + i * 49.8, 114, 0.86, i < on ? '' : 'ghost', d + i * 0.05)).join('')}</svg>`;
+  el.innerHTML = `<figure class="promise" role="img" aria-label="Cox's Bazar wind plant: ${num(hoped)} gigawatt hours a year expected, ${num(real)} made."><div><p><b>${count(hoped)} GWh</b> a year were expected</p>${row(n, 0.2)}</div><div class="real"><p><b>${count(real)} GWh</b> a year are really made</p>${row(turning, 1.4)}</div></figure>
+    <ul class="ready"><li><b>As if ${turning} of ${n} turbines worked</b><span>Cox's Bazar, our only large wind plant</span></li><li><b>About BDT ${num(Math.round((hoped - real) * c.plant.tariffUsdPerKwh * c.plant.bdtPerUsd / 10) * 10)} million a year</b><span>of electricity that is not made or sold</span></li><li><b>A plant cannot move</b><span>It stands there for 20 years or more</span></li></ul>`;
+}
+
+// Business model: what a developer pays, before the big money is spent
+function prices(el, { live }) {
+  const b = live.grid.business, price = b.plans.find(p => p.name === 'Business').usdPerMonth, own = b.businessPlanCostUsdPerMonth, tall = [54, 92, 130, 170];
+  const R = 52, L = 2 * Math.PI * R, top = 80000, one = b.services.map(s => [s.name, s.usd]);
+  el.innerHTML = `<div class="money"><figure><h4>Every month</h4><ol class="ladder">${b.plans.map((p, i) => `<li class="fx-rise" ${wait(0.15 + i * 0.18)}><b>${p.usdPerMonth ? `$${num(p.usdPerMonth)}${p.usdPerMonthHigh ? '+' : ''}` : 'Free'}</b><div style="height:${tall[i]}px"><strong>${esc(p.name)}</strong></div><span>${esc(p.gets)}</span></li>`).join('')}</ol></figure>
+    <figure class="ring-fig"><h4>What we keep of one Business plan</h4><svg viewBox="0 0 140 140" role="img" aria-label="Of ${price} dollars, about ${own} pay for servers and data and ${price - own} are left."><circle class="r-own" cx="70" cy="70" r="${R}"/><circle class="r-keep" cx="70" cy="70" r="${R}" stroke-dasharray="${(L * (1 - own / price)).toFixed(1)} ${L.toFixed(1)}" style="--len:${L.toFixed(1)}" transform="rotate(-90 70 70)"/><text class="mid" x="70" y="79" text-anchor="middle">$${price - own}</text></svg><figcaption>of $${price}. About $${own} pays for servers and data.</figcaption></figure>
+    <figure class="single"><h4>Or once, for one job</h4><ul>${one.map(([name, [lo, hi]], i) => `<li class="fx" ${wait(0.9 + i * 0.2)}><b>$${num(lo)} to $${num(hi)}</b><span>${esc(name)}</span></li>`).join('')}<li class="mast-cost fx" ${wait(1.9)}><b>$${num(top)} or more</b><span>One wind mast (${out('https://windai.tech/blog/wind-resource-assessment-guide', 'source')}). Check first, then pay for this</span></li></ul></figure></div>`;
+}
+
 /** [name, label in the admin panel, draw, live block it needs] */
 export const PITCH_WIND = [
+  ['pitch-promise', 'Figure: the real plant, expected and made', promise, 'wind'],
+  ['pitch-prices', 'Figure: prices for site checks', prices, 'grid'],
   ['pitch-barriers', 'Figure: slow, costly, a guess, and ten masts', barriers],
   ['pitch-answer', 'Figure: the logo and what it solves, with a live search', answer, 'grid'],
   ['pitch-clock', 'Figure: the 2030 target and the time a farm needs', clock, 'grid'],

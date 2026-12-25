@@ -6,6 +6,7 @@ import { advice, legend, lineChart, longest } from '../js/docs/demo.js';
 import { company, monthly } from '../js/docs/grid.js';
 import { PITCH, shares, themeOf } from '../js/docs/pitch.js';
 import { PITCH_WIND } from '../js/docs/pitch-wind.js';
+import { caseGrid, layoutPlan } from '../js/docs/plant.js';
 import { bdt, esc, hourRanges } from '../js/docs/util.js';
 import { shade, verdict } from '../js/docs/wind.js';
 
@@ -72,7 +73,7 @@ test('pitch figures draw the numbers of the server, and never print NaN', () => 
     picture: { perThousand: { gas: 377.29, liquid: 97.28, coal: 344.7, hydro: 8.52, solar: 12.9, wind: 0.8, nuclear: 0.09, imports: 158.41 }, monthPeakMw: [11976, 12997, 14955, 16802, 17592, 18255, 17229, 18995, 18460, 18179, 16316, 12503], cutGwh },
     business: JSON.parse(readFileSync(new URL('../../backend/app/data/demand_assumptions.json', import.meta.url), 'utf8')).business,
     year: { ...JSON.parse(readFileSync(new URL('../../backend/app/data/demand_wind_backtest.json', import.meta.url), 'utf8')) } },
-  wind: { area: { cells: 3615 }, check: { measured: { gwhPerYear: 86 }, plant: { expectedGwhPerYear: 146, url: 'https://example.org' } } } };
+  wind: { area: { cells: 3615 }, error: { farms: 30 }, check: { measured: { gwhPerYear: 86 }, plant: { expectedGwhPerYear: 146, tariffUsdPerKwh: 0.12, bdtPerUsd: 122, url: 'https://example.org' } } } };
   for (const name of ['pitch-mix', 'pitch-city', 'pitch-scene', 'pitch-now', 'pitch-income', 'pitch-plans', 'pitch-lights', 'pitch-venn', 'pitch-path', ...PITCH_WIND.map(p => p[0])]) {
     const el = { querySelector: () => ({}) }; [...PITCH, ...PITCH_WIND].find(p => p[0] === name)[2](el, { live });
     assert.ok(el.innerHTML.length > 300, name); assert.doesNotMatch(el.innerHTML, /NaN|undefined|null/, name);
@@ -121,11 +122,20 @@ test('the map colour stays in range for any energy value', () => {
   assert.doesNotMatch(shade(21), /NaN|undefined/);
 });
 
-test('the pitch joins wind sites with the four daily steps, and no title is a scoring term', () => {
-  const pitch = doc.sections.filter(s => s.part === 'pitch'), all = JSON.stringify(pitch);
-  assert.match(all, /wind/i); assert.equal(pitch.find(s => s.id === 'demo').visual, 'grid-demo');
-  for (const s of pitch) assert.doesNotMatch(s.title, /impact|creativity|innovation|validity|viability|relevance|excellence|presentation|demand.response|rubric|criteri/i);
-  for (const id of ['proof-map', 'year-test', 'uncertainty', 'economics', 'scale-case', 'environment', 'resilience', 'rules', 'measuring', 'planner', 'control-room', 'integrations']) assert.ok(doc.sections.some(s => s.id === id), id);
+test('the page is about a pre-feasibility check, and claims no control over the power grid', () => {
+  const pitch = doc.sections.filter(s => s.part === 'pitch'), text = JSON.stringify(doc);
+  assert.equal(pitch.find(s => s.id === 'demo').visual, 'wind-demo'); assert.match(JSON.stringify(pitch), /virtual/); assert.match(text, /pre-feasibility/);
+  assert.doesNotMatch(text, /demand.response|can wait|control room|stop button|moved use|OpenADR|load shedding|power cuts|\/demand/i);
+  for (const s of pitch) assert.doesNotMatch(s.title, /impact|creativity|innovation|validity|viability|relevance|excellence|presentation|rubric|criteri/i);
+  for (const id of ['proof-map', 'scope', 'uncertainty', 'scale-case', 'environment', 'resilience', 'rules', 'mast-check', 'integrations']) assert.ok(doc.sections.some(s => s.id === id), id);
+  const figures = pitch.map(s => s.visual); for (const old of ['grid-demo', 'pitch-plans', 'pitch-city', 'pitch-lights', 'pitch-shield']) assert.ok(!figures.includes(old), old);
+});
+
+test('the virtual plant is drawn turbine by turbine, and the nine cases say what pays', () => {
+  const cases = Array.from({ length: 9 }, (_, i) => ({ name: 'base', physicsPays: i > 7, aiPays: i > 3, physicsIrrPct: i ? 2 : null, aiIrrPct: 11 }));
+  const p = { turbines: 3, turbine: { rotorM: 120 }, layout: { radiusM: 1000, windFromDeg: 200, xy: [[0, 0], [480, 0], [-480, 100]] }, cases };
+  assert.equal(layoutPlan(p).match(/class="tower"/g).length, 3); assert.doesNotMatch(layoutPlan(p) + caseGrid(p), /NaN|undefined|null/);
+  assert.match(caseGrid(p), /in 1 of 9 on the careful number and in 5 of 9 on the AI number/);
 });
 
 test('income grows with managed use, and a small company loses money', () => {

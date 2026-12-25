@@ -108,6 +108,13 @@ function goLive() {
 /** After a save: the open form keeps its objects, so what is typed next is not lost. */
 function settle(out) { const mine = s.draft; take(out); s.draft = isDirty ? mine : adopt(mine, out.draft); return true; }
 
+/** The host's firewall refuses text that looks like an attack, for example some commands. The browser then only sees "no answer". */
+async function whyNotSaved(err) {
+  if (err.status === 422) return ['Not saved: fill in every title and name', new Error('Not saved. Check that every title is filled in and every email is complete.')];
+  const isUp = err.isNetworkError && await Api.get(`${A}/state`).then(() => true, () => false);
+  return isUp ? ['Not saved: the host refused the text', new Error('Not saved. The server works, but its firewall refused something in the text, often a command or a piece of code. Reword your last change. Keep this page open: your edits are still here.')] : ['Not saved', err];
+}
+
 /** Save the draft. One request at a time; edits made meanwhile are saved by the next one. */
 async function save() {
   clearTimeout(saveTimer);
@@ -120,7 +127,7 @@ async function save() {
     if (err.code === 'DRAFT_CHANGED') {
       const mine = s.draft, was = base; // both changes are kept
       try { take(await Api.get(A)); s.draft = merge(was, mine, s.draft); show(); toast('The page was also changed somewhere else. Both changes are kept.'); saveTimer = setTimeout(save, 50); } catch (e) { s.draft = mine; problem = 'Not saved'; fail(e); }
-    } else { problem = err.status === 422 ? 'Not saved: fill in every title and name' : 'Not saved'; fail(err.status === 422 ? new Error('Not saved. Check that every title is filled in and every email is complete.') : err); }
+    } else { const [short, full] = await whyNotSaved(err); problem = short; fail(full); }
     return false;
   }).finally(() => { saving = null; });
   const ok = await saving;

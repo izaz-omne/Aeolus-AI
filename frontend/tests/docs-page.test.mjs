@@ -260,6 +260,11 @@ test('the admin panel is not drawn over by the public page', () => {
   assert.ok(code.indexOf('if (isAdmin)') > 0);
 });
 
+test('no command in the built-in text starts with python: the firewall of the host refuses the whole save', () => {
+  const text = readFileSync(new URL('../../backend/app/data/showcase_default.json', import.meta.url), 'utf8');
+  assert.doesNotMatch(text, /<(pre|code)>python -m app/);
+});
+
 test('/admin opens the panel, here and on Vercel', () => {
   const rules = f => JSON.parse(readFileSync(new URL(f, import.meta.url), 'utf8')).rewrites;
   assert.deepEqual(rules('../vercel.json'), rules('../../vercel.json'));

@@ -38,6 +38,9 @@ The hosted database is separate from the local one. Edit the team, photos and te
 the same email and password as on the computer, then **Publish**. New documents for the assistant: `python -m app.cli ingest-docs`
 with `DATABASE_URL` set to the Neon address.
 
+Render's firewall refuses a save when the text looks like an attack, for example a line that starts with
+`python -m app`. Write the full command instead: `docker compose exec api python -m app...`.
+
 ## On the day
 
 - The free server sleeps after 15 quiet minutes and needs about a minute to wake. Open `/docs` 3 minutes before you present

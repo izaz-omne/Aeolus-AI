@@ -1,0 +1,41 @@
+# Runs the demand planner's proof on a clean computer: the yearly replays are computed again from
+# the public data in this repository and must match the published numbers exactly.
+name: Proof
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  planner:
+    name: Planner, one business, sealed days
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose build db api
+      - run: >
+          docker compose run --rm
+          -e JWT_SECRET=only-for-this-test-run-0123456789abcdef0123456789
+          api python -m pytest -q -p no:cacheprovider
+          tests/test_demand.py tests/test_demand_proof.py tests/test_meter.py tests/test_sealed.py
+
+  pages:
+    name: Pages
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm test
+        working-directory: frontend

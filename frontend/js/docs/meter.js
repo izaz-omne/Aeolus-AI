@@ -41,7 +41,7 @@ const key = step => `<div class="legend"><span><i class="l-usage"></i>Meter that
 export function worth(s) {
   if (s.leftMonthBdt <= 0) return ['is-held', 'Not worth it.', 'It would save less than our price.'];
   if (s.leftMonthBdt < s.feeMonthBdt) return ['is-held', 'Hardly worth it.', `Only ${bdt(s.leftMonthBdt)} a month would be left after our price.`];
-  return ['is-ok', 'Worth it.', `${bdt(s.leftMonthBdt)} a month would be left after our price.`];
+  return ['is-ok', 'Worth a try.', `${bdt(s.leftMonthBdt)} a month would be left after our price. It pays only if the staff time costs less than that.`];
 }
 
 export function panel(site, step, test, own) {

@@ -36,13 +36,14 @@ export async function plantBuilder(el, { live }) {
     <div class="stage"><div class="see"><div class="m"></div>${KEY}</div><div class="side" aria-live="polite"><p class="wait">Loading…</p></div></div><p class="small screening">A virtual plant. For a first check only, not for a bank. Nothing is saved.</p></div>`;
   const atlas = await loadAtlas(), side = el.querySelector('.side'), map = el.querySelector('.m');
   const mw = () => ask.count * turbines.find(t => t.id === ask.model).ratedMw;
+  const edge = p => (p?.warnings || []).filter(w => /marine protected/.test(w)).map(w => `<p class="own"><strong>Careful:</strong> ${esc(w)}</p>`).join('');
   const facts = p => `${num(p.yield.windMs, 1)} m/s wind, ${num(p.depthM)} m deep, ${num(p.coastKm)} km to the coast, ${num(p.cyclones)} strong storms since 1980`;
 
   const panels = {
     place: () => `<div class="seg" role="group" aria-label="What matters most">${PRIORITY.map(([k, n]) => `<button type="button" data-p="${k}" aria-pressed="${k === priority}">${n}</button>`).join('')}</div>
       <p>Checked <strong>${num(found.searched)}</strong> places at sea. A plant can stand on <strong>${num(found.suitable)}</strong>. The best three:</p>
       <ol class="places">${found.places.map((q, i) => `<li><button type="button" data-i="${i}" aria-pressed="${i === at}"><i>${i + 1}</i><b>${esc(q.name)}</b><span>${facts(q)}</span></button></li>`).join('')}</ol>
-      ${at < 0 ? `<p class="own"><strong>Your place: ${esc(plant.name)}</strong><br>${facts(plant)}</p>` : '<p class="small">Or press any place on the map.</p>'}`,
+      ${edge(plant)}${at < 0 ? `<p class="own"><strong>Your place: ${esc(plant.name)}</strong><br>${facts(plant)}</p>` : '<p class="small">Or press any place on the map.</p>'}`,
     plant: p => `<h4>${num(p.turbines)} turbines of ${num(p.turbine.ratedMw, 1)} MW: ${num(p.yield.capacityMw)} MW</h4><div class="seg" role="group" aria-label="Turbine type">${TYPES.map(([k, n]) => `<button type="button" data-m="${k}" aria-pressed="${k === ask.model}">${n}</button>`).join('')}</div>
       <label class="slide"><span>Number of turbines</span><output>${num(ask.count)}</output><input type="range" min="1" max="80" value="${ask.count}" data-in="count"></label>${layoutPlan(p)}
       <p class="small">Each turbine is ${p.turbine.rotorM} m wide on a ${p.turbine.hubM} m tower. ${num(p.layout.spacing[0])} rotor widths apart sideways, ${num(p.layout.spacing[1])} along the wind. The line shows where the wind comes from.${p.turbines < ask.count ? ` Only ${num(p.turbines)} fit in one site.` : ''}</p>`,

@@ -1,5 +1,5 @@
 /** Visuals about using the wind: power cuts, the year test, safety drills, money. Numbers come from the API. */
-import { Api, bdt, esc, num } from './util.js';
+import { Api, bdt, dayName, esc, num, timeName } from './util.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
@@ -92,6 +92,25 @@ function planMonths(el, { live }) {
   el.innerHTML = `<figure><div class="legend"><span><i class="sq rule"></i>Use that could move, our assumption</span><span><i class="sq plan"></i>Off the highest hour, in the replay</span></div>${monthly([{ name: 'could move', cls: 'rule', values: m.map(v => v.canMoveMw) }, { name: 'off the highest hour', cls: 'plan', values: m.map(v => v.peakCutMw) }], 'MW', `Megawatts in each month. Most can move in April and May: ${num(Math.max(...m.map(v => v.canMoveMw)))}. Least in November and December: ${num(Math.min(...m.map(v => v.canMoveMw)))}.`)}<figcaption>MW in each month of 2026. Irrigation pumps run from January to May, large cooling from April to October.</figcaption></figure>`;
 }
 
+/** The nine zones: how much of its own evening use each one lost, and its part of all cuts. */
+function zones(el, { live }) {
+  const z = live.grid.year.zones, rows = [...z.zones].sort((a, b) => b.cutOfOwnPct - a.cutOfOwnPct), cls = r => (r === rows[0] ? 'is-hot' : 'is-rule');
+  el.innerHTML = `<figure class="versus is-zones">${bars('Lost of its own evening use, %', rows.map(r => [esc(r.name), r.cutOfOwnPct, num(r.cutOfOwnPct, 1), cls(r)]))}${bars('Part of all evening cuts, %', rows.map(r => [esc(r.name), r.cutSharePct, num(r.cutSharePct, 1), cls(r)]))}
+    <figcaption>${num(z.days)} days, ${dayName(z.from)} to ${dayName(z.to)}. One value a day for each zone, from the <a href="https://misc.bpdb.gov.bd/area-wise-demand" target="_blank" rel="noopener noreferrer">Power Development Board</a>.</figcaption></figure>`;
+}
+
+/** Forecasts written down before the day, and what the grid measured afterwards. */
+export function sealedTable({ days }) {
+  if (!days.length) return '<p class="wait">No day is sealed yet.</p>';
+  const pct = v => (v == null ? '–' : `${num(v, 1)} %`);
+  return `<div class="scroll"><table><thead><tr><th>Day</th><th>Written down</th><th>Hours measured</th><th>Forecast missed by</th><th>"Same as yesterday" missed by</th><th>Fingerprint of the file</th></tr></thead><tbody>${days.map(r => `<tr><td>${dayName(r.day)}</td><td>${timeName(r.madeAt)}${r.beforeTheDay ? '' : ', too late'}</td><td>${num(r.hoursMeasured)} of 24</td><td><strong>${pct(r.missPct)}</strong></td><td>${pct(r.yesterdayMissPct)}</td><td><code title="${esc(r.sha256)}">${esc(String(r.sha256).slice(0, 12))}</code> ${r.unchanged ? '✓ unchanged' : '✗ changed'}</td></tr>`).join('')}</tbody></table></div>`;
+}
+
+async function sealed(el) {
+  el.innerHTML = '<p class="wait">Reading the sealed days…</p>';
+  try { el.innerHTML = sealedTable(await Api.get('/demand/sealed')); } catch (err) { el.innerHTML = `<p class="wait">The sealed days cannot be read right now. ${esc(err.message)}</p>`; }
+}
+
 /** [name, label in the admin panel, draw, live block it needs] */
 export const GRID = [
   ['grid-problem', 'Charts: power cuts by month, and the real wind plant', problem, ['grid', 'wind']],
@@ -101,6 +120,8 @@ export const GRID = [
   ['grid-plan-months', 'Chart: how much use could move in each month', planMonths, 'grid'],
   ['grid-months', 'Chart: power cuts avoided by month', months, 'grid'],
   ['grid-drills', 'Live safety drills', drills],
+  ['grid-zones', 'Charts: power cuts in the nine zones', zones, 'grid'],
+  ['grid-sealed', 'Live table: forecasts sealed before the day', sealed],
   ['grid-scale', 'Slider: income and cost at each size', scale, 'grid'],
   ['grid-bill', 'Calculator: what a customer saves', bill],
 ];

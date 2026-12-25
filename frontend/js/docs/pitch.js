@@ -185,7 +185,7 @@ function path(el, { live }) {
 // 13. Vision: the sea fills up, farm by farm
 async function vision(el, { live }) {
   const plan = live.wind.area.plan, d = await loadAtlas(), now = live.wind.check.measured.gwhPerYear;
-  el.innerHTML = `<figure><div class="m"></div><div class="grow"><label>Wind farms at sea <output></output><input type="range" min="0" max="${plan.length - 1}" step="1" value="${plan.length - 1}"></label><button type="button" class="b">Play</button></div><p class="answer"><b></b> <span></span></p><figcaption>Each square is one farm of 100 MW, in the order of our Sea Atlas. Careful estimate, before losses between turbines and in cables.</figcaption></figure>`;
+  el.innerHTML = `<figure><div class="m"></div><div class="grow"><label>Wind farms at sea <output></output><input type="range" min="0" max="${plan.length - 1}" step="1" value="${plan.length - 1}"></label><button type="button" class="b">Play</button></div><p class="answer"><b></b> <span></span></p><figcaption>Each square is one farm of 100 MW. 10 % is taken off for losses.</figcaption></figure>`;
   const map = seaMap(el.querySelector('.m'), d, { dark: true, south: 20.45, north: 22.75, label: 'Map of the sea of Bangladesh. Wind farms appear from the best place to the hundredth.' });
   const input = el.querySelector('input'), button = el.querySelector('button');
   let timer = 0;

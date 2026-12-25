@@ -3,8 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { blocks } from '../js/docs/blocks.js';
-import { advice, legend, lineChart, logBlock, longest, stateLine, yearStrip } from '../js/docs/demo.js';
-import { company, monthly } from '../js/docs/grid.js';
+import { advice, approveButton, legend, lineChart, logBlock, longest, sealedLine, stateLine, yearStrip } from '../js/docs/demo.js';
+import { company, monthly, sealedTable } from '../js/docs/grid.js';
 import { gridStep, meterChart, panel, worth } from '../js/docs/meter.js';
 import { PITCH, shares, themeOf } from '../js/docs/pitch.js';
 import { PITCH_WIND } from '../js/docs/pitch-wind.js';
@@ -75,7 +75,7 @@ test('pitch figures draw the numbers of the server, and never print NaN', () => 
     picture: { perThousand: { gas: 377.29, liquid: 97.28, coal: 344.7, hydro: 8.52, solar: 12.9, wind: 0.8, nuclear: 0.09, imports: 158.41 }, monthPeakMw: [11976, 12997, 14955, 16802, 17592, 18255, 17229, 18995, 18460, 18179, 16316, 12503], cutGwh },
     business: JSON.parse(readFileSync(new URL('../../backend/app/data/demand_assumptions.json', import.meta.url), 'utf8')).business,
     year: { ...JSON.parse(readFileSync(new URL('../../backend/app/data/demand_wind_backtest.json', import.meta.url), 'utf8')) } },
-  wind: { area: { cells: 3615 }, error: { farms: 30 }, check: { measured: { gwhPerYear: 86 }, plant: { expectedGwhPerYear: 146, tariffUsdPerKwh: 0.12, bdtPerUsd: 122, url: 'https://example.org' } } } };
+  wind: { area: { cells: 3615 }, error: { farms: 30 }, check: { otherPlanGwhPerYear: 121, measured: { gwhPerYear: 86 }, plant: { expectedGwhPerYear: 146, tariffUsdPerKwh: 0.12, bdtPerUsd: 122, url: 'https://example.org' } } } };
   for (const name of ['pitch-mix', 'pitch-city', 'pitch-scene', 'pitch-now', 'pitch-income', 'pitch-plans', 'pitch-lights', 'pitch-venn', 'pitch-path', ...PITCH_WIND.map(p => p[0])]) {
     const el = { querySelector: () => ({}) }; [...PITCH, ...PITCH_WIND].find(p => p[0] === name)[2](el, { live, doc: { team: [{ name: 'A <b>', role: 'Lead', email: '' }] } });
     assert.ok(el.innerHTML.length > 300, name); assert.doesNotMatch(el.innerHTML, /NaN|undefined|null/, name);
@@ -138,16 +138,37 @@ test('the demand planner is always called a simulation, and the government decid
   assert.equal(slide.visual, 'grid-demo'); assert.match(slide.lead, /simulation/i); assert.match(slide.lead, /government decides/i);
   for (const id of ['planner-scope', 'planner-test', 'planner-wind', 'planner-safety']) assert.match(JSON.stringify(find(id)), /simulat/i, id);
   assert.match(find('planner-scope').body, /connected to no meter, switch or power plant/); assert.match(find('planner-test').body, /more<\/strong> fuel/);
-  const strip = yearStrip({ days: 340, economics: { paybackYears: 6.2, paybackLowYears: 2.2, paybackHighYears: 12.5 }, methods: { plan: { peakCutMw: 463, worsePeakDays: 5 }, timetable: { peakCutMw: 442 }, rule: { peakCutMw: 48, worsePeakDays: 143 } } }, { days: 335, windMw: 1000, outageGwh: 3665.6, highestHourMw: { before: 18995, wind: 18732, both: 18242 }, noSpareOilGwh: { wind: 818.2, rule: 698.3, betterRule: 696.1, timetable: 675.8, week: 674.7, both: 680.3, careful: 810.9 }, carefulPlan: { paybackYears: 9.4 }, economics: { windBuildBdt: 350e9, windPaybackYears: 19.5, moveSetupBdt: 25.8e9, movePaybackYears: 6.1 }, range: { outageAvoidedPct: [21.6, 36.2] }, methods: Object.fromEntries(['wind', 'betterRule', 'timetable', 'both', 'careful', 'week'].map((k, i) => [k, { fuelSavedBdt: 10e9, co2AvoidedT: 1000, outageAvoidedPct: [22.3, 24.6, 27.8, 27.6, 23.5, 27.6][i], peakCutMw: 658, worsePeakDays: i }])) });
-  assert.match(strip, /463 MW/); assert.match(strip, /our planner, no AI/); assert.match(strip, /27.6 %<\/td><td>18.6 %/); assert.match(strip, /makes the cuts worse/); assert.doesNotMatch(strip, /NaN|undefined/); assert.match(strip, /before payments to users/); assert.match(strip, /350 billion/); assert.match(strip, /careful plan<\/th>.*23\.5 %<\/td><td>22\.1 %/);
+  const strip = yearStrip({ days: 340, economics: { paybackYears: 6.2, paybackLowYears: 2.2, paybackHighYears: 12.5 }, methods: { plan: { peakCutMw: 463, worsePeakDays: 5 }, timetable: { peakCutMw: 442 }, rule: { peakCutMw: 48, worsePeakDays: 143 } } }, { days: 335, windMw: 1000, outageGwh: 3665.6, highestHourMw: { before: 18995, wind: 18732, both: 18242 }, plainFormula: { peakCutMw: 630, missPct: 4.7 }, noSpareOilGwh: { wind: 818.2, rule: 698.3, betterRule: 696.1, timetable: 675.8, week: 674.7, both: 680.3, careful: 810.9, carefulTable: 773.6, mix: 674.7 }, timetableWorth: { bdtPerYear: 5478933293, ofDailyPlanPct: 97, dailyPlanAddsBdtPerYear: 151551872, mixDays: 149 }, carefulPlan: { paybackYears: 9.4, idleDays: 148 }, economics: { windBuildBdt: 350e9, windPaybackYears: 19.5, moveSetupBdt: 25.8e9, moveRunBdtPerYear: 1.39e9, movePaybackYears: 6.1 }, range: { outageAvoidedPct: [21.6, 36.2] }, methods: Object.fromEntries(['wind', 'betterRule', 'timetable', 'both', 'careful', 'week', 'carefulTable', 'mix'].map((k, i) => [k, { fuelSavedBdt: 10e9, co2AvoidedT: 1000, outageAvoidedPct: [22.3, 24.6, 27.8, 27.6, 23.5, 27.6, 25.1, 27.7][i], peakCutMw: 658, worsePeakDays: i }])) });
+  assert.match(strip, /463 MW/); assert.match(strip, /5\.5 billion a year, 97 %/); assert.match(strip, /our planner, no AI/); assert.match(strip, /27.6 %<\/td><td>18.6 %/); assert.match(strip, /both help less than wind alone/); assert.doesNotMatch(strip, /NaN|undefined/); assert.match(strip, /before payments to users/); assert.match(strip, /350 billion/); assert.match(strip, /careful plan<\/th>.*23\.5 %<\/td><td>22\.1 %/);
 });
 
 test('everybody can read the decision log, only an operator gets the buttons', () => {
   const plan = { planId: 'abc', needsPerson: false }, log = { stopped: false, unchanged: true, total: 1, decisions: [{ number: 1, at: '2026-12-25T09:00:00Z', decision: 'approved', operator: '12ab34', day: '2026-09-23', planId: 'abc', detail: null }] };
   assert.doesNotMatch(logBlock(log, plan, false), /data-decide/); assert.match(logBlock(log, plan, true), /data-decide="approved"/);
   assert.match(logBlock(log, plan, false), /This plan: <strong>approved/); assert.match(logBlock({ ...log, unchanged: false }, plan, false), /Do not trust/);
-  assert.match(stateLine(log, plan), /Approved<\/strong> by operator/); assert.match(stateLine({ ...log, decisions: [] }, plan), /Not approved/); assert.match(stateLine({ ...log, stopped: true }, plan), /stopped all plans/);
+  assert.match(stateLine(log, plan), /Approved<\/strong> by a test operator \(our team\)/); assert.match(stateLine({ ...log, decisions: [] }, plan), /Not approved/); assert.match(stateLine({ ...log, stopped: true }, plan), /stopped all plans/);
   assert.match(logBlock({ ...log, stopped: true }, plan, true), /data-decide="approved" disabled/); assert.match(logBlock({ ...log, decisions: [] }, plan, false), /only a suggestion/);
+});
+
+test('the sealed line itself is drawn on the chart of today', () => {
+  const today = { ...plan, usage: null, usageSoFar: [9000, ...Array(23).fill(null)], sealed: flat(12200) };
+  assert.match(lineChart(today, 'forecast'), /l-newest/); assert.match(legend(today, 'forecast'), /sealed the evening before/);
+  assert.doesNotMatch(lineChart(today, 'plan'), /l-newest/); assert.doesNotMatch(legend({ ...today, sealed: undefined }, 'forecast'), /sealed/);
+});
+
+test('an operator can approve on the slide, once, and nobody else sees the button', () => {
+  const plan = { planId: 'abc', needsPerson: false }, log = { stopped: false, unchanged: true, total: 0, decisions: [] };
+  assert.match(approveButton(log, plan, true), /data-decide="approved"/); assert.equal(approveButton(log, plan, false), '');
+  assert.equal(approveButton({ ...log, stopped: true }, plan, true), ''); assert.equal(approveButton(log, { ...plan, needsPerson: true }, true), '');
+  assert.equal(approveButton({ ...log, decisions: [{ planId: 'abc', decision: 'approved' }] }, plan, true), ''); assert.match(approveButton({ ...log, decisions: [{ planId: 'abc', decision: 'rejected' }, { planId: 'abc', decision: 'approved' }] }, plan, true), /approved/);
+});
+
+test('a sealed forecast shows its miss so far, and a changed or late file is not counted', () => {
+  const row = { day: '2026-12-26', madeAt: '2026-12-25T14:10:00+00:00', sha256: 'ab'.repeat(32), unchanged: true, beforeTheDay: true, hoursMeasured: 9, missPct: 1.8, yesterdayMissPct: 3.2 };
+  assert.match(sealedLine(row), /Sealed before the day/); assert.match(sealedLine(row), /9 hours are measured/); assert.match(sealedLine(row), /1\.8 %/); assert.equal(sealedLine(undefined), '');
+  assert.match(sealedLine({ ...row, hoursMeasured: 0, missPct: null, yesterdayMissPct: null }), /No hour of today is measured/);
+  assert.match(sealedLine({ ...row, unchanged: false }), /Do not count it/); assert.match(sealedLine({ ...row, beforeTheDay: false }), /Do not count it/);
+  assert.match(sealedTable({ days: [row, { ...row, missPct: null, yesterdayMissPct: null }] }), /9 of 24/); assert.match(sealedTable({ days: [] }), /No day is sealed yet/); assert.doesNotMatch(sealedTable({ days: [{ ...row, sha256: '<b>' }] }), /<b>…|title="<b>/);
 });
 
 test('one business gets the same four steps, and the tool also says when it is not worth it', () => {
@@ -157,7 +178,7 @@ test('one business gets the same four steps, and the tool also says when it is n
   const known = { taught: 110, unseen: 45, aiBestOn: 42, missPct: { ai: 5.1, yesterday: 6.1, week: 7.4, fourWeeks: 6.9, sevenDays: 5.9 } };
   const all = ['usage', 'forecast', 'plan', 'savings'].map(s => meterChart(site, s) + panel(site, s, known, '')).join('');
   assert.doesNotMatch(all, /NaN|undefined|<b>Shop/); assert.match(all, /never seen/); assert.match(all, /The owner decides/); assert.match(all, /It is not measured/); assert.match(all, /5\.9 %/);
-  assert.match(worth(site.savings)[1], /^Worth it/); assert.match(worth({ ...site.savings, leftMonthBdt: 400 })[1], /Hardly/); assert.match(worth({ ...site.savings, leftMonthBdt: -5 })[1], /Not worth/);
+  assert.match(worth(site.savings)[1], /^Worth a try/); assert.match(worth({ ...site.savings, leftMonthBdt: 400 })[1], /Hardly/); assert.match(worth({ ...site.savings, leftMonthBdt: -5 })[1], /Not worth/);
   assert.match(panel({ ...site, next: { ...site.next, needsPerson: true, warnings: ['Strange.'] } }, 'plan', known, ''), /Check the meter first/);
   assert.equal(gridStep(594), 200); assert.equal(gridStep(41), 10);
 });

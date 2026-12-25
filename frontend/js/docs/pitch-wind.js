@@ -83,15 +83,15 @@ function compare(el, { live }) {
   const price = live.grid.business.plans.find(p => p.name === 'Professional').usdPerMonth;
   const rows = [
     ['Answer in', 'Weeks', 'Days to weeks', '2 to 5 minutes', 'Seconds'],
-    ['Price', 'From $5,000 a site', '€2,100 first year', '$49.99 a site', `$${price} a month, 5 sites`],
+    ['Price', 'From $5,000 a site', '€2,100 first year', '$49.99 a site', `$${price} a month, 5 sites (planned)`],
     ['Finds the place for you', YES, 'Not stated', NO, YES],
     ['Storms, depth, sea borders', YES, 'Not stated', 'Not stated', YES],
-    ['Energy as a range', YES, YES, YES, YES],
+    ['Energy as a range', YES, YES, YES, YES, 1],
     ['Its power set against the country\'s day', 'Not stated', 'Not stated', 'Not stated', 'Simulated'],
-    ['Cost and return', YES, 'Not stated', 'Separate tool', 'Same run'],
+    ['Cost and return', YES, 'Not stated', 'Separate tool', 'Same run', 1],
     ['Trusted by banks', YES, YES, 'Not stated', '<span>Not yet</span>'],
   ];
-  el.innerHTML = `<figure><div class="wide-fig"><table class="versus-table"><thead><tr><td></td><th scope="col">Consultants</th><th scope="col">${out('https://wasp.dtu.dk/prices', 'WAsP')}<small>expert software</small></th><th scope="col">${out('https://windai.tech/', 'WindAI')}<small>online check</small></th><th scope="col" class="us">${LOGO}Aeolus AI</th></tr></thead><tbody>${rows.map(([name, ...cells], r) => `<tr class="fx" ${wait(0.3 + r * 0.25)}><th scope="row">${name}</th>${cells.map((c, i) => `<td${i === 3 ? ' class="us"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div><small class="swipe">Swipe sideways to see every column.</small></figure>`;
+  el.innerHTML = `<figure><div class="wide-fig"><table class="versus-table"><thead><tr><td></td><th scope="col">Consultants</th><th scope="col">${out('https://wasp.dtu.dk/prices', 'WAsP')}<small>expert software</small></th><th scope="col">${out('https://windai.tech/', 'WindAI')}<small>online check</small></th><th scope="col" class="us">${LOGO}Aeolus AI</th></tr></thead><tbody>${rows.map(([name, a, b, c, us, more], r) => [name, [a, b, c, us], more, r]).map(([name, cells, more, r]) => `<tr class="fx${more ? ' more' : ''}" ${wait(0.3 + r * 0.25)}><th scope="row">${name}</th>${cells.map((c, i) => `<td${i === 3 ? ' class="us"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div><small class="swipe">Swipe sideways to see every column.</small></figure>`;
 }
 
 // Unique advantage: nine steps
@@ -102,10 +102,10 @@ const I = {
   energy: '<path d="M27 3L9 27h12l-3 18 20-26H25Z"/>', storm: '<path class="stroke" d="M24 24m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0M24 10a14 14 0 0 0-14 14c0 9 6 15 15 18M24 38a14 14 0 0 0 14-14c0-9-6-15-15-18"/>', years: '<path class="stroke" d="M6 38L17 26l8 6L42 10M42 10H32M42 10v10"/>',
 };
 function nine(el, { live }) {
-  const a = live.grid.alone, t = live.grid.year.drillsAllYear, stopped = Object.values(t.stopped);
+  const m = live.grid.year.methods, t = live.grid.year.drillsAllYear, g = live.grid.year.guard.ways;
   const steps = [['place', 'Place', 'Land or sea, depth, distance to the coast', 1], ['wind', 'Wind', '15 years and more, hour by hour', 1], ['tune', 'Local wind', 'Corrected with the Global Wind Atlas', 0], ['height', 'Height', 'AI finds the wind at the top of the tower', 0], ['air', 'Air', 'Warm, wet air is lighter and gives less power', 1], ['mill', 'Turbine', 'The best type for this wind', 1], ['energy', 'Energy', 'A year of power, corrected by AI', 1], ['storm', 'Storms', 'Strong cyclones near the site since 1980', 1], ['years', 'Next 10 years', 'A normal, a poor and a bad year', 0]];
   el.innerHTML = `<figure><ol class="nine">${steps.map(([icon, name, text, on], i) => `<li class="${on ? 'is-live' : 'is-lab'} fx-rise" ${wait(0.2 + i * 0.28)}><em>${i + 1}</em><svg viewBox="0 0 48 48" aria-hidden="true">${I[icon]}</svg><b>${name}</b><span>${text}</span><small>${on ? 'In the live platform' : 'In our lab version'}</small></li>`).join('')}<li class="goal fx-pop" ${wait(2.9)}><b>Report</b><span>Energy, risk and money on one page</span></li></ol>
-    <ul class="ready"><li><b>${num(a.methods.plan.peakCutMw)} MW off the highest hour</b><span>in a replay of ${a.days} days without new wind. Best simple rule: ${num(a.methods.betterRule.peakCutMw)} MW</span></li><li><b>One timetable a month is nearly enough</b><span>${num(a.methods.timetable.peakCutMw)} MW, with no new meter and no daily message</span></li><li><b>${num(stopped.reduce((x, y) => x + y, 0))} of ${num(stopped.length * t.days)} safety tests passed</b><span>nine tests of our own on ${t.days} days: false data, a changed plan, a stop. Small errors can still pass</span></li></ul></figure>`;
+    <ul class="ready"><li><b>${num(m.both.peakCutMw)} MW off the highest hour</b><span>on average, in a replay of ${t.days} days with virtual wind. Same planner without AI: ${num(m.week.peakCutMw)}. Best simple rule: ${num(m.betterRule.peakCutMw)}</span></li><li><b>One timetable a month is nearly enough</b><span>${num(m.timetable.peakCutMw)} MW, with no daily message</span></li><li><b>The AI is the guard: ${num(Math.min(g.ai.wholeDay15, g.ai.wholeDayLow15))} of 100</b><span>false days noticed, if a whole day is 15 % wrong. A plain formula: ${num(Math.max(g.formulaStrict.wholeDay15, g.formulaStrict.wholeDayLow15))}. Small or slow errors can pass</span></li></ul></figure>`;
 }
 
 // Go-to-market: the order of countries, on a map
@@ -133,7 +133,7 @@ function promise(el, { live }) {
   const c = live.wind.check, n = 22, real = c.measured.gwhPerYear, hoped = c.plant.expectedGwhPerYear, turning = Math.round(n * real / hoped);
   const row = (on, d) => `<svg viewBox="0 0 1100 118" aria-hidden="true">${range(n).map(i => mill(26 + i * 49.8, 114, 0.86, i < on ? '' : 'ghost', d + i * 0.05)).join('')}</svg>`;
   el.innerHTML = `<figure class="promise" role="img" aria-label="Cox's Bazar wind plant: ${num(hoped)} gigawatt hours a year planned, ${num(real)} made."><div><p><b>${count(hoped)} GWh</b> a year were planned at Cox's Bazar</p>${row(n, 0.2)}</div><div class="real"><p><b>${count(real)} GWh</b> a year are really made</p>${row(turning, 1.4)}</div></figure>
-    <ul class="ready"><li><b>As if ${turning} of ${n} turbines worked</b><span>Cox's Bazar, 60 MW, our largest wind plant</span></li><li><b>About BDT ${num(Math.round((hoped - real) * c.plant.tariffUsdPerKwh * c.plant.bdtPerUsd / 10) * 10)} million a year</b><span>of electricity that is not made or sold</span></li><li><b>A plant cannot move</b><span>It stands there for 20 years or more</span></li></ul>`;
+    <ul class="ready"><li><b>As if ${turning} to ${Math.round(n * real / c.otherPlanGwhPerYear)} of ${n} turbines worked</b><span>Cox's Bazar, 60 MW. There are two plans, so we show a range</span></li><li><b>BDT ${num(Math.round((c.otherPlanGwhPerYear - real) * c.plant.tariffUsdPerKwh * c.plant.bdtPerUsd / 10) * 10)} to ${num(Math.round((hoped - real) * c.plant.tariffUsdPerKwh * c.plant.bdtPerUsd / 10) * 10)} million a year</b><span>of electricity that is not made or sold</span></li><li><b>A plant cannot move</b><span>It stands there for 20 years or more</span></li></ul>`;
 }
 
 // Business model: what a developer pays, before the big money is spent

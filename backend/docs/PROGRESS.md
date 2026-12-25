@@ -490,3 +490,4 @@ Every agent path had only been tested with scripted fakes. Against Groq (`openai
 - **Questions:** `hook` on the cover and every slide except the last. In the talk it stands in the bar; the next slide repeats it beside its label. Both can be changed in the admin panel.
 - **Team photos** are dragged and zoomed before they are saved (`js/docs/crop.js`). The slide used to cut square photos to 1.35 : 1, which cut off heads; it shows the full square now. Photos are stored with 640 x 640 pixels.
 - **A slip repaired in the rehearsal script:** slide numbers and times follow the new deck.
+- **Auto deploy:** `.github/workflows/deploy-api.yml` calls Render's deploy hook after a push to `feat/demand-planner-judging` that changes `backend/`. Render cannot do it alone, because the service uses the public address of the repository. The hook is the repository secret `RENDER_DEPLOY_HOOK`; without it the workflow only warns.

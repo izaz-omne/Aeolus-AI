@@ -1,0 +1,33 @@
+# Deploys the API on Render after a push that changes backend/.
+# Render cannot see our pushes itself: the service uses the public address of this repository.
+# Needs the repository secret RENDER_DEPLOY_HOOK (Render, aeolus-planner-api, Settings, Deploy Hook).
+name: Deploy API
+
+on:
+  push:
+    branches: [feat/demand-planner-judging]
+    paths: ["backend/**"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-api
+  cancel-in-progress: true
+
+jobs:
+  render:
+    name: Tell Render to deploy
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK }}
+        run: |
+          if [ -z "$HOOK" ]; then
+            echo "::warning::RENDER_DEPLOY_HOOK is not set, so nothing was deployed."
+            exit 0
+          fi
+          curl -fsS -o /dev/null --retry 3 -X POST "$HOOK"
+          echo "Render is deploying the newest commit."

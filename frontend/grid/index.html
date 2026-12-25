@@ -1,26 +1,89 @@
-<!doctype html>
-<html lang="en">
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Grid planner | AEOLUS</title>
-<meta name="description" content="Forecast Bangladesh's electricity demand and move flexible use to better hours.">
+<title>Grid Planner Dashboard | AEOLUS</title>
+<meta name="description" content="The real power grid of Bangladesh on a map, with virtual wind farms: usage, forecast, plan and savings, hour by hour. A simulation.">
 <link rel="icon" href="/Resources/aeolus-mark.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/css/docs.css">
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+<link rel="stylesheet" href="/css/app.css">
+<link rel="stylesheet" href="/css/ai.css">
+<link rel="stylesheet" href="/css/ai-2.css">
+<link rel="stylesheet" href="/css/grid.css">
 </head>
-<body class="grid-page">
-<header class="top"><a class="mark" href="/" aria-label="AEOLUS home"><img src="/Resources/aeolus-mark.svg" alt="">AEOLUS</a><div class="top-actions"><a class="b" href="/dashboard">Wind dashboard</a></div></header>
-<main id="content">
-  <h1>Grid planner</h1>
-  <p class="lead">Place new wind farms at sea, see how much power Bangladesh will need, and which use can move to a better hour.</p>
-  <div class="viz" id="demo"></div>
-</main>
-<script type="module">
-import { mountDemo } from '/js/docs/demo.js';
-mountDemo(document.getElementById('demo'));
-</script>
+<body class="gp">
+<div id="app">
+  <header class="topbar">
+    <a class="brand" href="/" aria-label="Aeolus AI home">
+      <img class="logo" src="/Resources/aeolus-mark.svg" alt="">
+      <div class="brand-text"><span class="brand-name">AEOLUS</span><h1 class="brand-sub">Grid Planner Dashboard</h1></div>
+    </a>
+    <nav class="seg dash-switch" aria-label="Dashboards"><a href="/dashboard"><i data-lucide="wind"></i><span>Wind Power</span></a><a href="/grid/" class="on" aria-current="page"><i data-lucide="zap"></i><span>Grid Planner</span></a></nav>
+    <div class="crumb" id="crumb"></div>
+    <div class="top-controls">
+      <button type="button" class="btn primary play-all" id="playAll"><i data-lucide="play"></i><span>Play the simulation</span></button>
+      <button type="button" class="btn sm map-style-btn" popovertarget="mapMenu" title="Map style"><i data-lucide="layers"></i><span>Map style</span></button>
+      <div class="settings-menu map-menu" id="mapMenu" popover aria-label="Map style"><div class="seg"><button type="button" data-base="satellite" class="on" aria-pressed="true">Satellite</button><button type="button" data-base="dark" aria-pressed="false">Dark</button><button type="button" data-base="streets" aria-pressed="false">Streets</button></div></div>
+      <button type="button" class="btn sm auth-btn" id="authStatusBtn" popovertarget="settingsMenu" title="Account and sign in"><span class="auth-dot" aria-hidden="true"></span><span id="authStatusLabel">Sign in</span></button>
+      <button type="button" class="icon-btn" popovertarget="settingsMenu" title="Settings" aria-label="Settings"><i data-lucide="settings"></i></button>
+      <div class="settings-menu" id="settingsMenu" popover aria-label="Settings">
+        <label class="switch"><input type="checkbox" id="themeToggle">Dark mode</label>
+        <nav class="settings-links" aria-label="Other pages"><a href="/dashboard">Wind Power Dashboard</a><a href="/docs" target="_blank" rel="noopener">Docs</a></nav>
+        <section class="account">
+          <div class="account-text" id="accountText"></div>
+          <form class="login" id="loginForm" aria-label="Sign in">
+            <input class="input" id="loginEmail" type="email" placeholder="Email" aria-label="Email" autocomplete="username" maxlength="254" required>
+            <input class="input" id="loginPassword" type="password" placeholder="Password" aria-label="Password" autocomplete="current-password" maxlength="128" required>
+            <div class="login-error" id="loginError" role="alert" hidden></div>
+            <button class="btn sm" id="loginSubmit">Sign in</button>
+          </form>
+          <button type="button" class="btn sm block" id="signOutBtn" hidden>Sign out</button>
+        </section>
+      </div>
+    </div>
+  </header>
+
+  <main class="workspace">
+    <aside class="panel left" id="leftPanel" aria-label="Choices">
+      <div class="panel-scroll"><section class="psec" id="daySec"></section><section class="psec" id="windSec"></section><section class="psec" id="moveSec"></section><section class="psec" id="roomSec"></section></div>
+    </aside>
+
+    <section class="stage mode-map" aria-label="Map of the power grid">
+      <button type="button" class="edge-toggle left" id="toggleLeft" title="Show or hide the choices" aria-label="Show or hide the choices"><i data-lucide="panel-left"></i><span class="et-label">Choices</span></button>
+      <div class="pane map-pane"><div id="map"></div></div>
+      <div class="now" aria-live="off"><small id="nowHour"></small><b id="nowBig">Loading…</b><span id="nowText"></span><em id="nowWind"></em></div>
+      <button type="button" class="home-btn" id="homeBtn" title="Show all of Bangladesh" aria-label="Show all of Bangladesh"><i data-lucide="maximize"></i></button>
+      <div class="map-legend" id="mapLegend"></div>
+      <div class="timeline" id="timeline">
+        <button type="button" id="playDay" aria-label="Play the 24 hours"><i data-lucide="play"></i><i data-lucide="pause"></i></button>
+        <div class="hours" id="hours" role="slider" tabindex="0" aria-label="Hour of the day" aria-valuemin="0" aria-valuemax="23"></div>
+        <div class="ticks" aria-hidden="true"><span>12 am</span><span>6 am</span><span>12 pm</span><span>6 pm</span></div>
+      </div>
+    </section>
+
+    <aside class="panel right" id="rightPanel" aria-label="Simulation">
+      <div class="panel-scroll"><div id="stepView" class="step-view"></div><footer class="step-nav"><button type="button" class="btn" id="prevStep">Back</button><button type="button" class="btn primary" id="nextStep">Next</button></footer></div>
+      <div class="analysis-rail" role="toolbar" aria-orientation="vertical" aria-label="Steps of the simulation">
+        <div class="rail-title" aria-hidden="true">Simulation</div>
+        <button type="button" data-step="usage" aria-pressed="true"><i data-lucide="activity"></i><span>1 Usage</span></button>
+        <button type="button" data-step="forecast" aria-pressed="false"><i data-lucide="line-chart"></i><span>2 Forecast</span></button>
+        <button type="button" data-step="plan" aria-pressed="false"><i data-lucide="arrow-left-right"></i><span>3 Plan</span></button>
+        <button type="button" data-step="savings" aria-pressed="false"><i data-lucide="piggy-bank"></i><span>4 Savings</span></button>
+        <span class="rail-sep" aria-hidden="true"></span>
+        <button type="button" data-step="year" aria-pressed="false" title="The whole year, replayed"><i data-lucide="calendar-range"></i><span>Year</span></button>
+        <button type="button" id="businessBtn" title="The same four steps for one business"><i data-lucide="factory"></i><span>Business</span></button>
+      </div>
+    </aside>
+  </main>
+</div>
+<dialog id="business" class="business" aria-label="One business"><button type="button" class="icon-btn" id="businessClose" aria-label="Close"><i data-lucide="x"></i></button><iframe title="One business: the four steps for one meter"></iframe></dialog>
+<div id="toast" role="status" hidden></div>
+<script type="module" src="/js/grid/main.js"></script>
 </body>
 </html>

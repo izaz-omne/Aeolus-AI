@@ -128,7 +128,7 @@ function changeBars(plan) {
 }
 
 /** Who changes in this hour: one row for each kind of use. */
-function whoMoves(plan, h) {
+export function whoMoves(plan, h) {
   const rows = plan.loads.map(l => ({ name: l.name, diff: l.planned[h] - l.usual[h], ...advice(l) })), top = Math.max(1, ...plan.loads.flatMap(l => l.planned.map((v, i) => Math.abs(v - l.usual[i]))));
   return `<ul class="movers">${rows.map(r => `<li><b>${esc(r.name)}</b><span class="lane"><i class="${r.diff > 0 ? 'up' : 'down'}" style="width:${(50 * Math.abs(r.diff) / top).toFixed(1)}%"></i></span><output>${r.diff > 0 ? '+' : r.diff < 0 ? '−' : ''}${num(Math.abs(r.diff))} MW</output><small>less ${hourRanges(r.less) || '–'}; more ${hourRanges(r.more) || '–'}</small></li>`).join('')}</ul>`;
 }
@@ -264,7 +264,7 @@ function shares(wind, moved, cut) {
 }
 
 /** Runs the nine safety tests on the server and says which were passed. */
-async function tryToBreak(button, day) {
+export async function tryToBreak(button, day) {
   const says = button.nextElementSibling;
   button.disabled = true; says.textContent = 'Trying…';
   try {
@@ -274,7 +274,7 @@ async function tryToBreak(button, day) {
   button.disabled = false;
 }
 
-const SAID = { approved: 'Approved', rejected: 'Rejected', data_checked: 'Strange data checked', stopped: 'All plans stopped', started: 'Plans allowed again' };
+export const SAID = { approved: 'Approved', rejected: 'Rejected', data_checked: 'Strange data checked', stopped: 'All plans stopped', started: 'Plans allowed again' };
 
 /** Who decided what. Everybody can read it; only a signed-in operator gets the buttons. */
 /** One line for the slide: did an operator approve the plan that is shown? */
@@ -298,7 +298,7 @@ export function logBlock(log, plan, signedIn) {
     <p class="small">${log.unchanged ? '✓ No row was changed since it was written.' : '✗ A row was changed. Do not trust this log.'} The database accepts new rows only. A test log for the simulation: nothing is switched.</p>`;
 }
 
-async function saveFile(kind, body, id) {
+export async function saveFile(kind, body, id) {
   const got = await Api.post(`/demand/plan/${kind}`, body), link = document.createElement('a');
   link.href = URL.createObjectURL(new Blob([typeof got === 'string' ? got : JSON.stringify(got, null, 1)], { type: kind === 'csv' ? 'text/csv' : 'application/json' })); link.download = `aeolus-plan-${id}.${kind === 'csv' ? 'csv' : 'json'}`; link.click();
   setTimeout(() => URL.revokeObjectURL(link.href), 1000);
@@ -310,7 +310,7 @@ export function longest(hours) {
   return runs.sort((a, b) => b.length - a.length)[0] || hours;
 }
 
-function message(plan, lang) {
+export function message(plan, lang) {
   const lines = plan.loads.map(l => {
     const [less, more] = [advice(l).less, advice(l).more].map(longest), [bn, en] = NAMES[l.key];
     if (!less.length || !more.length) return '';

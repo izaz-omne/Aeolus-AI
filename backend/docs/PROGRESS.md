@@ -469,3 +469,13 @@ Every agent path had only been tested with scripted fakes. Against Groq (`openai
 - **Found online:** "Today, live" failed on Render, because Open-Meteo answers "too many requests" to the shared address of free servers. MET Norway is asked then (`weatherFrom`, see `docs/api/demand.md`).
 - **Slides:** the cover shows the sea wind on a map of all Bangladesh (outline: Natural Earth, public domain); the slide list has four groups; slide 7 has a panel with the numbers of one hour beside the chart, a title that says what the chart shows, one green box for the value of the day, and folds the long comparison under "All rivals, costs and conditions".
 - **A style clash repaired:** two lists shared the class name `who`.
+
+## 26 December 2026: two dashboards with names, the grid planner rebuilt
+
+- `/dashboard` is now called **Wind Power Dashboard**, `/grid/` **Grid Planner Dashboard**. A switch in both top bars leads from one to the other.
+- `/grid/` has the frame of the Wind Power Dashboard: choices on the left, map in the middle, the four steps (usage, forecast, plan, savings) on the right, with a rail. "Play the simulation" runs the 24 hours of each step.
+- Map: real 132, 230 and 400 kV lines, substations and power plants of 50 MW and more from OpenStreetMap (ODbL, read 25 December 2026), in `frontend/data/bd-grid.json` (184 KB). Lines without a voltage (176 km) are left out. Volunteers map them, so it can differ from the grid company's own list.
+- The lines are drawn, not simulated. The grid log has one number an hour for the whole country, so an hour colours the whole country, never one line. The dashed line from a virtual farm goes to the closest mapped substation; it is not a cable design.
+- The calculations did not change: `js/grid/` uses the functions of `js/docs/demo.js` and the same API. The planner on slide 7 of `/docs` stays as it was.
+- "One business" moved to `/grid/business/` and opens in a window of the dashboard.
+- Files: `frontend/grid/`, `frontend/js/grid/` (`main.js`, `map.js`, `panels.js`), `frontend/css/grid.css`, `frontend/tests/grid-dashboard.test.mjs`.

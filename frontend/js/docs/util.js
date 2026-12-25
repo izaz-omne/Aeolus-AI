@@ -1,4 +1,4 @@
-/** Small helpers shared by the docs page, the grid planner and the admin panel. */
+/** Small helpers shared by the docs page, the Grid Planner Dashboard and the admin panel. */
 import { Api } from '../api.js';
 
 export { Api };

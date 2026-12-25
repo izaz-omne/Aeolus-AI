@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<title>AEOLUS — Wind Farm Digital Twin</title>
+<title>Wind Power Dashboard | AEOLUS</title>
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -30,8 +30,9 @@
   <header class="topbar">
     <a class="brand" href="/" aria-label="Aeolus AI home">
       <img class="logo" src="/Resources/aeolus-mark.svg" alt="" aria-hidden="true" />
-      <div class="brand-text"><span class="brand-name">AEOLUS</span><span class="brand-sub">Wind Farm Digital Twin</span></div>
+      <div class="brand-text"><span class="brand-name">AEOLUS</span><h1 class="brand-sub">Wind Power Dashboard</h1></div>
     </a>
+    <nav class="seg dash-switch" aria-label="Dashboards"><a href="/dashboard" class="on" aria-current="page"><i data-lucide="wind"></i><span>Wind Power</span></a><a href="/grid/"><i data-lucide="zap"></i><span>Grid Planner</span></a></nav>
     <div class="crumb" id="crumb"></div>
     <button type="button" class="ai-score" id="aiScore" hidden></button>
     <div class="top-controls">
@@ -65,7 +66,7 @@
       <button type="button" class="icon-btn" id="settingsBtn" popovertarget="settingsMenu" title="Settings" aria-label="Settings"><i data-lucide="settings"></i></button>
       <div class="settings-menu" id="settingsMenu" popover aria-label="Settings">
         <label class="switch"><input type="checkbox" id="themeToggle">Dark mode</label>
-        <nav class="settings-links" aria-label="Other pages"><a href="/grid/" target="_blank" rel="noopener">Grid planner</a><a href="/docs" target="_blank" rel="noopener">Docs</a></nav>
+        <nav class="settings-links" aria-label="Other pages"><a href="/grid/" >Grid Planner Dashboard</a><a href="/docs" target="_blank" rel="noopener">Docs</a></nav>
         <section class="account" id="account" hidden>
           <div class="account-text" id="accountText"></div>
           <form class="login" id="loginForm" aria-label="Sign in">

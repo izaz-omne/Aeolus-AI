@@ -9,7 +9,7 @@ import { loadAtlas, seaMap } from './wind.js';
 /** Colour theme of each slide; `split` puts the figure beside the text, `beside` puts the main sentence beside the title. Slides made later in the admin panel take turns. */
 const THEME = {
   background: 'sky split', problem: 'night beside', barriers: 'rose beside', solution: 'navy beside', 'why-now': 'dawn beside', demo: 'clear', market: 'royal split', 'business-model': 'leaf beside',
-  traction: 'night beside', competition: 'sand beside', advantage: 'sea beside', 'go-to-market': 'sky beside', team: 'dawn', vision: 'royal split',
+  traction: 'night beside', competition: 'sand beside', advantage: 'sea beside', 'go-to-market': 'sky beside', team: 'dawn', vision: 'royal split', thanks: 'navy beside',
 };
 export const themeOf = (id, i) => (THEME[id] || ['sky', 'sea', 'dawn', 'leaf', 'sand'][i % 5]).split(' ').map(x => (['split', 'beside'].includes(x) ? `is-${x}` : `th-${x}`)).join(' ');
 

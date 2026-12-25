@@ -6,12 +6,12 @@ import { Api, esc, timeName, toast } from './util.js';
 
 const PARTS = [['pitch', 'YC pitch deck'], ['proof', 'Proof'], ['product', 'Product'], ['technical', 'Technical']];
 const DECK = 'YC-STYLE PITCH DECK';
-const REFRESH_MS = 60_000;
+const REFRESH_MS = 60_000, LOOK_MS = 20_000; // live numbers; is there a new version?
 const $ = id => document.getElementById(id);
 const root = $('content');
 const query = new URLSearchParams(location.search);
 const isPreview = query.has('preview');
-let page = null, watcher = null, seen = null, refreshTimer = 0;
+let page = null, watcher = null, seen = null, refreshTimer = 0, mark = '';
 
 const plain = html => { const d = document.createElement('template'); d.innerHTML = html; for (const n of d.content.querySelectorAll('p,li,td,th,h3,h4')) n.append(' '); return d.content.textContent.replace(/\s+/g, ' ').trim(); };
 const of = part => page.doc.sections.filter(s => s.part === part);
@@ -80,7 +80,7 @@ function fresh() {
 }
 
 function closed(details) {
-  clearInterval(refreshTimer); stopTalk();
+  clearInterval(refreshTimer); stopTalk(); mark = 'closed';
   page = null; watcher?.disconnect();
   $('parts').hidden = true; $('actions').hidden = true; $('fresh').textContent = '';
   document.title = 'Not available | Aeolus AI';
@@ -96,24 +96,41 @@ async function load() {
     $('retry').onclick = () => { root.innerHTML = '<p class="wait">Loading…</p>'; load(); };
     return;
   }
+  mark = isPreview ? mark : stamp(page.version, page.publishedAt);
   if (isPreview) { $('previewNote').hidden = false; $('previewNote').textContent = 'Preview of the draft. Visitors do not see this version.'; }
   draw();
   if (!isPreview) { clearInterval(refreshTimer); refreshTimer = setInterval(refresh, REFRESH_MS); }
 }
 
-/** Keep an open page true: new numbers, a newly published version, or the page being closed. */
+/** A new version, a changed draft in the preview, or the page being opened or closed: show it without a reload. */
+const stamp = (...x) => x.join('|');
+let looking = false;
+async function look() {
+  if (document.hidden || talk || looking || document.querySelector('dialog[open]')) return; // never change a slide or a figure while someone shows it
+  looking = true;
+  try {
+    let now;
+    if (isPreview) { const s = await Api.get('/showcase/admin/state'); now = stamp(s.revision); } else { const s = await Api.get('/showcase/version', { auth: false }); now = stamp(s.version, s.publishedAt); }
+    if (now !== mark && !talk) {
+      const first = !mark, y = scrollY;
+      mark = now;
+      if (!first) { await load(); scrollTo({ top: y, behavior: 'instant' }); }
+    }
+  } catch (err) { if (err.code === 'SHOWCASE_CLOSED' && mark !== 'closed') closed(err.details); } finally { looking = false; }
+}
+
+/** Keep the live numbers of an open page true. */
 async function refresh() {
   if (document.hidden || !page) return;
   try {
     const live = await Api.get('/showcase/live', { auth: false });
-    if (live.publishedVersion !== page.version && !talk) { const y = scrollY; await load(); scrollTo(0, y); return; }
     page.live = live; fresh();
     for (const name of ['health', 'views', 'features']) {
       for (const el of root.querySelectorAll(`[data-visual="${name}"][data-done]`)) blocks.get(name).draw(el, page);
     }
   } catch (err) { if (err.code === 'SHOWCASE_CLOSED') closed(err.details); }
 }
-document.addEventListener('visibilitychange', refresh);
+document.addEventListener('visibilitychange', () => { look(); refresh(); });
 
 // --- search -----------------------------------------------------------------------------
 function results(q) {
@@ -245,7 +262,7 @@ function stopTalk() {
   clearInterval(talk.timer); talk.size?.disconnect(); talk.bar.remove();
   document.body.classList.remove('is-talk');
   root.querySelectorAll('.slide, .hero').forEach(el => { el.classList.remove('is-now'); el.style.zoom = ''; });
-  const y = talk.y; talk = null; scrollTo(0, y);
+  const y = talk.y; talk = null; scrollTo(0, y); setTimeout(look, 500);
   if (document.fullscreenElement) document.exitFullscreen();
 }
 $('presentBtn').onclick = startTalk;
@@ -262,4 +279,8 @@ document.addEventListener('keydown', e => {
 
 $('adminBtn').onclick = () => { location.search = '?edit'; };
 if (query.has('edit')) import('./admin.js').then(m => m.start(root));
-else load();
+else {
+  load().then(look);
+  setInterval(look, LOOK_MS);
+  try { new BroadcastChannel('aeolus-docs').onmessage = () => setTimeout(look, 100); } catch { /* an old browser waits for the timer */ } // the admin panel in another tab
+}

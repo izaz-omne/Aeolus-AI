@@ -1,3 +1,4 @@
+import { adopt, merge } from '../js/docs/merge.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
@@ -44,9 +45,9 @@ test('the built-in page has every part the docs page must show', () => {
     'overview', 'features', 'architecture', 'data-flow', 'stack', 'api', 'data-layer', 'ai-layer', 'roadmap', 'performance', 'security', 'analytics', 'contributors', 'changelog', 'limits']) assert.ok(ids.has(id), id);
 });
 
-test('the pitch has the 13 named sections and the problem we solve, in order, each with a figure and a colour', () => {
+test('the pitch has the 13 named sections, the problem we solve and a thank you, in order, each with a figure and a colour', () => {
   const pitch = doc.sections.filter(s => s.part === 'pitch');
-  assert.deepEqual(pitch.map(s => s.label), ['Background', 'Problem', 'The Problem We Solve', 'Solution', 'Why Now', 'Product Demo', 'Market Opportunity', 'Business Model', 'Traction', 'Competition', 'Unique Advantage', 'Go-To-Market', 'Team', 'Vision']);
+  assert.deepEqual(pitch.map(s => s.label), ['Background', 'Problem', 'The Problem We Solve', 'Solution', 'Why Now', 'Product Demo', 'Market Opportunity', 'Business Model', 'Traction', 'Competition', 'Unique Advantage', 'Go-To-Market', 'Team', 'Vision', 'Thank You']);
   for (const [i, s] of pitch.entries()) { assert.ok(s.visual, s.id); assert.match(themeOf(s.id, i), /^th-[a-z]+/); }
   assert.match(themeOf('made-in-admin', 3), /^th-[a-z]+$/);
 });
@@ -75,7 +76,7 @@ test('pitch figures draw the numbers of the server, and never print NaN', () => 
     year: { ...JSON.parse(readFileSync(new URL('../../backend/app/data/demand_wind_backtest.json', import.meta.url), 'utf8')) } },
   wind: { area: { cells: 3615 }, error: { farms: 30 }, check: { measured: { gwhPerYear: 86 }, plant: { expectedGwhPerYear: 146, tariffUsdPerKwh: 0.12, bdtPerUsd: 122, url: 'https://example.org' } } } };
   for (const name of ['pitch-mix', 'pitch-city', 'pitch-scene', 'pitch-now', 'pitch-income', 'pitch-plans', 'pitch-lights', 'pitch-venn', 'pitch-path', ...PITCH_WIND.map(p => p[0])]) {
-    const el = { querySelector: () => ({}) }; [...PITCH, ...PITCH_WIND].find(p => p[0] === name)[2](el, { live });
+    const el = { querySelector: () => ({}) }; [...PITCH, ...PITCH_WIND].find(p => p[0] === name)[2](el, { live, doc: { team: [{ name: 'A <b>', role: 'Lead', email: '' }] } });
     assert.ok(el.innerHTML.length > 300, name); assert.doesNotMatch(el.innerHTML, /NaN|undefined|null/, name);
     assert.doesNotMatch(el.innerHTML, /style="[^"]*"[^<>]*style="/, `${name}: two style attributes`);
   }
@@ -174,4 +175,24 @@ test('the solution slide answers the three problems in the same order, and doubt
   assert.equal(problem.split("'Why'").length, 4); assert.equal(problem.split("'Leads to'").length, 4); assert.equal(solution.split("'How'").length, 4);
   const check = doc.sections.find(s => s.id === 'claims-check').body;
   for (const text of [/80 to 120 weeks/, /Hundreds of thousands of dollars/, /No public tool/, /Under 10 dollars/]) assert.match(check, text);
+});
+
+test('two people can edit the page at once: both changes are kept', () => {
+  const S = (id, title) => ({ id, title }), D = (title, sections, team = []) => ({ title, tagline: '', teamName: '', sections, team });
+  const base = D('A', [S('a', 'a'), S('b', 'b'), S('c', 'c')]);
+  const mine = D('A', [S('a', 'mine'), S('new', 'n'), S('c', 'c')], [S('m', 'Me')]); // changed a, removed b, added two
+  const newest = D('B', [S('a', 'a'), S('b', 'b'), S('c', 'theirs'), S('d', 'd')]);
+  const out = merge(base, mine, newest);
+  assert.equal(out.title, 'B'); assert.deepEqual(out.sections.map(x => `${x.id}:${x.title}`), ['a:mine', 'new:n', 'c:theirs', 'd:d']); assert.equal(out.team[0].title, 'Me');
+});
+
+test('after a save the open form still holds the same objects, so what is typed next is not lost', () => {
+  const person = { id: 'm', name: 'A', email: ' a@b.co ' }, mine = { sections: [], team: [person] };
+  const kept = adopt(mine, { sections: [], team: [{ id: 'm', name: 'A', email: 'a@b.co' }] });
+  assert.equal(kept.team[0], person); assert.equal(person.email, 'a@b.co');
+});
+
+test('the live demo never looks for a box with an empty name', () => {
+  const code = readFileSync(new URL('../js/docs/plant.js', import.meta.url), 'utf8');
+  assert.doesNotMatch(code, /focus \|\| ' '/);
 });

@@ -1,10 +1,15 @@
 /** Admin panel of the docs page: who sees it and when, the text, the team, and old versions. */
 import { blocks, drawDiagram } from './blocks.js';
+import { adopt, merge } from './merge.js';
 import { Api, esc, timeName, toast } from './util.js';
 
 const PARTS = [['pitch', 'Pitch slides'], ['proof', 'Proof'], ['product', 'Product'], ['technical', 'Technical']];
 const A = '/showcase/admin';
-let root, s, view = { kind: 'access' }, saveTimer = 0, isDirty = false, saving = null;
+const LIVE_AFTER = 1500, LOOK_MS = 15_000;
+let root, s, base = null, view = { kind: 'access' }, saveTimer = 0, liveTimer = 0, isDirty = false, saving = null, problem = '';
+let auto = localStorage.getItem('aeolusAutoLive') !== 'off';
+let channel = null; try { channel = new BroadcastChannel('aeolus-docs'); } catch { /* other tabs look by themselves */ }
+const tell = () => channel?.postMessage('changed');
 
 const $ = q => root.querySelector(q);
 const dhaka = date => new Date(date.getTime() + 6 * 3600e3).toISOString().slice(0, 16); // for a datetime-local box
@@ -17,6 +22,7 @@ export async function start(el) {
   addEventListener('beforeunload', e => { if (isDirty) e.preventDefault(); });
   if (!Api.signedIn) return login();
   await open();
+  setInterval(follow, LOOK_MS); document.addEventListener('visibilitychange', follow);
 }
 
 function login(note = '') {
@@ -35,7 +41,7 @@ function login(note = '') {
 }
 
 async function open() {
-  try { s = await Api.get(A); } catch (err) {
+  try { take(await Api.get(A)); } catch (err) {
     if (err.status === 401) return login('Your session has ended. Sign in again.');
     root.innerHTML = `<section class="closed"><h1>${err.code === 'ADMIN_ONLY' ? 'Admins only' : 'Could not open the panel'}</h1><p>${err.code === 'ADMIN_ONLY' ? 'This account cannot edit the page. A super admin can change that on the server with: <code>python -m app.cli set-role &lt;email&gt; admin</code>' : esc(err.message)}</p><p><a class="b" href="/docs/">Back to the page</a></p></section>`;
     return;
@@ -43,18 +49,37 @@ async function open() {
   draw();
 }
 
+/** The server's answer becomes the state. `base` is the draft as the server has it. */
+function take(out) { s = out; base = structuredClone(out.draft); }
+
+/** Someone else, or another tab, changed the page: show it, unless a form is being filled in. */
+async function follow() {
+  const busy = () => isDirty || saving || liveTimer || problem || document.hidden || !s || $('.adm-main')?.contains(document.activeElement) && document.activeElement.matches('input,textarea,select,[contenteditable]');
+  if (busy()) return;
+  try {
+    const now = await Api.get(`${A}/state`);
+    if (now.revision === s.revision && now.publishedVersion === s.publishedVersion && now.publishedAt === s.publishedAt && now.isOpen === s.access.isOpen && now.mode === s.access.mode) return;
+    const out = await Api.get(A);
+    if (busy()) return;
+    take(out); frame(); show();
+  } catch { /* the next look tries again */ }
+}
+
 // --- frame -------------------------------------------------------------------------------
 function draw() {
-  root.innerHTML = `<div class="adm"><div class="adm-bar"><span class="state"></span><span class="saved" role="status"></span><button type="button" class="b" data-a="preview">Preview</button><button type="button" class="b is-main" data-a="publish">Publish</button></div>
+  root.innerHTML = `<div class="adm"><div class="adm-bar"><span class="state"></span><span class="saved" role="status"></span><label class="check" title="When this is off, visitors see a change only after you press Publish."><input type="checkbox" data-auto ${auto ? 'checked' : ''}> Changes go live by themselves</label><button type="button" class="b" data-a="preview">Preview</button><button type="button" class="b is-main" data-a="publish">Publish</button></div>
     <aside><nav aria-label="Edit"></nav></aside><div class="adm-main"></div></div>`;
   root.onclick = clicks;
+  $('[data-auto]').onchange = e => { auto = e.target.checked; localStorage.setItem('aeolusAutoLive', auto ? 'on' : 'off'); if (auto && s.unpublishedChanges) goLive(); else clearLive(); frame(); };
   frame(); show();
 }
 
 function frame() {
   const a = s.access;
   $('.state').innerHTML = `<i class="${a.isOpen ? 'on' : ''}"></i>${a.isOpen ? 'Public now' : 'Not available to visitors'}${a.mode === 'scheduled' ? `<small>${timeName(a.startsAt)} to ${timeName(a.endsAt)}</small>` : ''}`;
-  $('.saved').textContent = isDirty ? 'Saving…' : s.unpublishedChanges ? 'Draft saved, not published' : 'Everything is published';
+  $('.saved').textContent = problem || (isDirty || saving ? 'Saving…' : liveTimer ? 'Saved. Going live…' : s.unpublishedChanges ? 'Draft saved, not published' : a.isOpen ? 'Saved. Visitors see it' : 'Saved. Visitors see it once the page is on');
+  $('.saved').classList.toggle('is-bad', !!problem);
+  $('[data-a=publish]').textContent = s.unpublishedChanges ? 'Publish' : 'Name this version';
   const item = (kind, id, text, extra = '') => `<button type="button" data-v="${kind}" data-id="${id}" ${view.kind === kind && (view.id || '') === id ? 'aria-current="true"' : ''}>${text}</button>${extra}`;
   $('aside nav').innerHTML = `${item('access', '', 'Who can see it')}${item('team', '', `Team${s.missing.length ? ' <em>to do</em>' : ''}`)}${item('page', '', 'Title and tagline')}${item('versions', '', 'Versions')}
     ${PARTS.map(([p, name]) => `<b>${name}</b><ul data-part="${p}">${s.draft.sections.filter(x => x.part === p).map(x => `<li draggable="true" data-id="${x.id}" class="${x.hidden ? 'is-hidden' : ''}"><span class="grip" aria-hidden="true">⠿</span>${item('section', x.id, `${x.label ? `${esc(x.label)}: ` : ''}${esc(x.title)}${x.hidden ? ' <em>hidden</em>' : ''}`)}<span class="mv"><button type="button" data-mv="-1" data-id="${x.id}" aria-label="Move ${esc(x.title)} up">↑</button><button type="button" data-mv="1" data-id="${x.id}" aria-label="Move ${esc(x.title)} down">↓</button></span></li>`).join('')}</ul><button type="button" class="add" data-add="${p}">+ Add a section</button>`).join('')}`;
@@ -66,7 +91,22 @@ function show() {
 }
 
 // --- saving --------------------------------------------------------------------------------
-function changed() { isDirty = true; frame(); clearTimeout(saveTimer); saveTimer = setTimeout(save, 900); }
+function changed() { isDirty = true; problem = ''; clearLive(); frame(); clearTimeout(saveTimer); saveTimer = setTimeout(save, 900); }
+function clearLive() { clearTimeout(liveTimer); liveTimer = 0; }
+
+/** Publish on its own, a moment after the last change. Changes made close together stay one version. */
+function goLive() {
+  clearLive();
+  liveTimer = setTimeout(async () => {
+    while (saving) await saving;
+    if (isDirty) { liveTimer = 0; return; } // the next save starts this again
+    saving = Api.post(`${A}/publish`, { revision: s.revision, auto: true }).then(settle).catch(err => { if (err.code !== 'DRAFT_CHANGED') fail(err); }).finally(() => { saving = null; liveTimer = 0; });
+    await saving; tell(); if ($('.saved')) { frame(); if (view.kind === 'versions') show(); }
+  }, LIVE_AFTER);
+}
+
+/** After a save: the open form keeps its objects, so what is typed next is not lost. */
+function settle(out) { const mine = s.draft; take(out); s.draft = isDirty ? mine : adopt(mine, out.draft); return true; }
 
 /** Save the draft. One request at a time; edits made meanwhile are saved by the next one. */
 async function save() {
@@ -75,27 +115,29 @@ async function save() {
   if (!isDirty) return true;
   isDirty = false;
   const sent = s.draft;
-  saving = Api.put(`${A}/draft`, { revision: s.revision, doc: sent }).then(out => {
-    const mine = s.draft; s = out;
-    if (isDirty) s.draft = mine; // newer edits stay
-    else for (const x of mine.sections) { const saved = s.draft.sections.find(y => y.id === x.id); if (saved) Object.assign(x, saved); }
-    if (!isDirty) { mine.team = s.draft.team; s.draft = mine; }
-    return true;
-  }).catch(err => {
+  saving = Api.put(`${A}/draft`, { revision: s.revision, doc: sent }).then(settle).catch(async err => {
     isDirty = true;
-    if (err.code === 'DRAFT_CHANGED') { isDirty = false; toast('Someone else changed the draft. The newest one is loaded.'); open(); } else fail(err.status === 422 ? new Error('Not saved. Check that every title is filled in and every email is complete.') : err);
+    if (err.code === 'DRAFT_CHANGED') {
+      const mine = s.draft, was = base; // both changes are kept
+      try { take(await Api.get(A)); s.draft = merge(was, mine, s.draft); show(); toast('The page was also changed somewhere else. Both changes are kept.'); saveTimer = setTimeout(save, 50); } catch (e) { s.draft = mine; problem = 'Not saved'; fail(e); }
+    } else { problem = err.status === 422 ? 'Not saved: fill in every title and name' : 'Not saved'; fail(err.status === 422 ? new Error('Not saved. Check that every title is filled in and every email is complete.') : err); }
     return false;
   }).finally(() => { saving = null; });
   const ok = await saving;
-  if ($('.saved')) { frame(); if (!ok && isDirty) $('.saved').textContent = 'Not saved'; }
+  if (ok && auto && s.unpublishedChanges && !isDirty) goLive();
+  if (ok) tell();
+  if ($('.saved')) frame();
   return ok;
 }
+
+/** The form opens at the top, also when the button was far down in the list. */
+function toForm() { if (innerWidth <= 900) $('.adm-main').scrollIntoView(); else scrollTo(0, 0); }
 
 async function clicks(e) {
   const b = e.target.closest('button');
   if (!b) return;
   const d = b.dataset;
-  if (d.v) { view = { kind: d.v, id: d.id }; frame(); show(); if (innerWidth <= 900) $('.adm-main').scrollIntoView(); }
+  if (d.v) { view = { kind: d.v, id: d.id }; frame(); show(); toForm(); }
   if (d.mv) {
     const list = s.draft.sections, x = list.find(y => y.id === d.id), same = list.filter(y => y.part === x.part), other = same[same.indexOf(x) + Number(d.mv)];
     if (!other) return;
@@ -105,7 +147,8 @@ async function clicks(e) {
   }
   if (d.add) {
     const x = { id: `section-${uid()}`, part: d.add, title: 'New section', label: '', lead: '', body: '', visual: null, diagram: '', hidden: false };
-    s.draft.sections.push(x); view = { kind: 'section', id: x.id }; changed(); show();
+    s.draft.sections.push(x); view = { kind: 'section', id: x.id }; changed(); show(); toForm();
+    $('.adm-main [name=title]').select();
   }
   if (d.a === 'preview') {
     const tab = window.open('', 'aeolus-preview');
@@ -115,11 +158,12 @@ async function clicks(e) {
 }
 
 async function publish() {
+  clearLive();
   if (!await save()) return;
-  if (!s.unpublishedChanges) return toast('There is nothing new to publish.');
+  clearLive();
   const note = prompt('What changed? This line is shown in the changelog.', '');
   if (note === null) return;
-  try { s = await Api.post(`${A}/publish`, { revision: s.revision, note: note.trim() }); frame(); if (view.kind === 'versions') show(); toast(`Version ${s.publishedVersion} is published.${s.access.isOpen ? '' : ' Visitors see it once the page is on.'}`); } catch (err) { fail(err); }
+  try { take(await Api.post(`${A}/publish`, { revision: s.revision, note: note.trim() })); tell(); frame(); show(); toast(`Version ${s.publishedVersion} is published.${s.access.isOpen ? '' : ' Visitors see it once the page is on.'}`); } catch (err) { fail(err); }
 }
 
 function drag(nav) {
@@ -153,7 +197,7 @@ function accessView(el) {
       <label>Closes <input type="datetime-local" name="to" value="${a.endsAt ? dhaka(new Date(a.endsAt)) : ''}"></label>
       <label>Or stays open for <span><input type="number" name="hours" min="0.5" max="8784" step="0.5" placeholder="hours"> hours</span></label>
       <button class="b is-main">Use these dates</button></form>`;
-  const set = async body => { try { s.access = await Api.put(`${A}/access`, body); frame(); show(); toast(s.access.isOpen ? 'The page is public now.' : 'Visitors cannot see the page now.'); } catch (err) { fail(err); } };
+  const set = async body => { try { s.access = await Api.put(`${A}/access`, body); tell(); frame(); show(); toast(s.access.isOpen ? 'The page is public now.' : 'Visitors cannot see the page now.'); } catch (err) { fail(err); } };
   const form = el.querySelector('form');
   el.querySelector('.switches').onclick = e => { const m = e.target.dataset.m; if (m === 'scheduled') form.requestSubmit(); else if (m) set({ mode: m }); };
   form.onclick = e => { const { from, to } = e.target.dataset; if (from) { form.from.value = from; form.to.value = to; form.hours.value = ''; } };
@@ -231,6 +275,7 @@ function teamView(el) {
     if (e.target.type === 'file') return;
     if (i == null) s.draft.teamName = e.target.value; else team[i][e.target.name] = e.target.value;
     if (team.every(m => m.name.trim()) && [...el.querySelectorAll('[type=email]')].every(x => x.checkValidity())) changed();
+    else { problem = 'Not saved yet: finish the name and the email'; frame(); }
   };
   el.onchange = async e => {
     if (e.target.type !== 'file' || !e.target.files[0]) return;
@@ -256,13 +301,14 @@ function teamView(el) {
 
 // --- versions -----------------------------------------------------------------------------------
 function versionsView(el) {
-  el.innerHTML = `<h1>Versions</h1><p class="hint">Restoring copies an old version into the draft. Visitors see it after you publish.</p>
+  el.innerHTML = `<h1>Versions</h1><p class="hint">Restoring copies an old version into the draft. Changes made close together are kept as one version.</p>
     <div class="scroll"><table><thead><tr><th>Version</th><th>Published</th><th>Change</th><th></th></tr></thead><tbody>${s.versions.map(v => `<tr><td>${v.number}${v.number === s.publishedVersion ? ' <em>live</em>' : ''}</td><td>${timeName(v.createdAt)}</td><td>${esc(v.note)}</td><td><button type="button" class="b" data-r="${v.number}">Restore</button></td></tr>`).join('')}</tbody></table></div>
     <p><button type="button" class="b" data-r="built-in">Start again from the built-in text</button></p>`;
   el.onclick = async e => {
     const r = e.target.closest('[data-r]')?.dataset.r;
     if (!r || !confirm(r === 'built-in' ? 'Replace the draft with the built-in text? Your team stays.' : `Replace the draft with version ${r}?`)) return;
     if (!await save()) return;
-    try { s = await Api.post(r === 'built-in' ? `${A}/draft/built-in` : `${A}/versions/${r}/restore`); frame(); show(); toast('The draft was replaced. Publish it when you are ready.'); } catch (err) { fail(err); }
+    clearLive();
+    try { take(await Api.post(r === 'built-in' ? `${A}/draft/built-in` : `${A}/versions/${r}/restore`)); tell(); if (auto && s.unpublishedChanges) goLive(); frame(); show(); toast(auto ? 'The text was replaced. It goes live now.' : 'The draft was replaced. Publish it when you are ready.'); } catch (err) { fail(err); }
   };
 }

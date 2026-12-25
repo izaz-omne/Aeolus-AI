@@ -83,11 +83,11 @@ export async function plantBuilder(el, { live }) {
       side.insertAdjacentHTML('afterbegin', `<p class="err" role="alert">${esc(err.message.replace(/^(lat|lon): /, ''))}</p>`);
     }
   }
-  const choose = (i, focus) => evaluate({ ...found.places[i], i }, focus || `[data-i="${i}"]`);
+  const choose = (i, focus = `[data-i="${i}"]`) => evaluate({ ...found.places[i], i }, focus);
   async function search(focus) {
     try {
       found = await Api.post('/site-design/try', { targetMw: Math.min(280, Math.max(10, mw())), priority }, { auth: false });
-      await choose(0, focus || ' ');
+      await choose(0, focus || null); // the first load moves no focus
     } catch (err) { side.innerHTML = `<p class="err">${esc(err.message)}</p>`; }
   }
   el.querySelector('.steps').onclick = e => { const b = e.target.closest('[data-s]'); if (!b || !plant) return; step = b.dataset.s; el.querySelectorAll('[data-s]').forEach(x => x.setAttribute('aria-selected', x === b)); show(); };

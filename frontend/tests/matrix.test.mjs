@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { existsSync, readFileSync } from 'node:fs';
 import { test } from 'node:test';
 import { ANSWER, ARCH, pairs, PARTS, VIEWS } from '../js/docs/arch.js';
+import { APART, ICONS, KINDS, LOOK, SAY } from '../js/docs/arch-look.js';
 
 const read = path => readFileSync(new URL(path, import.meta.url), 'utf8');
 const doc = JSON.parse(read('../../backend/app/data/showcase_default.json'));
@@ -96,3 +97,18 @@ test('the page shows which data each agent uses, with tools that exist', () => {
 });
 
 test('the figures need no live data, so they are always drawn', () => { for (const block of ARCH) assert.equal(block.length, 3, block[0]); });
+
+test('each box of the figures has an icon, a colour and short plain words; each step has one sentence', () => {
+  const hard = /\b(API|RAG|MCP|JSON|SQL|vector|embedding|cosine|schema|queue|LLM|backend|frontend|endpoint|cache|token)s?\b/i;
+  assert.deepEqual(Object.keys(LOOK).sort(), Object.keys(PARTS).sort());
+  for (const [id, [pic, kind, hint]] of Object.entries(LOOK)) {
+    assert.ok(ICONS[pic], `${id}: icon ${pic}`); assert.ok(KINDS[kind], `${id}: kind ${kind}`);
+    assert.ok(hint.length > 4 && hint.length <= 34, `${id}: "${hint}" is ${hint.length} letters`);
+    assert.doesNotMatch(`${PARTS[id][0]} ${hint}`, hard, id);
+  }
+  for (const [id, , , steps] of VIEWS) {
+    assert.equal(SAY[id].length, steps.length, id);
+    for (const text of SAY[id]) assert.doesNotMatch(text, hard, text);
+    for (const i of APART[id] || []) assert.ok(steps[i], id);
+  }
+});

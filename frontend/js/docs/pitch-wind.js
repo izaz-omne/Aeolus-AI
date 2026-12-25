@@ -142,6 +142,15 @@ function prices(el, { live }) {
     <figure class="single"><h4>Or once, for one job</h4><ul>${one.map(([name, [lo, hi]], i) => `<li class="fx" ${wait(0.9 + i * 0.2)}><b>$${num(lo)} to $${num(hi)}</b><span>${esc(name)}</span></li>`).join('')}<li class="mast-cost fx" ${wait(1.9)}><b>$${num(top)} or more</b><span>One wind mast (${out('https://windai.tech/blog/wind-resource-assessment-guide', 'source')}). Check first, then pay for this</span></li></ul></figure></div>`;
 }
 
+// Thank you: three facts to remember, the sea with turbines, and the people to ask
+function thanks(el, { live, doc }) {
+  const facts = [[num(live.wind.area.cells), 'places in our sea, compared in seconds'], [num(live.wind.error.farms), 'real wind farms taught our AI'], ['1st', 'check, before anyone pays for a mast']];
+  const here = globalThis.location, at = !here || ['localhost', '127.0.0.1'].includes(here.hostname) ? '' : `${here.host}/docs`;
+  el.innerHTML = `<figure class="bye"><ul class="ready">${facts.map(([n, text], i) => `<li class="fx-rise" ${wait(0.3 + i * 0.25)}><b>${n}</b><span>${text}</span></li>`).join('')}</ul>
+    <svg viewBox="0 0 1100 196" role="img" aria-label="Wind turbines turning in the sea.">${range(13).map(i => mill(44 + i * 84, 176 + (i % 3) * 4, 1.02 + (i % 3) * 0.2, '', 0.5 + i * 0.07)).join('')}<path class="sea-a" d="M-60 172${'q15 -7 30 0t30 0'.repeat(21)}V196H-60Z"/></svg>
+    ${doc.team.length ? `<ul class="ask-us">${doc.team.map((m, i) => `<li class="fx" ${wait(1.1 + i * 0.12)}><b>${esc(m.name)}</b><span>${esc(m.role)}</span>${m.email ? `<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : ''}</li>`).join('')}</ul>` : ''}${at ? `<p class="where">${esc(at)}</p>` : ''}</figure>`;
+}
+
 /** [name, label in the admin panel, draw, live block it needs] */
 export const PITCH_WIND = [
   ['pitch-promise', 'Figure: the real plant, expected and made', promise, 'wind'],
@@ -154,4 +163,5 @@ export const PITCH_WIND = [
   ['pitch-compare', 'Table: consultants, WAsP, WindAI and us', compare, 'grid'],
   ['pitch-nine', 'Figure: nine steps to a report', nine],
   ['pitch-route', 'Map: the order of countries', route, 'grid'],
+  ['pitch-thanks', 'Figure: thank you, with the team', thanks, 'wind'],
 ];

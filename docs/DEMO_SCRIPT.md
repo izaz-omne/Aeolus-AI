@@ -9,7 +9,7 @@ Two scripts: the 180-second pitch from the docs page, then the older wind-planni
 1. Open `/docs`, press **Admin**, sign in, and choose **On for everyone** (or today's dates).
 2. Open `/health` on the API, then load `/docs` once. On the free plan the first visit can take a minute.
 3. Open the demo once, so the first virtual plant is ready.
-4. Press **Present**. It opens on the cover (logo, name, team). Leave it on screen while people sit down. Press the right arrow to begin with slide 1. There are 14 slides after the cover. Use the arrow keys. Click the clock to restart it when you begin to speak.
+4. Press **Present**. It opens on the cover (logo, name, team). Leave it on screen while people sit down. Press the right arrow to begin with slide 1. There are 15 slides after the cover; the last one says thank you and can stay on the screen during questions. Use the arrow keys. Click the clock to restart it when you begin to speak.
 
 Fourteen slides in 180 seconds is fast. Say one or two sentences on each, and give the time to the demo.
 
@@ -48,7 +48,7 @@ batteries and generators run together.
 
 ### Where each judging point is answered
 
-The slide labels are the 14 pitch sections, not the judging points. *Answers to the marking points*, the first section under
+The slide labels are the pitch sections, not the judging points. *Answers to the marking points*, the first section under
 **Proof** on `/docs`, lists every point by name with our answer, a link to the proof, and what is still missing.
 
 | Point | Slides | Sections on the page |

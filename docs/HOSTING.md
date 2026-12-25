@@ -7,9 +7,9 @@ Checked on 26 December 2026.
 | Database | Neon, project `aeolus-planner`, Singapore, Postgres 18 | Filled with a copy of the local database |
 | Cache | Render Key Value `aeolus-planner-cache` | Runs |
 | API | Render service `aeolus-planner-api`: https://aeolus-planner-api.onrender.com | Runs |
-| Website | Vercel, https://aeolusai.vercel.app | Still the old version, on the old API `aeolus-api` |
+| Website | Vercel, https://aeolusai.vercel.app | Builds the branch `feat/demand-planner-judging` after every push |
 
-The old API was not changed, so the old site keeps working until step 2.
+The old API `aeolus-api` was not changed.
 
 ## 1. API: publish a new version
 
@@ -23,7 +23,8 @@ Do not set `INSTALL_AGENTS`: it needs more memory.
 
 ## 2. Website (Vercel)
 
-1. Project Settings: set **Root Directory** to `frontend`. No build command.
+1. `vercel.json` at the top of the repository tells Vercel to serve the folder `frontend`. Setting **Root Directory** to
+   `frontend` in the project does the same; then `frontend/vercel.json` counts instead. Keep the rewrites in both the same.
 2. Project Settings > Environments > Production > Branch Tracking: `feat/demand-planner-judging`.
 3. Deploy that branch. Good: `/docs` and `/grid/` open and show numbers.
 

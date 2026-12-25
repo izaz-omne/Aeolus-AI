@@ -463,3 +463,9 @@ Every agent path had only been tested with scripted fakes. Against Groq (`openai
 - **10 GW at sea** now has the planner's 10 % for losses: 19 % of the electricity of 2023-24, not 21.
 - **Missing hours:** a live day may lack up to 3 hours in the operator's log; a straight line stands there. The page now says how many (`filledHours`), and a sealed day is marked only on hours that were published.
 - **Texts for the form** (pitch, problem, solution) now name the demand planner. Slide 2 shows the money as a range for the two plans.
+
+## A server of our own, a second weather source, clearer slides — 2026-12-26
+- **Online:** a new free Render service `aeolus-planner-api` (Singapore) runs this branch, with a new Neon database (Postgres 18, PostGIS 3.6, pgvector 0.8.7). The local database was copied there; every table compared row by row, sign-in sessions left out. The older service `aeolus-api` was not touched.
+- **Found online:** "Today, live" failed on Render, because Open-Meteo answers "too many requests" to the shared address of free servers. MET Norway is asked then (`weatherFrom`, see `docs/api/demand.md`).
+- **Slides:** the cover shows the sea wind on a map of all Bangladesh (outline: Natural Earth, public domain); the slide list has four groups; slide 7 has a panel with the numbers of one hour beside the chart, a title that says what the chart shows, one green box for the value of the day, and folds the long comparison under "All rivals, costs and conditions".
+- **A style clash repaired:** two lists shared the class name `who`.

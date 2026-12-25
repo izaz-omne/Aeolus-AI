@@ -6,7 +6,7 @@
  * - Header-phase timeout clears as soon as response headers arrive so SSE streams stay open.
  */
 
-export const HOSTED_API_BASE = 'https://aeolus-api.onrender.com/api/v1';
+export const HOSTED_API_BASE = 'https://aeolus-planner-api.onrender.com/api/v1';
 export const LOCAL_API_BASE = 'http://localhost:8000/api/v1';
 export const SESSION_KEY = 'aeolusSession';
 export const API_BASE_STORAGE_KEY = 'aeolusApiBase';

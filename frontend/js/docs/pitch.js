@@ -209,10 +209,11 @@ async function vision(el, { live }) {
 // The first screen: the sea at night, wind moving over it
 async function hero(el) {
   const d = await loadAtlas(), marks = d.order.slice(0, 10).map(i => ({ lat: d.lat[i], lon: d.lon[i] }));
-  el.innerHTML = `<figure><div class="m"></div><figcaption>The sea of Bangladesh. Brighter blue means more wind energy. Orange: the ten best places for wind farms.</figcaption></figure>`;
-  seaMap(el.querySelector('.m'), d, { marks, dark: true, label: 'Map of the sea of Bangladesh with the ten best places for wind farms.' });
+  el.innerHTML = `<figure><div class="m"></div><figcaption>The sea of Bangladesh. Brighter blue: more wind energy, and turbines can stand there. Orange: the ten best places for wind farms.</figcaption></figure>`;
+  seaMap(el.querySelector('.m'), d, { marks, dark: true, south: 20.2, north: 26.8, west: 87.35, east: 93.45, towns: ['Dhaka', 'Rajshahi', 'Rangpur', 'Khulna', 'Sylhet', 'Chattogram', "Cox's Bazar"], label: 'Map of Bangladesh and its sea, with the ten best places for wind farms.' });
   el.querySelectorAll('.pin').forEach((pin, i) => pin.style.setProperty('--d', `${0.5 + i * 0.13}s`));
-  el.querySelector('.sea').insertAdjacentHTML('beforeend', `<svg class="gusts" viewBox="0 0 1000 780" preserveAspectRatio="none" aria-hidden="true">${range(9).map(i => `<path ${wait(-i * 1.3)} pathLength="1" d="M${-80 + (i % 3) * 60} ${760 - i * 74}C${240 + i * 12} ${700 - i * 78} ${460 + i * 9} ${640 - i * 62} ${1080} ${430 - i * 60}"/>`).join('')}</svg>`);
+  // under the land: the wind is seen only over the sea
+  el.querySelector('.shore').insertAdjacentHTML('beforebegin', `<svg class="gusts" viewBox="0 0 1000 780" preserveAspectRatio="none" aria-hidden="true">${range(9).map(i => `<path ${wait(-i * 1.3)} pathLength="1" d="M${-80 + (i % 3) * 60} ${760 - i * 74}C${240 + i * 12} ${700 - i * 78} ${460 + i * 9} ${640 - i * 62} ${1080} ${430 - i * 60}"/>`).join('')}</svg>`);
 }
 
 /** [name, label in the admin panel, draw, live block it needs] */

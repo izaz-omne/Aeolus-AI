@@ -44,6 +44,18 @@ async function enter(el) {
   el.querySelectorAll('[data-visual]').forEach(v => v.play?.());
 }
 
+/** The slide list, told as four chapters. A chapter begins at the named slide; a new slide joins the one before it. */
+const CHAPTERS = [['background', 'The problem'], ['solution', 'What we built'], ['market', 'The business'], ['team', 'The team']];
+function chapters(pitch) {
+  const parts = [];
+  pitch.forEach((s, i) => {
+    const name = CHAPTERS.find(c => c[0] === s.id)?.[1];
+    if (name || !parts.length) parts.push({ name: name || CHAPTERS[0][1], slides: [] });
+    parts.at(-1).slides.push([s, i + 1]);
+  });
+  return parts.map(p => `<div><h2>${p.name}</h2><ol>${p.slides.map(([s, n]) => `<li><a href="#${s.id}" title="${esc(s.title)}"><b>${n}</b>${esc(s.label || s.title)}</a></li>`).join('')}</ol></div>`).join('');
+}
+
 function draw() {
   const { doc } = page;
   document.title = `${doc.title} | ${doc.tagline}`.slice(0, 120);
@@ -54,7 +66,7 @@ function draw() {
   root.innerHTML = `
     <section class="hero th th-night" id="cover"><div><p class="lockup">${LOGO}Aeolus AI</p><p class="deck-name">${DECK}</p><h1>${esc(doc.tagline)}</h1>${doc.teamName || doc.team.length ? `<div class="by">${doc.teamName ? `<b>${esc(doc.teamName)}</b>` : ''}<span>${doc.team.map(m => esc(m.name)).join(', ')}</span></div>` : ''}
       <p class="go"><a class="b is-main" href="/dashboard">Live demo</a> <button type="button" class="b" data-present>Present the pitch</button> <a class="b" href="#part-proof">See the proof</a></p></div><div class="viz" data-visual="pitch-hero"></div></section>
-    <nav class="index" aria-label="${DECK}"><ol>${pitch.map((s, i) => `<li><a class="${themeOf(s.id, i)} th" href="#${s.id}"><b>${i + 1}</b>${esc(s.label || s.title)}</a></li>`).join('')}</ol></nav>
+    <nav class="index" aria-label="${DECK}">${chapters(pitch)}</nav>
     <div class="deck" id="part-pitch">${pitch.map((s, i) => `<section class="slide th ${themeOf(s.id, i)}" id="${s.id}" data-section="${s.id}"><header><p class="no"><b>${i + 1}</b> ${esc(s.label)}</p><h2>${esc(s.title)}${anchor(s)}</h2></header>${s.id === 'demo' ? '<p class="live-link"><a class="b is-main" href="/dashboard" target="_blank" rel="noopener">Open the full platform</a></p>' : ''}${inner(s)}</section>`).join('')}</div>
     ${rest.length ? `<div class="docs"><details class="toc" ${innerWidth > 900 ? 'open' : ''}><summary>Sections</summary><nav aria-label="Sections">${rest.map(([p, name]) => `<b>${name}</b>${of(p).map(s => `<a href="#${s.id}">${esc(s.title)}</a>`).join('')}`).join('')}</nav></details>
       <div class="articles">${rest.map(([p, name]) => `<div class="part" id="part-${p}"><p class="part-name">${name}</p>${of(p).map(s => `<article id="${s.id}" data-section="${s.id}"><h2>${esc(s.title)}${anchor(s)}</h2>${inner(s)}</article>`).join('')}</div>`).join('')}</div></div>` : ''}`;

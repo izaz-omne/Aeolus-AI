@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
 import { blocks } from '../js/docs/blocks.js';
-import { advice, approveButton, legend, lineChart, logBlock, longest, sealedLine, stateLine, yearStrip } from '../js/docs/demo.js';
+import { advice, approveButton, chartTitle, dayResult, firstHour, hourRows, legend, linesOf, lineChart, logBlock, longest, sealedLine, stateLine, yearStrip } from '../js/docs/demo.js';
 import { company, monthly, sealedTable } from '../js/docs/grid.js';
-import { gridStep, meterChart, panel, worth } from '../js/docs/meter.js';
+import { gridStep, meterChart, meterRows, panel, worth } from '../js/docs/meter.js';
 import { PITCH, shares, themeOf } from '../js/docs/pitch.js';
 import { PITCH_WIND } from '../js/docs/pitch-wind.js';
 import { caseGrid, layoutPlan } from '../js/docs/plant.js';
@@ -268,4 +268,21 @@ test('after a save the open form still holds the same objects, so what is typed 
 test('the live demo never looks for a box with an empty name', () => {
   const code = readFileSync(new URL('../js/docs/plant.js', import.meta.url), 'utf8');
   assert.doesNotMatch(code, /focus \|\| ' '/);
+});
+
+test('the hour beside the chart adds up: demand, minus wind, plus moved use, is what is left', () => {
+  const p = { ...plan, shed: flat(20), oil: flat(900), windMw: 1000, seaForecast: flat(400), seaReal: flat(500) }, rows = hourRows(p, 'savings', 19);
+  assert.ok(rows.at(-1).total); assert.equal(Math.round(rows.slice(0, -1).reduce((n, r) => n + r.value, 0)), Math.round(rows.at(-1).value));
+  assert.equal(linesOf(p, 'savings').at(-1).values[19], rows.at(-1).value);
+  assert.ok(firstHour(p) >= 17 && firstHour(p) <= 22);
+  const today = { ...p, usage: null, seaReal: null, usageSoFar: [9000, ...Array(23).fill(null)] };
+  assert.equal(hourRows(today, 'forecast', 12)[1].text, 'not published yet');
+  for (const step of ['usage', 'forecast', 'plan', 'savings']) for (const q of [p, today, { ...p, windMw: 0 }]) {
+    assert.doesNotMatch(chartTitle(q, step), /undefined|null/); assert.ok(hourRows(q, step, 19).every(r => r.text || Number.isFinite(r.value)));
+  }
+});
+
+test('the value of the day stands out only when there is a gain', () => {
+  assert.match(dayResult({ ...plan, savings: { ...plan.savings, valueBdt: 102e6 } }), /worth is-main"><b>BDT 102 million/);
+  assert.doesNotMatch(dayResult({ ...plan, savings: { ...plan.savings, valueBdt: 0 } }), /is-main/);
 });

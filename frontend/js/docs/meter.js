@@ -3,6 +3,7 @@
  * Usage -> forecast -> plan -> savings. The file is sent, read and forgotten. The owner decides.
  */
 import { resolveApiBase } from '../api.js';
+import { hourAt, hourPanel } from './hour.js';
 import { Api, bdt, dayName, esc, hourName, hourRanges, num } from './util.js';
 
 const STEPS = [
@@ -28,14 +29,24 @@ export function meterChart(site, step) {
   const y = v => T + (1 - v / top) * (H - T - B), lines = [];
   for (let v = 0; v <= top + 1e-9; v += every) lines.push(`<line class="g" x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}"/><text x="${L - 9}" y="${y(v) + 4.5}" text-anchor="end">${num(v)}</text>`);
   const said = `Power use on ${dayName(d.date)}. Highest ${num(Math.max(...d.usage))} kilowatts.${at >= 2 ? ` After the plan ${num(Math.max(...d.after))}.` : ''}`;
-  return `<svg class="lines" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(said)}"><rect class="evening" x="${x(17)}" y="${T}" width="${x(22.5) - x(17)}" height="${H - T - B}"/><text class="ev" x="${x(19.75)}" y="${H - B - 8}" text-anchor="middle">high price</text>
+  return `<svg class="lines is-main" data-top="${top}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(said)}"><rect class="evening" x="${x(17)}" y="${T}" width="${x(22.5) - x(17)}" height="${H - T - B}"/><text class="ev" x="${x(19.75)}" y="${H - B - 8}" text-anchor="middle">high price</text>
     ${lines.join('')}${[0, 3, 6, 9, 12, 15, 18, 21].map(h => `<text x="${x(h)}" y="${H - 8}" text-anchor="middle">${hourName(h)}</text>`).join('')}
     ${at >= 2 ? `<path class="shift" d="${path(d.usage, y)}${d.after.map((v, h) => [v, h]).reverse().map(([v, h]) => `L${x(h).toFixed(1)},${y(v).toFixed(1)}`).join('')}Z"/>` : ''}
-    <path class="l-usage" d="${path(d.usage, y)}"/>${at === 1 ? `<path class="l-forecast" d="${path(d.forecast, y)}"/>` : ''}${at >= 2 ? `<path class="l-plan" d="${path(d.after, y)}"/><line class="limit" x1="${L}" x2="${W - R}" y1="${y(d.limitKw)}" y2="${y(d.limitKw)}"/>` : ''}</svg>`;
+    <path class="l-usage" d="${path(d.usage, y)}"/>${at === 1 ? `<path class="l-forecast" d="${path(d.forecast, y)}"/>` : ''}${at >= 2 ? `<path class="l-plan" d="${path(d.after, y)}"/><line class="limit" x1="${L}" x2="${W - R}" y1="${y(d.limitKw)}" y2="${y(d.limitKw)}"/>` : ''}<line class="cross" y1="${T}" y2="${H - B}"/><g class="dots"></g></svg>`;
 }
 
 const kw = v => num(v, Math.abs(v) < 10 ? 1 : 0);
 const key = step => `<div class="legend"><span><i class="l-usage"></i>Meter that day</span>${step === 'forecast' ? '<span><i class="l-forecast"></i>Forecast</span>' : ''}${['plan', 'savings'].includes(step) ? '<span><i class="l-plan"></i>With the plan</span><span><i class="limit"></i>Own limit</span>' : ''}<span class="unit">kW</span></div>`;
+
+const TITLE = { usage: 'How much electricity the site used in each hour', forecast: 'Orange is what we expected, black is what the meter showed. The closer, the better', plan: 'Blue is lower in the evening, because some work waits for a cheaper hour', savings: 'Blue is the day with the plan. The evening, when a unit costs most, is lower' };
+
+/** The numbers of one hour, and what a unit costs then. */
+export function meterRows(site, step, h) {
+  const d = site.day, moved = d.after[h] - d.usage[h], digits = Math.max(...d.usage) < 100 ? 1 : 0, row = (cls, name, v, more) => ({ cls, name, text: num(v, digits), unit: 'kW', ...more });
+  return [row('l-usage', 'Meter', d.usage[h]), ...(step === 'forecast' ? [row('l-forecast', 'Forecast', d.forecast[h]), row('', 'The forecast missed by', Math.abs(d.usage[h] - d.forecast[h]), { total: true })] : []),
+    ...(step === 'plan' || step === 'savings' ? [row('', 'Moved work', moved, { text: `${moved > 0 ? '+' : moved < 0 ? '−' : ''}${num(Math.abs(moved), digits)}` }), row('l-plan', 'With the plan', d.after[h], { total: true })] : []),
+    ...(step === 'forecast' ? [] : [{ name: 'Price of a unit', text: num(h >= 17 && h < 23 ? site.tariff.peak : site.tariff.offPeak, 2), unit: 'taka' }])];
+}
 
 /** Is it worth the price? The tool also says no. */
 export function worth(s) {
@@ -69,7 +80,7 @@ export function panel(site, step, test, own) {
 const table = site => `hour,forecast_kw,change_kw,planned_kw\n${site.next.forecast.map((v, h) => `${h},${v},${site.next.change[h]},${(v + site.next.change[h]).toFixed(1)}`).join('\n')}\n`;
 
 export async function mountMeter(el, step = 'usage') {
-  let site = null, turn = 0, wait, file = null;
+  let site = null, turn = 0, wait, file = null, hour = 18;
   const ask = { example: 'business', sharePct: 10, tariff: 'industry', anyHour: false };
   let test;
   el.innerHTML = `<div class="pick"><div class="seg" role="group" aria-label="Site"><button type="button" data-site="business">A business, 350 kW</button><button type="button" data-site="steel">A small steel factory</button><button type="button" data-site="own">Your own meter</button></div>
@@ -91,9 +102,19 @@ export async function mountMeter(el, step = 'usage') {
     if (ask.example === 'own' && !file) { el.querySelector('[data-about]').textContent = ''; stage.innerHTML = `<div class="side">${own()}</div>`; setUnit(); return; }
     if (!site) return;
     el.querySelector('[data-about]').textContent = `${site.name}. ${num(site.days)} days tested. Shown: ${dayName(site.day.date)}`;
-    stage.innerHTML = `<div class="see">${key(step)}<div class="plot">${meterChart(site, step)}</div>${step === 'forecast' ? `<p>On this day the planner used: <strong>${esc(site.day.way)}</strong>.</p>` : step === 'plan' || step === 'savings' ? `<p>On this day it would have saved <strong>${bdt(site.day.savedBdt)}</strong> of ${bdt(site.day.billBdt)}.</p>` : ''}</div>${panel(site, step, test, own())}`;
-    setUnit();
+    stage.innerHTML = `<div class="see"><h4 class="chart-title">${TITLE[step]}</h4>${key(step)}<div class="plot">${meterChart(site, step)}</div><div class="hour is-row" data-hour-panel></div>${step === 'forecast' ? `<p>On this day the planner used: <strong>${esc(site.day.way)}</strong>.</p>` : step === 'plan' || step === 'savings' ? `<p>On this day it would have saved <strong>${bdt(site.day.savedBdt)}</strong> of ${bdt(site.day.billBdt)}.</p>` : ''}</div>${panel(site, step, test, own())}`;
+    setUnit(); showHour();
   }
+  function showHour() {
+    const svg = stage.querySelector('.lines.is-main');
+    if (!svg || !site) return;
+    const d = site.day, y = v => T + (1 - v / Number(svg.dataset.top)) * (H - T - B), line = svg.querySelector('.cross');
+    line.setAttribute('x1', x(hour)); line.setAttribute('x2', x(hour));
+    svg.querySelector('.dots').innerHTML = [['l-usage', d.usage], ...(step === 'forecast' ? [['l-forecast', d.forecast]] : []), ...(step === 'plan' || step === 'savings' ? [['l-plan', d.after]] : [])].map(([cls, v]) => `<circle class="${cls}" cx="${x(hour)}" cy="${y(v[hour]).toFixed(1)}" r="6"/>`).join('');
+    stage.querySelector('[data-hour-panel]').innerHTML = hourPanel(hour, meterRows(site, step, hour));
+  }
+  const point = e => { const svg = e.target.closest('.lines.is-main'); if (svg) { hour = hourAt(e, svg, { W, L, R }); showHour(); } e.stopPropagation(); };
+  stage.addEventListener('pointermove', point); stage.addEventListener('pointerdown', point);
   async function load() {
     const mine = ++turn;
     if (ask.example === 'own' && !file) { site = null; draw(); return; }
@@ -113,6 +134,7 @@ export async function mountMeter(el, step = 'usage') {
     e.stopPropagation(); // the country view around this one has its own buttons
     const b = e.target.closest('button');
     if (!b) return;
+    if (b.dataset.turn && site) { hour = (hour + Number(b.dataset.turn) + 24) % 24; showHour(); stage.querySelector(`[data-turn="${b.dataset.turn}"]`).focus(); }
     if (b.dataset.mstep) { step = b.dataset.mstep; draw(); }
     if (b.dataset.site) { ask.example = b.dataset.site; if (ask.example === 'own') step = 'usage'; load(); }
     if ('msave' in b.dataset && site) { const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([table(site)], { type: 'text/csv' })); a.download = `plan-${site.next.date}.csv`; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000); }

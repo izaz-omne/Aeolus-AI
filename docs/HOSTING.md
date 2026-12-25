@@ -1,82 +1,41 @@
 # Put the new version online
 
-Checked on 25 December 2026. The live site (https://aeolusai.vercel.app) and API
-(https://aeolus-api.onrender.com) work, but run the old version: `/docs`, `/grid/` and the demand planner are missing.
+Checked on 26 December 2026.
 
-Do the steps in this order. The new API still has every route the live site uses, so nothing breaks between steps 3 and 4.
+| Part | Where | State |
+|---|---|---|
+| Database | Neon, project `aeolus-planner`, Singapore, Postgres 18 | Filled with a copy of the local database |
+| Cache | Render Key Value `aeolus-planner-cache` | Runs |
+| API | Render service `aeolus-planner-api`: https://aeolus-planner-api.onrender.com | Runs |
+| Website | Vercel, https://aeolusai.vercel.app | Still the old version, on the old API `aeolus-api` |
 
-## 1. Push the code to a new branch
+The old API was not changed, so the old site keeps working until step 2.
 
-`feat/online-ready` holds everything. Never push to `dev`: that branch has the frontend at its top level and a
-separate history, so this branch cannot be merged into it with a normal pull request.
+## 1. API: publish a new version
 
-```powershell
-git push -u origin feat/online-ready
-```
+The service builds the branch `feat/demand-planner-judging` from the public repository, folder `backend`. It does not
+notice a push by itself: open the service on Render > **Manual Deploy** > **Deploy latest commit**.
+Good: https://aeolus-planner-api.onrender.com/health says `"status":"ok"`.
 
-## 2. Save a copy of the database (Neon)
+Settings: `DATABASE_URL` (Neon, the address without `-pooler`), `REDIS_URL`, `JWT_SECRET`, `GROQ_API_KEY`,
+`GEMINI_API_KEY`, `ENVIRONMENT=production`, `PORT=8000`, `CORS_ORIGINS` (address of the website, no slash at the end).
+Do not set `INSTALL_AGENTS`: it needs more memory.
 
-Neon > your project > Branches > create a branch from the main one, named `before-docs`.
-
-The new version adds tables the first time it starts. After that, the **old** API version cannot start on this database.
-To go back: point `DATABASE_URL` on Render at the `before-docs` branch, then roll the deploy back.
-
-## 3. API (Render, service `aeolus-api`)
-
-1. Settings > Build & Deploy. Set:
-
-   | Setting | Value |
-   |---|---|
-   | Repository | `izaz-omne/Aeolus-AI` |
-   | Branch | `feat/online-ready` |
-   | Root Directory | `backend` |
-   | Dockerfile Path | `./Dockerfile` (counted from the root directory) |
-
-   Render's documentation does not say whether the repository of an existing service can be changed. If there is no edit
-   button, make a new service in the same workspace. Copy all environment values, and put its address in
-   `HOSTED_API_BASE` in `frontend/js/api.js`.
-2. Environment: check that `GEMINI_API_KEY` is there (our notes from the first deploy do not list it). These must stay as they are:
-   `DATABASE_URL`, `REDIS_URL`, `JWT_SECRET`, `GROQ_API_KEY`, `ENVIRONMENT=production`, `PORT=8000`,
-   `CORS_ORIGINS=https://aeolusai.vercel.app`. Do not set `INSTALL_AGENTS`: it needs more memory.
-3. Deploy. Good: the log ends with `Uvicorn running`, and https://aeolus-api.onrender.com/api/v1/demand/days shows a list of days.
-
-The oldest account in the hosted database becomes the super admin, who can edit `/docs`.
-
-## 4. Website (Vercel, project `aeolusai`)
+## 2. Website (Vercel)
 
 1. Project Settings: set **Root Directory** to `frontend`. No build command.
-2. Project Settings > Environments > Production > Branch Tracking: `feat/online-ready`.
-3. Deploy that branch. Good: https://aeolusai.vercel.app/grid/ opens and shows numbers.
+2. Project Settings > Environments > Production > Branch Tracking: `feat/demand-planner-judging`.
+3. Deploy that branch. Good: `/docs` and `/grid/` open and show numbers.
 
-After this, pushes to `dev` no longer change the live site.
+If it is a new Vercel project with another address, put that address in `CORS_ORIGINS` on Render.
+`HOSTED_API_BASE` in `frontend/js/api.js` holds the address of the API.
 To go back: Vercel's Instant Rollback returns to the previous deployment.
 
-## 5. Teach the hosted assistant the new document (optional)
+## 3. Copy later changes of the local database
 
-Render's free plan has no shell, so run it here. Use the Neon connection string. Close this terminal afterwards.
-
-```powershell
-cd "<project folder>\backend"
-```
-```powershell
-$env:DATABASE_URL = "PASTE_THE_NEON_ADDRESS"
-```
-```powershell
-docker compose run --rm --no-deps -e DATABASE_URL api python -m app.cli ingest-docs
-```
-```powershell
-Remove-Item Env:DATABASE_URL
-```
-
-## 6. Open the page and add the team
-
-The hosted database is separate from the one on this computer, so the team, photos, text edits and dates must be entered again there.
-
-1. https://aeolusai.vercel.app/docs > **Admin** > sign in with the oldest hosted account.
-2. Add the team, press **Publish**, then **On for everyone**.
-3. Open `/docs` in a private window and on a phone using mobile data.
-4. Pick **Today, live** in the planner. This is the only part that could not be tested before hosting: it needs the grid
-   operator's site to answer Render's servers. If it does not, the past days still work.
+The hosted database is separate from the local one. Edit the team, photos and texts online: `/docs/?edit`, sign in with
+the same email and password as on the computer, then **Publish**. New documents for the assistant: `python -m app.cli ingest-docs`
+with `DATABASE_URL` set to the Neon address.
 
 ## On the day
 
@@ -85,7 +44,7 @@ The hosted database is separate from the one on this computer, so the team, phot
 - Render's paid plan ($7 a month when checked) does not sleep.
 - Keep the version on this computer running as a backup.
 
-## What was tested
+## What was tested before
 
 The production image, limited to Render's free size (0.1 CPU, 512 MB), on a throwaway database at the hosted version:
 

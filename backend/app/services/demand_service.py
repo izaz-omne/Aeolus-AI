@@ -16,6 +16,7 @@ import logging
 import ssl
 import threading
 import time
+from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta, timezone
 from functools import lru_cache
@@ -48,7 +49,10 @@ EVENING = range(17, 23)  # official peak hours, 5 pm to 11 pm
 LIVE_PAGES = 5
 GENERIC_SEA_CURVE = GenericCurve(rated_kw=6200.0, v_in=3.0, v_rated=10.5, v_out=25.0)  # class g62
 LIVE_KEY, LIVE_TTL, LIVE_RETRY = "demand:live:v2", 3600, 600
-LIVE_WAIT = 12  # seconds
+LIVE_WAIT = 20  # seconds
+MET_NORWAY_URL = "https://api.met.no/weatherapi/locationforecast/2.0/compact"
+MET_FIELDS = ("air_temperature", "wind_speed")
+SEA_PROFILE = 0.11  # assumption: wind over open sea grows with height to this power
 EVENING_KNOWN = 14  # hours of a day that must be measured before the rest may be guessed
 
 
@@ -407,6 +411,7 @@ def _plan_text(plan: dict[str, Any]) -> bytes:
         "readAt",
         "addedInCutHoursMw",
         "filledHours",
+        "weatherFrom",
     )
     body = _whole({k: v for k, v in plan.items() if k not in apart})
     return json.dumps(body, sort_keys=True, separators=(",", ":")).encode()
@@ -843,30 +848,117 @@ def _fetch_live(now: datetime) -> dict[str, Any]:
             r.raise_for_status()
             for when, values in parse_page(r.text).items():
                 seen.setdefault(when, values)
-        cities = assumptions()["cities"]
-        r = c.get(
-            get_settings().open_meteo_base_url,
-            params={
-                "latitude": ",".join(str(x["lat"]) for x in cities),
-                "longitude": ",".join(str(x["lon"]) for x in cities),
-                "hourly": "temperature_2m",
-                "past_days": 2,
-                "forecast_days": 2,
-                "timezone": "Asia/Dhaka",
-            },
-        )
-        r.raise_for_status()
-        weather = r.json()
-        sea = _live_sea_wind(c)
+        temperature, sea, source = _live_weather(c)
     by_day: dict[str, list[Any]] = {}
     for when, values in seen.items():
         by_day.setdefault(when.date().isoformat(), [None] * 24)[when.hour] = values
-    temperature: dict[str, list[float]] = {}
-    for city, share in zip(weather, (x["share"] for x in cities), strict=True):
+    return {
+        "readAt": now.isoformat(), "days": by_day,
+        "temperature": temperature, "sea": sea, "weatherFrom": source,
+    }  # fmt: skip
+
+
+Rows = dict[str, list[float]]  # {day: 24 values}
+
+
+def _live_weather(c: httpx.Client) -> tuple[Rows, Rows, str]:
+    """Temperature in the cities, wind at sea, and who said so.
+
+    Open-Meteo counts requests per address, and free servers share one address, so there it often
+    answers "too many requests". Then MET Norway is asked instead.
+    """
+    temperature: Rows = {}
+    try:
+        temperature = _live_temperature(c)
+        if sea := _live_sea_wind(c):
+            return temperature, sea, "Open-Meteo"
+    except (httpx.HTTPError, ValueError, KeyError, TypeError) as exc:
+        logger.warning("first weather source not available", extra={"error": str(exc)[:200]})
+    try:
+        return (*_met_norway(c, datetime.now(DHAKA)), "MET Norway")
+    except (httpx.HTTPError, ValueError, KeyError, TypeError):
+        if not temperature:
+            raise
+        return temperature, {}, "Open-Meteo"
+
+
+def _met_norway(c: httpx.Client, now: datetime) -> tuple[Rows, Rows]:
+    """The same from a second source. It only looks ahead and gives wind at 10 m, so:
+
+    - hours already over get the value of the same hour tomorrow, and the two days before get
+      today's temperatures (tested on 335 days: the forecast then misses by 3.74 %, not 3.70);
+    - wind at 100 m is estimated with the usual profile over open sea (SEA_PROFILE).
+    """
+    atlas, cities = json.loads(atlas_service.atlas_json()), assumptions()["cities"]
+    places = atlas["order"][:10]
+    spots = [(x["lat"], x["lon"]) for x in cities]
+    spots += [(atlas["lat"][i], atlas["lon"][i]) for i in places]
+    today, tomorrow = (now.date() + timedelta(days=k) for k in (0, 1))
+
+    def read(spot: tuple[float, float]) -> dict[str, dict[date, np.ndarray]]:
+        r = c.get(
+            MET_NORWAY_URL,
+            params={"lat": round(spot[0], 3), "lon": round(spot[1], 3)},
+            headers={"User-Agent": "wind-research-reader/1.0"},
+        )
+        r.raise_for_status()
+        out = {k: {d: np.full(24, np.nan) for d in (today, tomorrow)} for k in MET_FIELDS}
+        for row in r.json()["properties"]["timeseries"]:
+            when = datetime.fromisoformat(row["time"]).astimezone(DHAKA)
+            for field, days in out.items():
+                if when.date() in days:
+                    days[when.date()][when.hour] = row["data"]["instant"]["details"][field]
+        for days in out.values():
+            if np.isnan(days[tomorrow]).any():
+                raise ValueError("MET Norway: tomorrow is not complete")
+            days[today] = np.where(np.isnan(days[today]), days[tomorrow], days[today])
+        return out
+
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        found = list(pool.map(read, spots))
+    air, wind = found[: len(cities)], found[len(cities) :]
+    warm = {
+        d: sum(x["share"] * a["air_temperature"][d] for x, a in zip(cities, air, strict=True))
+        for d in (today, tomorrow)
+    }
+    temperature = {d.isoformat(): row.tolist() for d, row in warm.items()}
+    for back in (1, 2):
+        temperature[(today - timedelta(days=back)).isoformat()] = warm[today].tolist()
+    lift = (100 / 10) ** SEA_PROFILE
+    sea = {
+        d.isoformat(): [
+            sea_share() * float(np.mean([_sea_power(lift * w["wind_speed"][d][h]) for w in wind]))
+            for h in range(24)
+        ]
+        for d in (today, tomorrow)
+    }
+    return temperature, sea
+
+
+def _sea_power(speed: float) -> float:
+    """Share of full power of one turbine."""
+    return power.power_kw(GENERIC_SEA_CURVE, float(speed)) / 6200
+
+
+def _live_temperature(c: httpx.Client) -> Rows:
+    cities = assumptions()["cities"]
+    r = c.get(
+        get_settings().open_meteo_base_url,
+        params={
+            "latitude": ",".join(str(x["lat"]) for x in cities),
+            "longitude": ",".join(str(x["lon"]) for x in cities),
+            "hourly": "temperature_2m",
+            "past_days": 2,
+            "forecast_days": 2,
+            "timezone": "Asia/Dhaka",
+        },
+    )
+    r.raise_for_status()
+    out: Rows = {}
+    for city, share in zip(r.json(), (x["share"] for x in cities), strict=True):
         for t, v in zip(city["hourly"]["time"], city["hourly"]["temperature_2m"], strict=True):
-            row = temperature.setdefault(t[:10], [0.0] * 24)
-            row[int(t[11:13])] += share * float(v)
-    return {"readAt": now.isoformat(), "days": by_day, "temperature": temperature, "sea": sea}
+            out.setdefault(t[:10], [0.0] * 24)[int(t[11:13])] += share * float(v)
+    return out
 
 
 def _live_sea_wind(c: httpx.Client) -> dict[str, list[float]]:
@@ -1066,4 +1158,5 @@ def today_plan(
         v is None for k in week if _complete(days.get(k)) is not None for v in days[k]
     )
     out["readAt"] = read_at
+    out["weatherFrom"] = (live or {}).get("weatherFrom")
     return out

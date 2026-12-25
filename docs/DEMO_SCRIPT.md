@@ -122,7 +122,7 @@ If the network fails: use the PDF (**Share**, **Save as PDF**), saved before the
 ## The older wind-planning walkthrough
 
 > **Live Frontend:** `https://aeolusai.vercel.app/dashboard`  
-> **Live Backend:** `https://aeolus-api.onrender.com` (`GET /health`, `/api/v1/*`)  
+> **Live Backend:** `https://aeolus-planner-api.onrender.com` (`GET /health`, `/api/v1/*`)  
 > **Scope Reminder:** Every screening output carries `"disclaimer": "demo screening data, not bankable"`. Physics yield is always presented as the conservative lower screening baseline alongside the US-trained AI upper-range scenario — never as bankable P50/P75/P90 predictions.
 
 ---
@@ -133,7 +133,7 @@ Render's free plan sleeps after 15 minutes of inactivity (~30–60 s cold start;
 
 1. Ping the backend health endpoint (in a browser tab or PowerShell):
    ```powershell
-   Invoke-RestMethod https://aeolus-api.onrender.com/health
+   Invoke-RestMethod https://aeolus-planner-api.onrender.com/health
    ```
    Confirm `{ status: "ok", db: "ok", redis: "ok" }`.
 2. Open `https://aeolusai.vercel.app/dashboard`.

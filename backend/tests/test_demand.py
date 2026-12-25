@@ -1,7 +1,7 @@
 """Demand response: forecast, planning, safety checks, scoring, live log and routes."""
 
 import json
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 
 import numpy as np
 import pytest
@@ -222,7 +222,6 @@ def test_a_row_that_does_not_add_up_is_dropped():
 def _fake_live(monkeypatch, missing=(), open_from=24):
     now = datetime.now(d.DHAKA).date()
     log = d.saved_log()
-    from datetime import timedelta
 
     days = {
         (now - timedelta(days=b)).isoformat(): log.hours[-b - 1].tolist()
@@ -258,6 +257,42 @@ def _measured_or_saved(day, live):
     """Eight days are needed, the fake page has seven: the oldest one is an average day."""
     rows = live["days"].get(day.isoformat())
     return d.whole_day(rows) if rows else d.saved_log().hours[-9]
+
+
+class _Weather:
+    """Open-Meteo refuses, as for the shared address of a free server. MET Norway answers."""
+
+    def __init__(self, hours=60):
+        self.hours = hours
+
+    def get(self, url, params=None, headers=None):
+        request = d.httpx.Request("GET", url)
+        if "met.no" not in url:
+            return d.httpx.Response(429, request=request)
+        start = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
+        rows = [
+            {
+                "time": (start + timedelta(hours=h)).strftime("%Y-%m-%dT%H:%M:%SZ"),
+                "data": {"instant": {"details": {"air_temperature": 20.0, "wind_speed": 6.0}}},
+            }
+            for h in range(self.hours)
+        ]
+        return d.httpx.Response(200, json={"properties": {"timeseries": rows}}, request=request)
+
+
+def test_a_second_weather_source_when_the_first_refuses():
+    temperature, sea, source = d._live_weather(_Weather())
+    today = datetime.now(d.DHAKA).date()
+    assert source == "MET Norway"
+    assert sorted(temperature) == [(today + timedelta(days=k)).isoformat() for k in (-2, -1, 0, 1)]
+    assert all(v == pytest.approx(20) for row in temperature.values() for v in row)
+    # 6 m/s at 10 m is 7.7 m/s at 100 m: some power, not all of it
+    assert all(0.1 < v < 0.7 for v in sea[today.isoformat()]) and len(sea) == 2
+
+
+def test_no_weather_at_all_is_an_error_not_a_guess():
+    with pytest.raises(ValueError):
+        d._live_weather(_Weather(hours=5))
 
 
 def test_without_live_data_it_says_so(client, monkeypatch):

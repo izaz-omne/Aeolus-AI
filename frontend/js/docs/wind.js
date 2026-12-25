@@ -1,10 +1,12 @@
 /** Wind visuals for /docs. Every number comes from the API: the page text never repeats one by hand. */
 import { Api, esc, num } from './util.js';
+import { AROUND, COUNTRY, RIVERS } from './bangladesh.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const LONG = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const RAMP = [[190, 208, 246], [120, 150, 228], [53, 87, 201], [28, 50, 130]];
 const LABELS = ["Cox's Bazar", 'Chattogram', 'Hatiya', 'Kuakata', 'Mongla', 'Teknaf'];
+const INLAND = { Dhaka: [23.81, 90.41], Rajshahi: [24.37, 88.6], Khulna: [22.82, 89.55], Sylhet: [24.9, 91.87], Rangpur: [25.75, 89.25] };
 const SHAPE = Math.cos(21.5 * Math.PI / 180);
 
 let atlas;
@@ -20,16 +22,17 @@ export function shade(cf, lo = 18, hi = 24.5) {
 const glow = cf => { const t = Math.min(1, Math.max(0, (cf - 18) / 6.5)); return `rgb(${[[38, 128], [84, 214], [150, 255]].map(([a, b]) => Math.round(a + (b - a) * t)).join(' ')})`; };
 
 /**
- * The sea of Bangladesh, one square per 5 km cell. Blue cells can be built on.
+ * Bangladesh and its sea, one square per 5 km cell. Blue cells can be built on.
  * `marks`: [{ lat, lon, text, on }]. Numbered marks are buttons when `pick` is given.
  * `tap(lat, lon)` is called when any other place on the map is pressed.
- * `dark` turns the scale round for a dark slide. Returns `farms(cells)`, which paints those cells orange.
+ * `dark` turns the scale round for a dark slide and draws the sea as a smooth glow. Returns `farms(cells)`, which paints those cells orange.
  */
-export function seaMap(el, d, { marks = [], south = 20.3, north = 23.1, pick, tap, label, dark = false }) {
-  const west = 88.95, east = 92.75, half = d.step_deg / 2, W = 1000, scale = W / ((east - west) * SHAPE), H = Math.round((north - south) * scale);
+export function seaMap(el, d, { marks = [], south = 20.3, north = 23.1, west = 88.95, east = 92.75, towns = LABELS, pick, tap, label, dark = false }) {
+  const half = d.step_deg / 2, W = 1000, scale = W / ((east - west) * SHAPE), H = Math.round((north - south) * scale);
   const X = lon => (lon - west) * SHAPE * scale, Y = lat => (north - lat) * scale;
-  el.innerHTML = `<div class="sea" style="aspect-ratio:${W}/${H}"><canvas width="${W}" height="${H}" role="img" aria-label="${esc(label)}"></canvas>
-    <svg viewBox="0 0 ${W} ${H}" aria-hidden="true">${LABELS.filter(n => d.places[n]).map(n => { const [la, lo] = d.places[n]; return `<circle class="town" cx="${X(lo)}" cy="${Y(la)}" r="5"/><text x="${X(lo) + (lo > 91.7 ? 12 : 0)}" y="${Y(la) + (lo > 91.7 ? 7 : -12)}" text-anchor="${lo > 91.7 ? 'start' : 'middle'}">${esc(n)}</text>`; }).join('')}</svg>
+  const at = n => d.places[n] || INLAND[n], unit = scale / 100;
+  el.innerHTML = `<div class="sea${dark ? ' is-dark' : ''}" style="aspect-ratio:${W}/${H}"><canvas width="${W}" height="${H}" role="img" aria-label="${esc(label)}"></canvas>
+    <svg class="shore" viewBox="0 0 ${W} ${H}" aria-hidden="true"><g transform="translate(${X(86).toFixed(1)} ${Y(28).toFixed(1)}) scale(${(unit * SHAPE).toFixed(4)} ${unit.toFixed(4)})"><path class="around" d="${AROUND}"/><path class="country" d="${COUNTRY}"/><path class="river" d="${RIVERS}"/></g>${towns.filter(at).map(n => { const [la, lo] = at(n); return `<circle class="town${n === 'Dhaka' ? ' is-capital' : ''}" cx="${X(lo)}" cy="${Y(la)}" r="${n === 'Dhaka' ? 8 : 5}"/><text x="${X(lo) + (lo > 91.7 ? 12 : 0)}" y="${Y(la) + (lo > 91.7 ? 7 : -12)}" text-anchor="${lo > 91.7 ? 'start' : 'middle'}">${esc(n)}</text>`; }).join('')}</svg>
     ${marks.map((m, i) => `<${pick ? 'button type="button"' : 'i'} class="pin${m.on ? ' is-on' : ''}" data-i="${i}" style="left:${X(m.lon) / W * 100}%;top:${Y(m.lat) / H * 100}%"${pick ? ` aria-label="${esc(m.name)}" aria-pressed="${!!m.on}"` : ''}>${m.text || ''}</${pick ? 'button' : 'i'}>`).join('')}</div>`;
   const c = el.querySelector('canvas').getContext('2d'), size = d.step_deg * scale;
   const open = d.blocks.indexOf('open');
@@ -38,8 +41,15 @@ export function seaMap(el, d, { marks = [], south = 20.3, north = 23.1, pick, ta
     c.fillStyle = colour;
     c.fillRect(X(d.lon[i] - half), Y(d.lat[i] + half), size * SHAPE + 0.6, size + 0.6);
   };
-  const colour = i => (d.block[i] !== open ? (dark ? '#22314f' : '#e6eaf0') : dark ? glow(d.cf_pct[i]) : shade(d.cf_pct[i]));
-  const base = () => d.lat.forEach((_, i) => cell(i, colour(i)));
+  // On a dark slide: one pixel per cell, enlarged smoothly, so the sea glows instead of showing squares.
+  const soft = () => {
+    const small = document.createElement('canvas'), cols = Math.round((east - west) / d.step_deg), rows = Math.round((north - south) / d.step_deg);
+    small.width = cols; small.height = rows;
+    const s = small.getContext('2d');
+    d.lat.forEach((la, i) => { if (d.block[i] !== open) return; s.fillStyle = glow(d.cf_pct[i]); s.fillRect(Math.round((d.lon[i] - half - west) / d.step_deg), Math.round((north - la - half) / d.step_deg), 1, 1); });
+    c.clearRect(0, 0, W, H); c.imageSmoothingEnabled = true; c.imageSmoothingQuality = 'high'; c.drawImage(small, 0, 0, W, H);
+  };
+  const base = () => (dark ? soft() : d.lat.forEach((_, i) => cell(i, d.block[i] !== open ? '#e6eaf0' : shade(d.cf_pct[i]))));
   base();
   if (pick) el.querySelectorAll('.pin').forEach(b => { b.onclick = () => pick(Number(b.dataset.i)); });
   if (tap) { const sea = el.querySelector('.sea'); sea.classList.add('can-tap'); sea.onclick = e => { if (e.target.closest('.pin')) return; const b = sea.getBoundingClientRect(); tap(north - (e.clientY - b.top) / b.height * (north - south), west + (e.clientX - b.left) / b.width * (east - west)); }; }

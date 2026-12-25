@@ -75,6 +75,8 @@ given out; the simulation on the screen goes on. Errors: 401, 403 `ADMIN_ONLY`, 
 Rows are only added: a database trigger refuses changes and deletes, and each row is sealed (HMAC) together with the row before it.
 A row that is cut off at the very end cannot be noticed this way. Nothing is switched by any of this.
 
+`weatherFrom` (only for today) names the weather service: `Open-Meteo`, or `MET Norway` when Open-Meteo refuses (it counts requests per address, and free servers share one). MET Norway has no past hours and gives wind at 10 m. Hours already over get the same hour of tomorrow, the two days before get today's temperatures (335 days tested: the forecast misses by 3.74 % instead of 3.70), and wind at 100 m is estimated with the exponent 0.11. The page says so.
+
 Errors: 404 for a day that is not in the log, 422 for bad input, 503 `LIVE_LOG_UNAVAILABLE` when the live log cannot be read.
 
 The API gives advice only. It has no connection to any equipment.

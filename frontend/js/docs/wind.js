@@ -48,7 +48,7 @@ export const KEY = '<div class="legend sea-key"><span><i class="ramp"></i>Turbin
 async function hero(el) {
   const d = await loadAtlas();
   const marks = d.order.slice(0, 10).map(i => ({ lat: d.lat[i], lon: d.lon[i] }));
-  el.innerHTML = '<figure><div class="m"></div><figcaption>The sea of Bangladesh. Blue: turbines can stand here. Orange: the first 10 places AEOLUS would build, 100 MW each.</figcaption></figure>';
+  el.innerHTML = '<figure><div class="m"></div><figcaption>The sea of Bangladesh. Blue: turbines can stand here. Orange: the first 10 places Aeolus AI would build, 100 MW each.</figcaption></figure>';
   seaMap(el.querySelector('.m'), d, { marks, label: 'Map of the sea of Bangladesh with the ten best places for wind farms.' });
 }
 
@@ -67,8 +67,8 @@ function check(el, { live }) {
   const small = el.clientWidth && el.clientWidth < 600; // a phone: fewer units across, so the text stays readable
   const c = live.wind.check, o = c.ours, W = small ? 560 : 1000, H = 250, max = 34, X = v => 20 + v / max * (W - 40);
   const tick = (v, y, text, cls, anchor = 'middle') => `<line class="${cls}" x1="${X(v)}" x2="${X(v)}" y1="${y}" y2="150"/><text class="${cls}" x="${X(v) + (anchor === 'end' ? -10 : anchor === 'start' ? 10 : 0)}" y="${y + 18}" text-anchor="${anchor}">${text}</text>`;
-  el.innerHTML = `<figure><svg class="range" viewBox="0 ${small ? 14 : 46} ${W} ${small ? H - 24 : H - 66}" role="img" aria-label="The real plant makes ${c.realPct} percent of full power. AEOLUS estimates ${o.lowPct} to ${o.highPct} percent. The owner expected ${c.expectedPct} percent.">
-    <rect class="rail" x="${X(0)}" y="112" width="${X(max) - X(0)}" height="38" rx="4"/><rect class="ours" x="${X(o.lowPct)}" y="112" width="${X(o.highPct) - X(o.lowPct)}" height="38" rx="4"/><line class="mid" x1="${X(o.aiPct)}" x2="${X(o.aiPct)}" y1="100" y2="162"/><text class="mid" x="${X(o.aiPct)}" y="90" text-anchor="middle">${small ? 'Ours' : 'AEOLUS'}: ${o.aiPct} %</text>
+  el.innerHTML = `<figure><svg class="range" viewBox="0 ${small ? 14 : 46} ${W} ${small ? H - 24 : H - 66}" role="img" aria-label="The real plant makes ${c.realPct} percent of full power. Aeolus AI estimates ${o.lowPct} to ${o.highPct} percent. The owner expected ${c.expectedPct} percent.">
+    <rect class="rail" x="${X(0)}" y="112" width="${X(max) - X(0)}" height="38" rx="4"/><rect class="ours" x="${X(o.lowPct)}" y="112" width="${X(o.highPct) - X(o.lowPct)}" height="38" rx="4"/><line class="mid" x1="${X(o.aiPct)}" x2="${X(o.aiPct)}" y1="100" y2="162"/><text class="mid" x="${X(o.aiPct)}" y="90" text-anchor="middle">${small ? 'Ours' : 'Aeolus AI'}: ${o.aiPct} %</text>
     ${tick(c.realPct, 62, `Real: ${c.realPct} %`, 'real', 'end')}${small ? tick(c.expectedPct, 26, `Owner: ${c.expectedPct} %`, 'plan', 'end') : tick(c.expectedPct, 62, `Owner: ${c.expectedPct} %`, 'plan', 'start')}
     ${[0, 10, 20, 30].map(v => `<text x="${X(v)}" y="184" text-anchor="middle">${v} %</text>`).join('')}<text x="${X(0)}" y="222">Share of full power, average over a year</text></svg>
     <figcaption>Blue band: the usual error of our AI, ${o.lowPct.toFixed(1)} to ${o.highPct.toFixed(1)} %. It is wide, and the owner's figure also fits at its top. Physics alone gives ${o.physicsPct} %. The AI learned from US wind farms and never saw this plant.</figcaption></figure>`;

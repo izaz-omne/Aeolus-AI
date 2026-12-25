@@ -1,9 +1,10 @@
 /** The /docs page: pitch, documentation and live system, all from one published document. */
 import { blocks, drawDiagram } from './blocks.js';
+import { LOGO } from './pitch-wind.js';
 import { countUp, themeOf } from './pitch.js';
 import { Api, esc, timeName, toast } from './util.js';
 
-const PARTS = [['pitch', 'Pitch'], ['proof', 'Proof'], ['product', 'Product'], ['technical', 'Technical']];
+const PARTS = [['pitch', 'YC pitch deck'], ['proof', 'Proof'], ['product', 'Product'], ['technical', 'Technical']];
 const DECK = 'YC-STYLE PITCH DECK';
 const REFRESH_MS = 60_000;
 const $ = id => document.getElementById(id);
@@ -51,7 +52,7 @@ function draw() {
   $('parts').innerHTML = PARTS.filter(([p]) => of(p).length).map(([p, name]) => `<a href="#part-${p}">${name}</a>`).join('');
   $('parts').hidden = false; $('actions').hidden = false;
   root.innerHTML = `
-    <section class="hero th th-night"><div><p class="deck-name">${DECK}</p><h1>${esc(doc.tagline)}</h1>
+    <section class="hero th th-night"><div><p class="lockup">${LOGO}Aeolus AI</p><p class="deck-name">${DECK}</p><h1>${esc(doc.tagline)}</h1>
       <p><a class="b is-main" href="/dashboard">Live demo</a> <button type="button" class="b" data-present>Present the pitch</button> <a class="b" href="#part-proof">See the proof</a></p></div><div class="viz" data-visual="pitch-hero"></div></section>
     <nav class="index" aria-label="${DECK}"><ol>${pitch.map((s, i) => `<li><a class="${themeOf(s.id, i)} th" href="#${s.id}"><b>${i + 1}</b>${esc(s.label || s.title)}</a></li>`).join('')}</ol></nav>
     <div class="deck" id="part-pitch">${pitch.map((s, i) => `<section class="slide th ${themeOf(s.id, i)}" id="${s.id}" data-section="${s.id}"><header><p class="no"><b>${i + 1}</b> ${esc(s.label)}</p><h2>${esc(s.title)}${anchor(s)}</h2></header>${s.id === 'demo' ? '<p class="live-link"><a class="b is-main" href="/dashboard" target="_blank" rel="noopener">Open the full platform</a></p>' : ''}${inner(s)}</section>`).join('')}</div>
@@ -82,8 +83,8 @@ function closed(details) {
   clearInterval(refreshTimer); stopTalk();
   page = null; watcher?.disconnect();
   $('parts').hidden = true; $('actions').hidden = true; $('fresh').textContent = '';
-  document.title = 'Not available | AEOLUS';
-  root.innerHTML = `<section class="closed"><h1>Not available</h1><p>${details?.opensAt ? `This page opens on ${timeName(details.opensAt)}, Bangladesh time.` : 'This page is closed right now.'}</p><p><a class="b" href="/">Go to the AEOLUS home page</a> <a class="b" href="/dashboard">Open the app</a></p></section>`;
+  document.title = 'Not available | Aeolus AI';
+  root.innerHTML = `<section class="closed"><h1>Not available</h1><p>${details?.opensAt ? `This page opens on ${timeName(details.opensAt)}, Bangladesh time.` : 'This page is closed right now.'}</p><p><a class="b" href="/">Go to the Aeolus AI home page</a> <a class="b" href="/dashboard">Open the app</a></p></section>`;
 }
 
 async function load() {

@@ -5,6 +5,7 @@ import { blocks } from '../js/docs/blocks.js';
 import { advice, legend, lineChart, longest } from '../js/docs/demo.js';
 import { company, monthly } from '../js/docs/grid.js';
 import { PITCH, shares, themeOf } from '../js/docs/pitch.js';
+import { PITCH_WIND } from '../js/docs/pitch-wind.js';
 import { bdt, esc, hourRanges } from '../js/docs/util.js';
 import { shade, verdict } from '../js/docs/wind.js';
 
@@ -42,9 +43,9 @@ test('the built-in page has every part the docs page must show', () => {
     'overview', 'features', 'architecture', 'data-flow', 'stack', 'api', 'data-layer', 'ai-layer', 'roadmap', 'performance', 'security', 'analytics', 'contributors', 'changelog', 'limits']) assert.ok(ids.has(id), id);
 });
 
-test('the pitch has the 13 named sections, in order, each with a figure and a colour', () => {
+test('the pitch has the 13 named sections and the problem we solve, in order, each with a figure and a colour', () => {
   const pitch = doc.sections.filter(s => s.part === 'pitch');
-  assert.deepEqual(pitch.map(s => s.label), ['Background', 'Problem', 'Solution', 'Why Now', 'Product Demo', 'Market Opportunity', 'Business Model', 'Traction', 'Competition', 'Unique Advantage', 'Go-To-Market', 'Team', 'Vision']);
+  assert.deepEqual(pitch.map(s => s.label), ['Background', 'Problem', 'The Problem We Solve', 'Solution', 'Why Now', 'Product Demo', 'Market Opportunity', 'Business Model', 'Traction', 'Competition', 'Unique Advantage', 'Go-To-Market', 'Team', 'Vision']);
   for (const [i, s] of pitch.entries()) { assert.ok(s.visual, s.id); assert.match(themeOf(s.id, i), /^th-[a-z]+/); }
   assert.match(themeOf('made-in-admin', 3), /^th-[a-z]+$/);
 });
@@ -67,13 +68,13 @@ test('shares add up exactly, also for tiny parts', () => {
 
 test('pitch figures draw the numbers of the server, and never print NaN', () => {
   const cutGwh = Array.from({ length: 357 }, (_, i) => (i % 9 ? 1 : i % 2 ? null : 0));
-  const live = { grid: { alone: { cutDays: 246, days: 340 }, facts: { recordMw: 19027, recordDay: '27 August 2026', windTodayMw: 62, windTargetMw: 1370, eveningTk: 14.14, otherTk: 10.18 },
+  const live = { grid: { alone: { cutDays: 246, days: 340 }, facts: { ...JSON.parse(readFileSync(new URL('../../backend/app/data/demand_assumptions.json', import.meta.url), 'utf8')).facts, eveningTk: 14.14, otherTk: 10.18 },
     picture: { perThousand: { gas: 377.29, liquid: 97.28, coal: 344.7, hydro: 8.52, solar: 12.9, wind: 0.8, nuclear: 0.09, imports: 158.41 }, monthPeakMw: [11976, 12997, 14955, 16802, 17592, 18255, 17229, 18995, 18460, 18179, 16316, 12503], cutGwh },
     business: JSON.parse(readFileSync(new URL('../../backend/app/data/demand_assumptions.json', import.meta.url), 'utf8')).business,
     year: { ...JSON.parse(readFileSync(new URL('../../backend/app/data/demand_wind_backtest.json', import.meta.url), 'utf8')) } },
-  wind: { check: { measured: { gwhPerYear: 86 }, plant: { expectedGwhPerYear: 146, url: 'https://example.org' } } } };
-  for (const name of ['pitch-mix', 'pitch-city', 'pitch-scene', 'pitch-now', 'pitch-income', 'pitch-plans', 'pitch-lights', 'pitch-venn', 'pitch-path']) {
-    const el = {}; PITCH.find(p => p[0] === name)[2](el, { live });
+  wind: { area: { cells: 3615 }, check: { measured: { gwhPerYear: 86 }, plant: { expectedGwhPerYear: 146, url: 'https://example.org' } } } };
+  for (const name of ['pitch-mix', 'pitch-city', 'pitch-scene', 'pitch-now', 'pitch-income', 'pitch-plans', 'pitch-lights', 'pitch-venn', 'pitch-path', ...PITCH_WIND.map(p => p[0])]) {
+    const el = { querySelector: () => ({}) }; [...PITCH, ...PITCH_WIND].find(p => p[0] === name)[2](el, { live });
     assert.ok(el.innerHTML.length > 300, name); assert.doesNotMatch(el.innerHTML, /NaN|undefined|null/, name);
     assert.doesNotMatch(el.innerHTML, /style="[^"]*"[^<>]*style="/, `${name}: two style attributes`);
   }
@@ -143,4 +144,14 @@ test('month bars never print NaN, also in an empty month', () => assert.doesNotM
 test('Present always shows the whole deck', () => {
   const js = readFileSync(new URL('../js/docs/main.js', import.meta.url), 'utf8');
   assert.match(js, /const ids = of\('pitch'\)\.map/); assert.doesNotMatch(js, /3-minute|SHORT|isShort/);
+});
+
+test('numbers we could not confirm are named as estimates on the page', () => {
+  const body = id => doc.sections.find(s => s.id === id).body, check = body('claims-check');
+  assert.match(check, /no public source/); assert.match(check, /World Bank map says 0 GW/); assert.match(body('market'), /our estimate/); assert.match(body('barriers'), /estimates/); assert.match(body('nine-steps'), /far too high/);
+});
+
+test('the first menu entry is the YC pitch deck, with our logo beside the name', () => {
+  assert.match(readFileSync(new URL('../js/docs/main.js', import.meta.url), 'utf8'), /\['pitch', 'YC pitch deck'\]/);
+  assert.match(readFileSync(new URL('../docs/index.html', import.meta.url), 'utf8'), /aeolus-ai\.svg" alt="">Aeolus AI/);
 });

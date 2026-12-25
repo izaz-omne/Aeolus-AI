@@ -22,7 +22,7 @@ const steps = el => { el.innerHTML = '<ol class="flow is-five"><li><b>Site</b><s
 
 function year(el, { live }) {
   const m = live.grid.year.methods, row = (k, name, cls) => [name, m[k], cls];
-  const rows = [row('wind', 'New wind alone', 'is-rule'), row('rule', "Wind + today's fixed rule", 'is-rule'), row('both', 'Wind + AEOLUS plan', 'is-plan')];
+  const rows = [row('wind', 'New wind alone', 'is-rule'), row('rule', "Wind + today's fixed rule", 'is-rule'), row('both', 'Wind + Aeolus AI plan', 'is-plan')];
   el.innerHTML = `<figure class="versus is-three">${bars('Power cuts avoided, GWh', rows.map(([n, v, c]) => [n, v.outageAvoidedGwh, num(v.outageAvoidedGwh), c]))}${bars('Lower peak for power plants, MW', rows.map(([n, v, c]) => [n, v.peakCutMw, num(v.peakCutMw), c]))}${bars('Days with a worse peak', rows.map(([n, v, c]) => [n, v.worsePeakDays, num(v.worsePeakDays), c]))}
     <figcaption>Same ${live.grid.year.days} days and the same ${num(live.grid.year.windMw)} MW of new wind. Fixed rule: "avoid 5 pm to 11 pm, use 11 pm to 7 am", every day.</figcaption></figure>`;
 }
@@ -44,7 +44,7 @@ async function drills(el) {
   await run();
 }
 
-/** What AEOLUS earns and spends in a year when it manages this much flexible use. */
+/** What Aeolus AI earns and spends in a year when it manages this much flexible use. */
 export function company(mw, e, a) {
   const income = mw * 1000 * e.feeBdtPerKwYear, own = mw * 1000 * e.ownCostBdtPerKwYear + a.business.teamBdtPerYear;
   return { income, own, left: income - own, usd: income / a.programme.bdtPerUsd.value };
@@ -53,7 +53,7 @@ export function company(mw, e, a) {
 const STOPS = [10, 50, 100, 250, 500, 1050, 2000, 4200, 10000, 20500];
 async function scale(el, { live }) {
   const a = await Api.get('/demand/assumptions'), e = live.grid.year.economics;
-  el.innerHTML = `<div class="bill is-scale"><label>Use that AEOLUS plans <output></output><input type="range" min="0" max="${STOPS.length - 1}" step="1" value="5"></label><p class="answer"><b></b><span></span></p><p class="note-line"></p><small>Fee BDT ${num(e.feeBdtPerKwYear)} per kW a year. Our cost BDT ${num(e.ownCostBdtPerKwYear)} per kW, plus a team of ${bdt(a.business.teamBdtPerYear)} a year. All are our assumptions; nobody has paid yet.</small></div>`;
+  el.innerHTML = `<div class="bill is-scale"><label>Use that Aeolus AI plans <output></output><input type="range" min="0" max="${STOPS.length - 1}" step="1" value="5"></label><p class="answer"><b></b><span></span></p><p class="note-line"></p><small>Fee BDT ${num(e.feeBdtPerKwYear)} per kW a year. Our cost BDT ${num(e.ownCostBdtPerKwYear)} per kW, plus a team of ${bdt(a.business.teamBdtPerYear)} a year. All are our assumptions; nobody has paid yet.</small></div>`;
   const input = el.querySelector('input'), say = { 1050: 'Our first full programme in Bangladesh', 4200: 'About all the use in our four groups that could wait in Bangladesh', 10000: 'Needs neighbouring countries too', 20500: 'More than the record demand of Bangladesh. This needs many countries' };
   const show = () => {
     const mw = STOPS[input.value], c = company(mw, e, a);

@@ -144,7 +144,7 @@ function savingsPanel(plan) {
   return `<div class="side"><div class="tiles">${tiles.join('')}</div>
     ${w && s.outageMwh > 1 ? shares(w.outageAvoidedMwh, s.outageAvoidedMwh, s.outageMwh) : ''}
     <p class="small">CO₂: ${num(Math.abs(co2))} tonnes ${co2 >= 0 ? 'less' : 'more'}${co2 < 0 ? ', because coal and gas fill the new hours' : ''}. Plan ID <code>${esc(plan.planId)}</code>: the same inputs always give the same ID.</p>
-    <div class="msg"><h4>The message people would get</h4><div class="seg" role="group" aria-label="Language"><button type="button" data-lang="bn" aria-pressed="true">বাংলা</button><button type="button" data-lang="en" aria-pressed="false">English</button></div><p data-msg></p><small>Preview only. AEOLUS does not send messages or control equipment.</small></div>
+    <div class="msg"><h4>The message people would get</h4><div class="seg" role="group" aria-label="Language"><button type="button" data-lang="bn" aria-pressed="true">বাংলা</button><button type="button" data-lang="en" aria-pressed="false">English</button></div><p data-msg></p><small>Preview only. Aeolus AI does not send messages or control equipment.</small></div>
     <p class="take"><button type="button" class="b" data-take="csv">Save as a table (CSV)</button> <button type="button" class="b" data-take="event">Save for a utility's system (OpenADR 3 shape)</button></p></div>`;
 }
 

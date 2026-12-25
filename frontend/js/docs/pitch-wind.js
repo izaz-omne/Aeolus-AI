@@ -1,0 +1,131 @@
+/** Pitch figures about the wind-site business: the problem, the answer, the demand and the way to customers. */
+import { LAND } from './land.js';
+import { count, mill, range, wait } from './pitch.js';
+import { Api, esc, num } from './util.js';
+
+const out = (url, text) => `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+const BLADE = 'M-1.9 -29a1.9 1.9 0 0 1 3.8 0L4 -9.4C4 -7 2.8 -5 1.4 -5H-1.4C-2.8 -5 -4 -7 -4 -9.4Z';
+/** The Aeolus AI logo, with blades that turn. The still version is Resources/aeolus-ai.svg. */
+export const LOGO = `<svg class="logo" viewBox="0 0 100 100" role="img" aria-label="Aeolus AI logo"><circle class="disc" cx="50" cy="50" r="48"/><g transform="translate(50 55.6)"><g class="spin">${[0, 120, 240].map(r => `<path d="${BLADE}" transform="rotate(${r})"/>`).join('')}</g><circle class="hub" r="4.4"/></g></svg>`;
+
+// The problem we solve: slow, costly, a guess, and what it leads to
+function barriers(el) {
+  const day = i => `<rect class="${i < 28 ? 'day' : 'day maybe'} fx" ${wait(0.2 + i * 0.03)} x="${18 + (i % 7) * 44}" y="${10 + Math.floor(i / 7) * 28}" width="38" height="22" rx="4"/>`;
+  const coin = i => `<circle class="${i < 15 ? 'cash' : 'cash maybe'} fx" ${wait(0.4 + i * 0.03)} cx="${26 + (i % 10) * 32}" cy="${24 + Math.floor(i / 10) * 34}" r="13"/>`;
+  const square = (x, y, d) => `<g class="fx" ${wait(d)}><rect class="coarse" x="${x}" y="${y}" width="92" height="76" rx="3"/><text class="ask" x="${x + 46}" y="${y + 52}" text-anchor="middle">?</text></g>`;
+  const mast = (i, state) => `<g transform="translate(${34 + i * 63} 112)"><g class="mast ${state}" ${wait(1.6 + i * 0.12)}><path d="M-5 0L0 -92L5 0M-4 -18L3.4 -30M-3 -42L2.4 -52M0 -86L-20 0M0 -86L20 0"/><path d="M-9 -92H9M-9 -96v8M9 -96v8"/></g></g>`;
+  el.innerHTML = `<div class="trio"><figure><h4>Slow</h4><svg viewBox="0 0 340 184" role="img" aria-label="A calendar of six weeks. One site study takes four to six of them.">${range(42).map(day).join('')}</svg><p><b>4 to 6 weeks</b> to study one site</p></figure>
+    <figure><h4>Costly</h4><svg viewBox="0 0 340 184" role="img" aria-label="Fifty coins of 1,000 dollars. One site study costs 15 to 50 of them.">${range(50).map(coin).join('')}</svg><p><b>$15,000 to $50,000</b> a site</p></figure>
+    <figure><h4>A guess</h4><svg viewBox="0 0 340 184" role="img" aria-label="Weather data for the region comes in large squares that hide the coast and the storms.">${[0, 1, 2].map(x => [0, 1].map(y => square(18 + x * 104, 10 + y * 86, 0.5 + (x + y * 3) * 0.16)).join('')).join('')}</svg><p><b>28 km squares</b> in world weather data. Few tools are tuned for our coast</p></figure></div>
+    <figure class="mills"><svg viewBox="0 0 640 118" role="img" aria-label="Of ten masts that measure wind, six to seven stand on sites that fail.">${range(10).map(i => mast(i, i < 6 ? 'down' : i === 6 ? 'down half' : 'up')).join('')}</svg><figcaption>So teams guess, and measure in the wrong place. <strong>6 to 7 of 10 sites fail</strong> after the wind mast is already paid for.</figcaption></figure>`;
+}
+
+// Solution: the logo, what each problem turns into, and a search anyone can start
+function answer(el, { live }) {
+  const cells = num(live.wind.area.cells), price = live.grid.business.plans.find(p => p.name === 'Professional').usdPerMonth;
+  const rows = [['4 to 6 weeks', 'Seconds', `${cells} places in our sea, searched at once`], ['$15,000 and more', `From $${price} a month`, 'Five site checks, with energy and money'], ['World data only', 'Tuned for our coast', 'Depth, borders, storms and wind by month'], ['Wind at the wrong hour', 'A plan for each day', 'Moves the use that can wait to windy hours']];
+  el.innerHTML = `<div class="answer-fig"><div class="brand">${LOGO}<strong>Aeolus AI</strong><button type="button" class="b is-main">Search our sea now</button><p class="ran" role="status">Live, on our server</p></div>
+    <ol class="turns">${rows.map(([from, to, text], i) => `<li class="fx-rise" ${wait(0.3 + i * 0.35)}><s>${from}</s><i aria-hidden="true">→</i><div><b>${to}</b><span>${text}</span></div></li>`).join('')}</ol></div>`;
+  const button = el.querySelector('button'), says = el.querySelector('.ran');
+  button.onclick = async () => {
+    button.disabled = true; says.textContent = 'Searching…';
+    const start = performance.now();
+    try {
+      const d = await Api.post('/site-design/try', { target_mw: 100 }, { auth: false }), s = (performance.now() - start) / 1000;
+      says.innerHTML = `<b>${num(d.searched)} places in ${num(s, s < 1 ? 2 : 1)} seconds.</b> Best for 100 MW: ${esc(d.places[0].name)}`;
+    } catch (err) { says.textContent = err.message; }
+    button.disabled = false;
+  };
+}
+
+// Why now: the gap to the target, and the calendar of one wind farm
+function clock(el, { live }) {
+  const f = live.grid.facts, p = live.grid.picture.perThousand, now = (p.hydro + p.solar + p.wind) / 10;
+  const bars = [['Now', now, 'now'], ...f.renewTargets.map(([year, share]) => [year, share, 'goal'])], H = 200, y = v => v / 32 * H;
+  const X = year => 20 + (year - 2027) * 145;
+  const tasks = [['Choose the site', 2027, 2027.5, 'first'], ['Measure the wind', 2027.5, 2029, ''], ['Build', 2029, 2031, '']];
+  const why = [['Demand', `Record of ${num(f.recordMw)} MW on ${esc(f.recordDay)}`], ['Sea', `The first ${num(f.seaFarmMw)} MW farm is being prepared. None is built`], ['Data', 'Open weather, depth and storm records for every place'], ['AI', 'Can now search, compare and explain in plain words']];
+  el.innerHTML = `<div class="clock-fig"><figure><h4>Electricity from sun, water and wind</h4><svg viewBox="0 0 400 262" role="img" aria-label="Now ${num(now)} percent. ${f.renewTargets.map(([yr, s]) => `Target for ${yr}: ${s} percent`).join('. ')}.">${bars.map(([name, v, cls], i) => `<g transform="translate(${30 + i * 125} ${H + 26})"><g class="col ${cls}" ${wait(0.3 + i * 0.5)}><rect x="0" y="${-y(v)}" width="88" height="${y(v)}" rx="5"/></g><text class="big" x="44" y="${-y(v) - 9}" text-anchor="middle">${num(v)} %</text><text x="44" y="25" text-anchor="middle">${name}</text></g>`).join('')}</svg></figure>
+    <figure><h4>One wind farm, ready for the end of 2030</h4><svg viewBox="0 0 620 262" role="img" aria-label="Choose the site in early 2027, measure the wind for one and a half years, then build for two years.">${range(5).map(i => `<line class="grid" x1="${X(2027 + i)}" x2="${X(2027 + i)}" y1="6" y2="218"/>${i < 4 ? `<text x="${X(2027.5 + i)}" y="246" text-anchor="middle">${2027 + i}</text>` : ''}`).join('')}${tasks.map(([name, a, b, cls], i) => `<g class="fx-grow task ${cls}" ${wait(0.8 + i * 0.6)}><rect x="${X(a)}" y="${14 + i * 68}" width="${X(b) - X(a)}" height="54" rx="7"/></g><text class="task-name" x="${i ? X(a) + 16 : X(b) + 14}" y="${49 + i * 68}">${name}${i ? '' : ': now'}</text>`).join('')}</svg></figure></div>
+    <ul class="reasons">${why.map(([name, text], i) => `<li class="fx-rise" ${wait(1.6 + i * 0.2)}><b>${name}</b><span>${text}</span></li>`).join('')}</ul>`;
+}
+
+// Market: the value of the sea, then who needs a site check
+function demand(el, { live }) {
+  const f = live.grid.facts, [from, to] = f.siteSoftwareUsdMillion;
+  const steps = [['Clean power', `${num(f.renewGapMw)} MW`, `more needed to reach ${f.renewTargets[0][1]} % by ${f.renewTargets[0][0]}`, f.renewGapUrl], ['Wind power', `${num(f.windTargetMw)} MW`, `wanted by 2030. Today: ${f.windTodayMw} MW`, f.windTargetUrl], ['Wind site checks', `$${num(to[1])} million`, `a year for site software worldwide by ${to[0]}. In ${from[0]}: $${from[1]} million`, f.siteSoftwareUrl]];
+  el.innerHTML = `<figure class="bay"><p class="huge"><span>$</span>${count(f.bayUsdBillion)}<span> billion+</span></p><p class="of">of wind power waits in the Bay of Bengal</p>
+    <svg viewBox="0 0 760 150" role="img" aria-label="A sea full of wind farms that are not built yet.">${range(16).map(i => mill(24 + i * 47.5, 118 + (i % 3) * 8, 0.62 + (i % 3) * 0.17, 'ghost', 0.4 + i * 0.09)).join('')}<path class="sea-a" d="M-60 132${'q15 -7 30 0t30 0'.repeat(15)}V150H-60Z"/></svg>
+    <ol class="chain">${steps.map(([name, size, text, url], i) => `<li class="fx-rise" ${wait(1.1 + i * 0.45)}><small>${name}</small><b>${size}</b><span>${text} (${out(url, 'source')})</span></li>`).join('')}</ol></figure>`;
+}
+
+// Traction: from 100 companies to the first customers
+function connect(el, { live }) {
+  const b = live.grid.business, [a, talks, demos, pilots, first] = b.firstYear.funnel.map(x => x[1]);
+  let n = 0;
+  const who = b.prospects.flatMap(([, size], k) => range(size).map(() => `<i class="p-${k} fx-pop" ${wait(0.1 + n++ * 0.01)}></i>`)).join('');
+  const dots = (size, d) => range(size).map(i => `<i class="fx-pop" ${wait(d + i * 0.03)}></i>`).join('');
+  const steps = [[a, 'Find', 'Industry groups, LinkedIn, energy events, introductions', 'December', who], [talks, 'Talk', 'How do you choose a site today?', 'January', dots(talks, 1.2)], [demos, 'Show', 'A live check of their own site', 'February', dots(demos, 2)], [pilots, 'Pilot', 'A paid test on a real project', 'From April', dots(pilots, 2.6)], [first, 'Keep', 'A monthly plan', 'From May', dots(first, 3)]];
+  el.innerHTML = `<figure><ol class="reach">${steps.map(([size, name, text, when, marks], i) => `<li class="fx" ${wait(i * 0.5)}><small>${when}</small><b>${count(size)} <em>${name}</em></b><span>${text}</span><div class="crowd" aria-hidden="true">${marks}</div></li>`).join('')}</ol>
+    <div class="legend keys">${b.prospects.map(([name, size], k) => `<span><i class="dot p-${k}"></i>${esc(name)} <b>${size}</b></span>`).join('')}</div>
+    <ul class="ready"><li><b>Ready today</b><span>A live platform, open to all</span></li><li><b>Tested</b><span>${live.grid.year.days} days of real grid data replayed</span></li><li><b>Goal, November 2027</b><span>15 to 20 paying accounts in 2 countries</span></li></ul></figure>`;
+}
+
+// Competition: what a developer can buy today
+const YES = '<i class="yes" role="img" aria-label="Yes">✓</i>', NO = '<i class="no" role="img" aria-label="No">–</i>';
+function compare(el, { live }) {
+  const price = live.grid.business.plans.find(p => p.name === 'Professional').usdPerMonth;
+  const rows = [
+    ['Answer in', 'Weeks', 'Days to weeks', '2 to 5 minutes', 'Seconds'],
+    ['Price', '$5,000 to $50,000 a site', '€2,100 first year', '$49.99 a site', `$${price} a month, 5 sites`],
+    ['Finds the place for you', YES, NO, NO, YES],
+    ['Storms, sea depth, borders', YES, 'Partly', 'Not stated', YES],
+    ['Plans when power is used', NO, NO, NO, YES],
+    ['Trusted by banks', YES, YES, 'Not stated', '<span>Not yet</span>'],
+  ];
+  el.innerHTML = `<figure><div class="wide-fig"><table class="versus-table"><thead><tr><td></td><th scope="col">Consultants</th><th scope="col">${out('https://wasp.dtu.dk/prices', 'WAsP')}<small>expert software</small></th><th scope="col">${out('https://windai.tech/', 'WindAI')}<small>online check</small></th><th scope="col" class="us">${LOGO}Aeolus AI</th></tr></thead><tbody>${rows.map(([name, ...cells], r) => `<tr class="fx" ${wait(0.3 + r * 0.25)}><th scope="row">${name}</th>${cells.map((c, i) => `<td${i === 3 ? ' class="us"' : ''}>${c}</td>`).join('')}</tr>`).join('')}</tbody></table></div><small class="swipe">Swipe sideways to see every column.</small></figure>`;
+}
+
+// Unique advantage: nine steps
+const I = {
+  place: '<path d="M4 34l12-16 8 10 6-7 14 13Z"/><path class="stroke" d="M4 41q5-4 10 0t10 0 10 0 10 0"/>', wind: '<path class="stroke" d="M4 17h24a6 6 0 1 0-6-6M4 25h34a6 6 0 1 1-6 6M4 33h18a5 5 0 1 1-5 5"/>',
+  tune: '<path class="stroke" d="M8 14h32M8 24h32M8 34h32"/><circle cx="17" cy="14" r="5"/><circle cx="31" cy="24" r="5"/><circle cx="20" cy="34" r="5"/>', height: '<path class="stroke" d="M12 42V6M6 12l6-6 6 6M26 40h8M26 30h12M26 20h16"/>',
+  air: '<path d="M24 5s13 15 13 24a13 13 0 0 1-26 0C11 20 24 5 24 5Z"/>', mill: '<path class="stroke" d="M24 44V20"/><path d="M24 20l-2-16h4ZM24 20l15 7-2 3ZM24 20L9 27l2 3Z"/>',
+  energy: '<path d="M27 3L9 27h12l-3 18 20-26H25Z"/>', storm: '<path class="stroke" d="M24 24m-6 0a6 6 0 1 0 12 0a6 6 0 1 0-12 0M24 10a14 14 0 0 0-14 14c0 9 6 15 15 18M24 38a14 14 0 0 0 14-14c0-9-6-15-15-18"/>', years: '<path class="stroke" d="M6 38L17 26l8 6L42 10M42 10H32M42 10v10"/>',
+};
+function nine(el) {
+  const steps = [['place', 'Place', 'Land or sea, depth, distance to the coast', 1], ['wind', 'Wind', '15 years and more, hour by hour', 1], ['tune', 'Local wind', 'Corrected with the Global Wind Atlas', 0], ['height', 'Height', 'AI finds the wind at the top of the tower', 0], ['air', 'Air', 'Warm, wet air is lighter and gives less power', 1], ['mill', 'Turbine', 'The best type for this wind', 1], ['energy', 'Energy', 'A year of power, corrected by AI', 1], ['storm', 'Storms', 'Strong cyclones near the site since 1980', 1], ['years', 'Next 10 years', 'A normal, a poor and a bad year', 0]];
+  el.innerHTML = `<figure><ol class="nine">${steps.map(([icon, name, text, on], i) => `<li class="${on ? 'is-live' : 'is-lab'} fx-rise" ${wait(0.2 + i * 0.28)}><em>${i + 1}</em><svg viewBox="0 0 48 48" aria-hidden="true">${I[icon]}</svg><b>${name}</b><span>${text}</span><small>${on ? 'In the live platform' : 'In our lab version'}</small></li>`).join('')}<li class="goal fx-pop" ${wait(2.9)}><b>Report</b><span>Energy, risk and money on one page</span></li></ol></figure>`;
+}
+
+// Go-to-market: the order of countries, on a map
+const STEP = 10, SHAPE = 0.94, P = ([lat, lon]) => [((lon - LAND.west) / LAND.step * STEP * SHAPE), ((LAND.north - lat) / LAND.step * STEP)];
+function route(el, { live }) {
+  const b = live.grid.business, s = Object.fromEntries(b.services.map(x => [x.name, x.usd])), check = s['One site check'], plan = name => b.plans.find(p => p.name === name).usdPerMonth;
+  const stops = [
+    { name: 'Bangladesh', at: [23.7, 90.4], side: 1, when: 'Now', why: '<strong>20 % clean power by 2030</strong>, a sea without wind farms, and our data is ready' },
+    { name: 'India', at: [14.5, 78], side: -1, when: 'From June 2027', why: `<strong>${out('https://www.pib.gov.in/PressReleasePage.aspx?PRID=2287725', '57 GW of wind')}</strong> already, so many developers, on the same bay` },
+    { name: 'Vietnam', at: [13.5, 108.3], side: 1, when: 'From September 2027', why: `<strong>${out('https://www.dfdl.com/insights/legal-and-tax-updates/vietnam-pdp-8-revised-vietnams-2030-installed-power-capacity-targets/', '26 GW or more')}</strong> of wind planned by 2030, much of it on the coast` },
+    { name: 'Philippines', at: [15.5, 121], side: -1, up: 32, when: 'From September 2027', why: `Its <strong>${out('https://offshorewind.biz/2026/07/30/philippines-sets-new-timeline-for-recalibrated-offshore-wind-auction-targets-december-2026-bidding', 'first sea wind auction')}</strong>, 3.3 GW, in a typhoon zone` },
+    { name: 'Sri Lanka', at: [7.6, 80.7], side: -1, from: 1, when: 'Later', why: 'Windy coast, small market: with a local partner' },
+  ].map((c, i) => ({ ...c, n: i + 1, xy: P(c.at) }));
+  const W = LAND.rows[0].length * STEP * SHAPE, H = LAND.rows.length * STEP;
+  const land = LAND.rows.map((r, y) => [...r].map((c, x) => (c === '#' ? `M${(x * STEP * SHAPE + 4.7).toFixed(1)} ${y * STEP + 5}h.01` : '')).join('')).join('');
+  const bow = (p, q) => `M${p[0]} ${p[1]}Q${(p[0] + q[0]) / 2} ${(p[1] + q[1]) / 2 + 26} ${q[0]} ${q[1]}`;
+  const ladder = [['First', `$${check[0]} to $${check[1]}`, 'one site check'], ['Then', `$${plan('Professional')} a month`, 'one engineer'], ['Then', `$${plan('Business')} a month`, 'the team'], ['Later', `$${plan('Enterprise')}+ a month`, 'the whole company']];
+  el.innerHTML = `<div class="route-fig"><figure><svg class="asia" viewBox="0 40 ${W} ${H - 40}" role="img" aria-label="Map of South and Southeast Asia. Order: ${stops.map(c => c.name).join(', ')}."><path class="land" d="${land}"/>${stops.slice(1).map((c, i) => `<path class="hop draw" pathLength="1" style="--d:${(0.5 + i * 0.6).toFixed(1)}s" d="${bow(stops[c.from ?? i].xy, c.xy)}"/>`).join('')}${stops.map((c, i) => `<g class="fx-pop" ${wait(0.3 + i * 0.6)}><circle class="stop${i ? '' : ' is-first'}" cx="${c.xy[0]}" cy="${c.xy[1]}" r="17"/><text class="no-text" x="${c.xy[0]}" y="${c.xy[1] + 7}" text-anchor="middle">${c.n}</text><text class="land-name" x="${c.xy[0] + (c.up ? 40 : c.side * 24)}" y="${c.xy[1] + 7 - (c.up || 0)}" text-anchor="${c.side > 0 ? 'start' : 'end'}">${c.name}</text></g>`).join('')}</svg></figure>
+    <ol class="stops">${stops.map((c, i) => `<li class="fx" ${wait(0.4 + i * 0.6)}><em>${c.n}</em><div><b>${c.name}</b> <small>${c.when}</small><span>${c.why}</span></div></li>`).join('')}</ol></div>
+    <figure><h4>How one customer grows</h4><ol class="grows">${ladder.map(([when, size, text], i) => `<li class="fx-rise" style="--d:${(1 + i * 0.3).toFixed(1)}s;--up:${i}"><small>${when}</small><b>${size}</b><span>${text}</span></li>`).join('')}</ol></figure>`;
+}
+
+/** [name, label in the admin panel, draw, live block it needs] */
+export const PITCH_WIND = [
+  ['pitch-barriers', 'Figure: slow, costly, a guess, and ten masts', barriers],
+  ['pitch-answer', 'Figure: the logo and what it solves, with a live search', answer, 'grid'],
+  ['pitch-clock', 'Figure: the 2030 target and the time a farm needs', clock, 'grid'],
+  ['pitch-demand', 'Figure: 200 billion dollars and who needs a site check', demand, 'grid'],
+  ['pitch-connect', 'Figure: from 100 companies to first customers', connect, 'grid'],
+  ['pitch-compare', 'Table: consultants, WAsP, WindAI and us', compare, 'grid'],
+  ['pitch-nine', 'Figure: nine steps to a report', nine],
+  ['pitch-route', 'Map: the order of countries', route, 'grid'],
+];

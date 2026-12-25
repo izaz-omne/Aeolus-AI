@@ -8,18 +8,18 @@ import { loadAtlas, seaMap } from './wind.js';
 
 /** Colour theme of each slide; `split` puts the figure beside the text, `beside` puts the main sentence beside the title. Slides made later in the admin panel take turns. */
 const THEME = {
-  background: 'sky split', problem: 'night beside', solution: 'sea beside', 'why-now': 'dawn beside', demo: 'clear', market: 'royal split', 'business-model': 'leaf beside',
-  traction: 'night split', competition: 'sand split', advantage: 'sea beside', 'go-to-market': 'sky beside', team: 'dawn', vision: 'royal split',
+  background: 'sky split', problem: 'night beside', barriers: 'rose beside', solution: 'navy beside', 'why-now': 'dawn beside', demo: 'clear', market: 'royal split', 'business-model': 'leaf beside',
+  traction: 'night beside', competition: 'sand beside', advantage: 'sea beside', 'go-to-market': 'sky beside', team: 'dawn', vision: 'royal split',
 };
 export const themeOf = (id, i) => (THEME[id] || ['sky', 'sea', 'dawn', 'leaf', 'sand'][i % 5]).split(' ').map(x => (['split', 'beside'].includes(x) ? `is-${x}` : `th-${x}`)).join(' ');
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-const wait = s => `style="--d:${s.toFixed(2)}s"`;
-const range = n => [...Array(n).keys()];
+export const wait = s => `style="--d:${s.toFixed(2)}s"`;
+export const range = n => [...Array(n).keys()];
 const calm = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 /** A number that counts up when its slide appears. The final value is in the page from the start. */
-const count = (v, digits = 0) => `<b class="count" data-to="${v}" data-digits="${digits}">${num(v, digits)}</b>`;
+export const count = (v, digits = 0) => `<b class="count" data-to="${v}" data-digits="${digits}">${num(v, digits)}</b>`;
 export function countUp(root) {
   if (calm()) return;
   for (const el of root.querySelectorAll('.count')) {
@@ -145,7 +145,7 @@ function plans(el, { live }) {
 const HOUSE = 'M2 17L15 5L28 17V31H2Z';
 function lights(el, { live }) {
   const m = live.grid.year.methods, wind = Math.round(m.wind.outageAvoidedPct), both = Math.round(m.both.outageAvoidedPct);
-  el.innerHTML = `<figure><svg class="homes" viewBox="0 0 640 210" role="img" aria-label="Of every 100 units of power that were cut off, new wind brings back ${wind} and the AEOLUS plan ${both - wind} more. ${100 - both} stay cut off.">${range(100).map(i => { const k = i < wind ? 'by-wind' : i < both ? 'by-plan' : 'dark'; return `<g transform="translate(${(i % 20) * 32} ${Math.floor(i / 20) * 42})"><g class="home ${k}" ${wait(0.4 + i * 0.05)}><path d="${HOUSE}"/><rect x="11" y="18" width="8" height="8"/></g></g>`; }).join('')}</svg>
+  el.innerHTML = `<figure><svg class="homes" viewBox="0 0 640 210" role="img" aria-label="Of every 100 units of power that were cut off, new wind brings back ${wind} and the Aeolus AI plan ${both - wind} more. ${100 - both} stay cut off.">${range(100).map(i => { const k = i < wind ? 'by-wind' : i < both ? 'by-plan' : 'dark'; return `<g transform="translate(${(i % 20) * 32} ${Math.floor(i / 20) * 42})"><g class="home ${k}" ${wait(0.4 + i * 0.05)}><path d="${HOUSE}"/><rect x="11" y="18" width="8" height="8"/></g></g>`; }).join('')}</svg>
     <div class="legend keys"><span><i class="sq by-wind"></i>Power back, thanks to new wind <b>${wind}</b></span><span><i class="sq by-plan"></i>More, thanks to our plan <b>${both - wind}</b></span><span><i class="sq dark"></i>Still cut off <b>${100 - both}</b></span></div>
     <ul class="facts"><li>${count(Math.round(m.both.outageAvoidedGwh))}<span>GWh of power cuts avoided</span></li><li>${count(m.both.peakCutMw)}<span>MW lower peak. Wind alone: ${num(m.wind.peakCutMw)}</span></li><li>${count(m.both.worsePeakDays)}<span>days with a worse peak. Today's fixed rule: ${m.rule.worsePeakDays}</span></li></ul></figure>`;
 }
@@ -153,11 +153,11 @@ function lights(el, { live }) {
 // 9. Competition: two circles
 function venn(el) {
   const link = (x, y, url, name) => `<a href="${url}" target="_blank" rel="noopener noreferrer"><text class="who" x="${x}" y="${y}" text-anchor="middle">${name}</text></a>`;
-  el.innerHTML = `<figure><svg class="venn" viewBox="0 0 760 440" role="img" aria-label="WAsP and Vortex find wind sites. AutoGrid, Enel X and today's fixed notice move electricity use. We found only AEOLUS doing both for Bangladesh.">
+  el.innerHTML = `<figure><svg class="venn" viewBox="0 0 760 440" role="img" aria-label="WAsP and Vortex find wind sites. AutoGrid, Enel X and today's fixed notice move electricity use. We found only Aeolus AI doing both for Bangladesh.">
     <g class="from-left"><circle class="v-site" cx="270" cy="222" r="208"/></g><g class="from-right"><circle class="v-use" cx="490" cy="222" r="208"/></g>
     <g class="fx" ${wait(0.8)}><text class="head" x="172" y="110" text-anchor="middle">Finds</text><text class="head" x="172" y="140" text-anchor="middle">wind sites</text>${link(160, 212, 'https://wasp.dtu.dk/', 'WAsP')}${link(160, 252, 'https://vortexfdc.com/', 'Vortex')}<text x="160" y="284" text-anchor="middle">deeper than ours</text></g>
     <g class="fx" ${wait(1.1)}><text class="head" x="588" y="110" text-anchor="middle">Plans use</text><text class="head" x="588" y="140" text-anchor="middle">that can wait</text>${link(600, 202, 'https://uplight.com/press/tata-power-and-autogrid-expand-ai-enabled-smart-energy-management-in-mumbai-supporting-indias-net-zero-goals/', 'AutoGrid')}${link(600, 240, 'https://www.enelx.com/ie/en/resources/blog/celebrating-10-gw-of-flexibility', 'Enel X')}<text x="600" y="270" text-anchor="middle">years of real use</text><text class="who" x="600" y="312" text-anchor="middle">Today's notice</text><text x="600" y="340" text-anchor="middle">same hours daily</text></g>
-    <g class="fx-pop" ${wait(1.5)}>${mill(380, 214, 1.25)}<text class="us" x="380" y="256" text-anchor="middle">AEOLUS</text><text x="380" y="286" text-anchor="middle">both, tested</text><text x="380" y="308" text-anchor="middle">on our grid</text></g></svg></figure>`;
+    <g class="fx-pop" ${wait(1.5)}>${mill(380, 214, 1.25)}<text class="us" x="380" y="256" text-anchor="middle">Aeolus AI</text><text x="380" y="286" text-anchor="middle">both, tested</text><text x="380" y="308" text-anchor="middle">on our grid</text></g></svg></figure>`;
 }
 
 // 10. Unique advantage: nine live attacks on the plan

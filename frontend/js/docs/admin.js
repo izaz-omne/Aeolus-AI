@@ -13,7 +13,7 @@ const fail = err => toast(err.message);
 const uid = () => Math.random().toString(36).slice(2, 10);
 
 export async function start(el) {
-  root = el; document.body.classList.add('is-admin'); document.title = 'Edit the docs page | AEOLUS';
+  root = el; document.body.classList.add('is-admin'); document.title = 'Edit the docs page | Aeolus AI';
   addEventListener('beforeunload', e => { if (isDirty) e.preventDefault(); });
   if (!Api.signedIn) return login();
   await open();

@@ -28,7 +28,7 @@ VERBOSE=1 bash scripts/smoke_test.sh
 WRITE=1 bash scripts/smoke_test.sh
 
 # 4. Run against Render (generous 120s cold-start timeout on first request)
-BASE=https://aeolus-api.onrender.com bash scripts/smoke_test.sh
+BASE=https://aeolus-planner-api.onrender.com bash scripts/smoke_test.sh
 ```
 
 ---

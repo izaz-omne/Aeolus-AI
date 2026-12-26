@@ -2,7 +2,7 @@
 
 > **This is a second, hand-built workflow that we did not test again.** The tested one, with its ready file, is in [backend/docs/N8N_GUIDE.md](backend/docs/N8N_GUIDE.md).
 
-**Goal:** a workflow that wakes the live AEOLUS API, logs in, ranks the Bangladesh sites, gets physics and ML yield plus an AI summary for the top site, and sends one message to Telegram. It runs on your laptop in Docker and calls `https://aeolus-api.onrender.com`. Cost: $0.
+**Goal:** a workflow that wakes the live AEOLUS API, logs in, ranks the Bangladesh sites, gets physics and ML yield plus an AI summary for the top site, and sends one message to Telegram. It runs on your laptop in Docker and calls `https://aeolus-planner-api.onrender.com`. Cost: $0.
 
 **Do this after the backend steps PB1 to PB4 are merged and deployed, or earlier if you want: it only uses endpoints that already exist.** Do one part at a time and stop when something does not match.
 
@@ -43,12 +43,12 @@ Your admin email and password must live in n8n's credential store only. In n8n c
 
 ## Part 4. Build the workflow
 
-Create a new workflow named `AEOLUS daily site brief`. Add nodes in this order. Set **Timeout to 180000 ms** (3 minutes) on every HTTP node, because Render can need up to 2 minutes to wake. Use only paths and field names from the live API: open https://aeolus-api.onrender.com/openapi.json or your Postman collection, and **check the real names; the ones below are what I expect, not verified**.
+Create a new workflow named `AEOLUS daily site brief`. Add nodes in this order. Set **Timeout to 180000 ms** (3 minutes) on every HTTP node, because Render can need up to 2 minutes to wake. Use only paths and field names from the live API: open https://aeolus-planner-api.onrender.com/openapi.json or your Postman collection, and **check the real names; the ones below are what I expect, not verified**.
 
 | # | Node | What it does |
 |---|---|---|
 | 1 | **Manual Trigger** | Starts the run when you click Execute. Add a Schedule Trigger later only if you will really keep n8n running |
-| 2 | **HTTP Request "Wake"** | `GET https://aeolus-api.onrender.com/health`, timeout 180000. Wakes the server |
+| 2 | **HTTP Request "Wake"** | `GET https://aeolus-planner-api.onrender.com/health`, timeout 180000. Wakes the server |
 | 3 | **HTTP Request "Login"** | `POST /api/v1/auth/login` with the credential from Part 3. The response holds `accessToken` (valid 30 minutes, so log in on every run) |
 | 4 | **HTTP Request "Rank"** | `GET /api/v1/reference-sites/rank` (check whether it takes `?state=BD`). Header `Authorization: Bearer {{ $('Login').item.json.accessToken }}` |
 | 5 | **Code or Edit Fields "Pick top site"** | Takes the first item of the ranking. Run the node once and look at its output to find the site id and name |

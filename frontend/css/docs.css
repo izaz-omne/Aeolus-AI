@@ -8,7 +8,6 @@
 }
 * { box-sizing: border-box; }
 html { scroll-padding-top: 76px; }
-@media (prefers-reduced-motion: no-preference) { html { scroll-behavior: smooth; } }
 body { margin: 0; background: var(--page); color: var(--ink); font: 17px/1.55 var(--font); }
 h1, h2, h3, h4, p, ul, ol, figure { margin: 0; }
 h1, h2 { text-wrap: balance; letter-spacing: -.015em; }

@@ -61,6 +61,22 @@ function chapters(pitch) {
   return parts.map(p => `<div><h2>${p.name}</h2><ol>${p.slides.map(([s, n]) => `<li><a href="#${s.id}" title="${esc(s.title)}"><b>${n}</b>${esc(s.label || s.title)}</a></li>`).join('')}</ol></div>`).join('');
 }
 
+/**
+ * Goes to a heading and keeps it at the top while the figures around it are still being drawn: they are drawn only
+ * when they come near, so the page above and below grows after the jump. The reader's first move lets go.
+ */
+let letGo = () => {};
+function jump(id) {
+  letGo();
+  const el = document.getElementById(id);
+  if (!el) return;
+  const put = () => el.scrollIntoView({ behavior: 'instant' });
+  const moves = ['wheel', 'touchstart', 'pointerdown', 'keydown'], sizes = new ResizeObserver(put), end = setTimeout(() => letGo(), 8000);
+  letGo = () => { sizes.disconnect(); clearTimeout(end); for (const m of moves) removeEventListener(m, letGo, true); letGo = () => {}; };
+  for (const m of moves) addEventListener(m, letGo, { capture: true, passive: true });
+  put(); sizes.observe(root);
+}
+
 function draw() {
   const { doc } = page;
   document.title = `${doc.title} | ${doc.tagline}`.slice(0, 120);
@@ -89,7 +105,6 @@ function draw() {
   }, { rootMargin: '-15% 0px -75%' });
   root.querySelectorAll('article').forEach(a => spy.observe(a));
   fresh();
-  if (location.hash.length > 1) requestAnimationFrame(() => document.getElementById(decodeURIComponent(location.hash.slice(1)))?.scrollIntoView());
 }
 
 function fresh() {
@@ -118,6 +133,7 @@ async function load(quiet = false) {
   mark = isPreview ? mark : stamp(page.version, page.publishedAt);
   if (isPreview) { $('previewNote').hidden = false; $('previewNote').textContent = 'Preview of the draft. Visitors do not see this version.'; }
   draw();
+  if (!quiet && location.hash.length > 1) jump(decodeURIComponent(location.hash.slice(1)));
   if (!isPreview) { clearInterval(refreshTimer); refreshTimer = setInterval(refresh, REFRESH_MS); }
   return true;
 }
@@ -177,7 +193,7 @@ function openSearch() { if (!page || talk) return; $('searchIn').value = ''; sho
 async function goTo(r) {
   $('search').close();
   const el = document.getElementById(r.id);
-  history.replaceState(null, '', `#${r.id}`); el.scrollIntoView();
+  history.replaceState(null, '', `#${r.id}`); jump(r.id);
   if (r.q) { const block = el.querySelector('[data-visual]'); await fill(block); const input = block.querySelector('input'); if (input) { input.value = r.q; input.dispatchEvent(new Event('input')); } }
 }
 $('searchBtn').onclick = openSearch;
@@ -225,7 +241,9 @@ document.addEventListener('click', e => {
   if (!e.target.closest('#shareMenu')) $('shareMenu').open = false;
   const go = e.target.closest('[data-go]');
   if (e.target.closest('[data-present]')) startTalk();
-  if (go) document.getElementById(go.dataset.go)?.scrollIntoView({ behavior: 'smooth' });
+  if (go) jump(go.dataset.go);
+  const link = !talk && !e.defaultPrevented && !e.ctrlKey && !e.metaKey && !e.shiftKey && e.target.closest('a[href^="#"]');
+  if (link) setTimeout(() => jump(link.getAttribute('href').slice(1))); // after the browser has set the address
   if (e.target.closest('.toc a') && innerWidth <= 900) document.querySelector('.toc').open = false;
 });
 
@@ -234,6 +252,7 @@ let talk = null;
 function startTalk() {
   if (!page || talk) return;
   if (!of('pitch').length) return;
+  letGo();
   const ids = ['cover', ...of('pitch').map(s => s.id)]; // the cover opens the talk and has no number
   const bar = document.createElement('div');
   bar.className = 'talk-bar';

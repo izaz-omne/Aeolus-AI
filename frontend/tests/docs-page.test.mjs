@@ -296,3 +296,11 @@ test('the slides show both real dashboards, and the keys still turn the slides',
   assert.match(read('js/docs/planner-frame.js'), /src="\/grid\/\?slide"/); assert.match(read('js/grid/main.js'), /aeolusKey/); assert.match(read('js/docs/plant.js'), /Wind Power Dashboard/);
   assert.match(read('js/docs/planner-frame.js'), /e\.origin === location\.origin/); assert.match(read('js/grid/main.js'), /e\.origin === location\.origin/);
 });
+
+test('a menu link goes straight to its heading and stays there while figures are drawn', () => {
+  const js = readFileSync(new URL('../js/docs/main.js', import.meta.url), 'utf8'), css = readFileSync(new URL('../css/docs.css', import.meta.url), 'utf8');
+  assert.doesNotMatch(css, /scroll-behavior:\s*smooth/); // a slow scroll draws every figure on the way, and they push the heading down
+  const jump = js.slice(js.indexOf('function jump('), js.indexOf('function draw('));
+  assert.match(jump, /new ResizeObserver\(put\)/);
+  for (const m of ['wheel', 'touchstart', 'pointerdown', 'keydown']) assert.ok(jump.includes(`'${m}'`), m); // the reader can always scroll away
+});

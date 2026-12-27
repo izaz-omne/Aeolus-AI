@@ -1,5 +1,9 @@
 # The 180-second video
 
+The submitted video, https://youtu.be/SLEeXIhNtjs, was made before the Grid Planner. It shows the wind part well, but not usage, forecast,
+control and savings. This script is for a new version. If time is short, keep the old start (0:00 to 0:30) and its product walk-through,
+and put the rows from 0:36 to 2:18 of this script in place of the diagrams from 1:33 on.
+
 For the submission link. It is not the talk with 19 slides (`DEMO_SCRIPT.md`): the video shows the running product and spends most of
 its time on the four steps of the challenge: **usage, forecast, control, savings**. About 350 words, spoken calmly. Hard limit:
 180 seconds; aim for 172.

@@ -16,7 +16,9 @@ its grid company decide.
 | Slides, proof and technical pages | https://aeolusai.vercel.app/docs |
 | Grid Planner Dashboard (usage, forecast, plan, savings) | https://aeolusai.vercel.app/grid/ |
 | Wind Power Dashboard (choose a place, build a virtual plant) | https://aeolusai.vercel.app/dashboard |
-| API, with its description at `/docs` | https://aeolus-planner-api.onrender.com |
+| API, with its description | https://aeolus-planner-api.onrender.com/docs |
+| Video, under 3 minutes (the wind part; the Grid Planner came later) | https://youtu.be/SLEeXIhNtjs |
+| Design | https://www.figma.com/proto/LNd8i5D1jEVo9YZRRoAGbH/AeolusAI-Cloudcamp |
 
 The free server sleeps after 15 quiet minutes. The first page may take a minute.
 
@@ -63,6 +65,7 @@ npm test                                                         # page tests, i
 | `backend/` | FastAPI server, forecast, planner, site design, AI agents, 5 MCP servers. Start with `backend/README.md` |
 | `frontend/` | The website, plain JavaScript without a build step |
 | `docs/EVIDENCE.md` | Claims, proof and limits |
+| `backend/docs/SUBMISSION_FORM_ANSWERS.md` | What the submission form says, checked against the code |
 | `docs/OPERATIONS.md` | Watching, alarms, backup, what to do when something fails |
 | `backend/docs/SCALE_CASE.md` | What 100 million dollars a year would need |
 | `docs/FIELD_TRIAL.md` | The plan for the first talks and the first measured evening |

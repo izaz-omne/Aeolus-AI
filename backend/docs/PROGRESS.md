@@ -514,3 +514,11 @@ Every agent path had only been tested with scripted fakes. Against Groq (`openai
 - **Protection headers** on the website (both `vercel.json`) and the API (`SAFE_HEADERS`). The local web server sends the same ones; planner slide, dashboard and `/docs` were opened with them.
 - **New documents:** `README.md` (it pointed to the branch `dev`), `docs/EVIDENCE.md`, `docs/OPERATIONS.md`, `docs/VIDEO_SCRIPT.md`, `docs/SCALE_CASE.md` in this folder with `scripts/scale_case.py` and a test.
 - **Database and Redis of the local version** listen only on this computer, from the next time the containers are created.
+
+## 27 December 2026: submission form checked against the code
+
+- **Form answers:** `docs/SUBMISSION_FORM_ANSWERS.md` in this folder now covers every part of the form, ready to copy, with what to tick and what to leave empty.
+- **Home page and its helper** named methods that the app does not have (XGBoost, Prophet, Bayesian optimisation, P50/P90). They now say what runs.
+- **`/docs`:** video and design link, all ways into the demo, editor, evening forecast and alarm on GitHub, protection headers, growth paths. The same text changes are in `app/data/showcase_default.json`.
+- **Video of 15 December:** 2:53 minutes, public. It is older than the Grid Planner. `docs/EVIDENCE.md` says where it differs from the code; `docs/VIDEO_SCRIPT.md` says how to bring it up to date.
+- **First runs on GitHub:** "Proof" (all server and page tests) and "Watch the live site" passed. The evening forecast has not run there yet.

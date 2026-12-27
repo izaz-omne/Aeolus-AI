@@ -53,7 +53,18 @@ write the forecast on GitHub every evening, so that an outside clock shows the t
 all page tests; a search for known security holes in the libraries. `.github/workflows/watch.yml` looks at the live service every
 30 minutes.
 
-## 6. What we do not have
+## 6. The video of 15 December 2026
+
+https://youtu.be/SLEeXIhNtjs is older than the Grid Planner. It shows the wind part and not usage, forecast, control and savings; for
+those open https://aeolusai.vercel.app/grid/. Three things in it need a word:
+
+| The video says | What the code does |
+|---|---|
+| Five agents: wind resource, climate risk, technical, financial, reporting | LangGraph runs five fixed steps: understand, technical, financial, compare, report. Wind, storms and depth come from plain code, not from an agent |
+| The Bay of Bengal holds a 200 billion dollar opportunity | Our own estimate for all countries on the bay. We found no public study with this number |
+| Five servers for other AI assistants | All five answer online, but the graph one has no graph database connected and says so |
+
+## 7. What we do not have
 
 No customer, no signed letter, no pilot, no measured saving. No check by a grid engineer or wind engineer. No outside security
 test. No tested willingness to pay. The next steps are in [FIELD_TRIAL.md](FIELD_TRIAL.md): five talks and one measured evening.

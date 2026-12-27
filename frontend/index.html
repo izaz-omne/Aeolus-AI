@@ -659,7 +659,7 @@
           <div class="story-controls" role="group" aria-label="Choose an offshore project stage">
             <button class="story-control" type="button" aria-label="Stage 1: Read the offshore resource" aria-current="step" data-step="0"><span>01</span><span>Resource</span></button>
             <button class="story-control" type="button" aria-label="Stage 2: Correct resource bias" data-step="1"><span>02</span><span>Bias correction</span></button>
-            <button class="story-control" type="button" aria-label="Stage 3: Model turbine interactions" data-step="2"><span>03</span><span>Wake & layout</span></button>
+            <button class="story-control" type="button" aria-label="Stage 3: Model turbine interactions" data-step="2"><span>03</span><span>Turbine layout</span></button>
             <button class="story-control" type="button" aria-label="Stage 4: Forecast annual and long-term energy yield" data-step="3"><span>04</span><span>Energy outlook</span></button>
           </div>
           <div class="story-hint">Scroll to explore <span aria-hidden="true">↓</span></div>
@@ -752,7 +752,7 @@
           <div>
             <h2>AI for offshore wind.</h2>
           </div>
-          <p>Models help refine wind estimates, turbine placement, and expected energy yield.</p>
+          <p>AI corrects the wind energy and explains the result. Tested physics does the sums.</p>
         </div>
         <div class="model-grid">
           <article class="model-card">
@@ -760,7 +760,7 @@
               <i style="--bar-height:30%"></i><i style="--bar-height:43%"></i><i style="--bar-height:38%"></i><i style="--bar-height:55%"></i><i style="--bar-height:47%"></i><i style="--bar-height:70%"></i><i style="--bar-height:63%"></i><i style="--bar-height:85%"></i>
             </div>
             <h3>Wind resource</h3>
-            <p>Historical bias correction · XGBoost</p>
+            <p>AI correction learned from 30 real wind farms</p>
           </article>
           <article class="model-card">
             <div class="model-visual array" aria-hidden="true">
@@ -769,21 +769,21 @@
               <i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i>
             </div>
             <h3>Turbine layout</h3>
-            <p>Wake-aware placement · Bayesian optimization</p>
+            <p>Best places out of 3,615 sea squares · safe turbine spacing</p>
           </article>
           <article class="model-card">
             <div class="model-visual chart" aria-hidden="true">
               <i style="--bar-height:68%"></i><i style="--bar-height:45%"></i><i style="--bar-height:57%"></i><i style="--bar-height:36%"></i><i style="--bar-height:62%"></i><i style="--bar-height:47%"></i><i style="--bar-height:75%"></i><i style="--bar-height:88%"></i>
             </div>
             <h3>Annual outlook</h3>
-            <p>One-year forecast · Prophet + XGBoost</p>
+            <p>Energy of a year · careful number and AI number</p>
           </article>
           <article class="model-card">
             <div class="model-visual chart" aria-hidden="true">
               <i style="--bar-height:28%"></i><i style="--bar-height:36%"></i><i style="--bar-height:34%"></i><i style="--bar-height:51%"></i><i style="--bar-height:56%"></i><i style="--bar-height:65%"></i><i style="--bar-height:71%"></i><i style="--bar-height:88%"></i>
             </div>
             <h3>Long-term outlook</h3>
-            <p>Ten-year forecast · Prophet + XGBoost</p>
+            <p>Cost and return over the plant's life · nine what-if cases</p>
           </article>
         </div>
         <p class="intelligence-note">Forecasts are estimates, not guaranteed output.</p>
@@ -854,7 +854,7 @@
           <div class="finance-metric"><strong>LCOE</strong><span>Cost of energy</span></div>
           <div class="finance-metric"><strong>IRR</strong><span>Project returns</span></div>
           <div class="finance-metric"><strong>PAYBACK</strong><span>Payback period</span></div>
-          <div class="finance-metric"><strong>P50 / P90</strong><span>Energy scenarios</span></div>
+          <div class="finance-metric"><strong>TWO NUMBERS</strong><span>Careful and AI energy</span></div>
         </div>
       </div>
       <p class="intelligence-note">Illustrative visual only. Financial estimates depend on project inputs and assumptions.</p>
@@ -976,7 +976,7 @@
         subtitle: "Read the offshore resource",
         description: "Long-term wind records and site conditions shape the resource estimate.",
         chartTitle: "Wind resource signal",
-        method: "ERA5 · 10-year wind record",
+        method: "ERA5 · 19-year wind record",
         horizon: "SITE CONDITIONS",
         line: "M0 152 C55 139 72 127 112 139 S185 103 230 119 S300 79 347 104 S420 65 520 78",
         band: "M0 133 C55 118 72 112 112 120 S185 82 230 96 S300 55 347 83 S420 39 520 48 L520 112 C450 119 407 137 347 128 S278 154 230 143 S157 167 112 157 S53 162 0 174Z",
@@ -985,9 +985,9 @@
       {
         title: "Correct the signal before looking ahead.",
         subtitle: "Refine the resource estimate",
-        description: "XGBoost corrects resource-estimate bias against historical signals.",
+        description: "A small AI model, learned from 30 real wind farms, corrects the physics estimate.",
         chartTitle: "Illustrative bias correction",
-        method: "XGBoost regression",
+        method: "AI correction · 30 wind farms",
         horizon: "RESOURCE MODEL",
         line: "M0 149 C58 142 74 119 120 131 S174 100 225 112 S291 73 344 91 S414 43 463 62 S498 51 520 39",
         band: "M0 126 C58 117 74 96 120 111 S174 77 225 91 S291 58 344 71 S414 27 463 47 S498 34 520 22 L520 96 C495 105 486 111 463 101 S405 127 344 111 S275 147 225 131 S166 157 120 148 S55 165 0 172Z",
@@ -995,11 +995,11 @@
       },
       {
         title: "Place turbines with the whole array in view.",
-        subtitle: "Account for wake and layout effects",
-        description: "Bayesian optimization searches turbine layouts with wake effects in view.",
+        subtitle: "Keep a safe distance between turbines",
+        description: "The search ranks 3,615 sea squares and places turbines with safe spacing. Losses between turbines are not modelled yet.",
         chartTitle: "Array interaction scenario",
-        method: "Bayesian optimization",
-        horizon: "WAKE-AWARE LAYOUT",
+        method: "Ranked search · safe spacing",
+        horizon: "TURBINE SPACING",
         line: "M0 75 C62 79 74 89 120 83 S177 104 225 96 S286 119 344 108 S407 132 463 119 S500 138 520 129",
         band: "M0 54 C62 57 74 67 120 61 S177 81 225 73 S286 96 344 85 S407 109 463 96 S500 115 520 106 L520 151 C500 160 480 141 463 152 S397 151 344 143 S277 151 225 132 S166 117 120 111 S55 100 0 96Z",
         point: 129
@@ -1007,10 +1007,10 @@
       {
         title: "Look from the first year to the longer horizon.",
         subtitle: "Review energy yield and uncertainty",
-        description: "Prophet and XGBoost forecast one- and ten-year energy yield, with P50/P90 scenarios.",
+        description: "The energy of a year as a careful number and an AI number, then cost and return over the plant's life.",
         chartTitle: "Illustrative long-range outlook",
-        method: "Prophet + XGBoost",
-        horizon: "1-YEAR / 10-YEAR",
+        method: "Physics + AI correction",
+        horizon: "ONE YEAR / PLANT LIFE",
         line: "M0 140 C55 130 81 136 120 116 S172 119 225 94 S290 101 344 76 S405 84 463 54 S495 60 520 35",
         band: "M0 116 C55 105 81 110 120 91 S172 95 225 70 S290 77 344 52 S405 61 463 31 S495 36 520 15 L520 69 C495 85 485 89 463 91 S397 115 344 101 S279 123 225 119 S163 144 120 139 S52 154 0 165Z",
         point: 35

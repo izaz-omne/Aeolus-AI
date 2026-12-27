@@ -1,4 +1,4 @@
-# Field work: five talks and one measured evening
+# Field work: five talks, one measured evening and one engineer
 
 What is missing most is proof from outside: a real user, and a real measurement. Both can be done in a few days. Write down what
 people say and what the meter shows, also when it is not what we hoped. Never fill in a number that was not measured.
@@ -15,7 +15,7 @@ Ask before you show anything:
 3. How often was the power cut last month? What did one cut cost you?
 4. *Wind developer:* How did you choose your last site? What did the first study cost, and how long did it take?
 
-Then show slide 9, **One business** (or slide 7 to the wind developer), and ask:
+Then show slide 10, **One business** (or slide 7 to the wind developer), and ask:
 
 5. What is not clear here?
 6. Would you use it? What would it have to do first?
@@ -80,3 +80,48 @@ country." One small true measurement is worth more than a large simulated one.
 
 > Hello, we are students and simulate how electricity use could move to better hours in Bangladesh. We do not control anything.
 > Could you look at our seven safety rules for 20 minutes and tell us what is missing? We will write down your answer as you say it.
+
+## Part 4: half a page from an engineer
+
+**Who:** a power engineer, or a teacher of electrical engineering. A teacher of your own team is allowed, but say so on the sheet. Send the
+link https://aeolusai.vercel.app/docs#planner-safety and this page. Do not fill in anything yourself. A bad answer counts as much as a
+good one.
+
+> **Review of the Aeolus AI planner (a simulation, connected to nothing)**
+>
+> Name, job and place of work (or "asked to stay without a name"): ______________________  Date: __________
+>
+> Do you know one of the team? No / Yes, as: ______________________
+>
+> **1. The seven rules.** For each one: right, wrong, or not enough?
+>
+> | Rule | Right / wrong / not enough | Why |
+> |---|---|---|
+> | Every group gets its full energy for the day | | |
+> | No group gets more outside its hours or above its limit | | |
+> | No new, higher peak | | |
+> | No hourly change steeper than the grid already has that day | | |
+> | At most 900 MW added in one hour | | |
+> | If all new wind farms stop at once, still no higher peak | | |
+> | Nothing added in an hour that the control room has closed | | |
+>
+> **2. Which rule is missing?** ______________________
+>
+> **3. How much use could move in Bangladesh?** We assume 400 to 1,050 MW, depending on the month. Too much / possible / too little,
+> because: ______________________
+>
+> **4. The wind numbers.** For Cox's Bazar we say 5 to 18 % of full power from measured sites and 15.6 to 28 % from the AI; the plant makes
+> 16.4 %. Is it useful to show both? ______________________
+>
+> **5. What would have to happen before a control room could look at this?** ______________________
+>
+> **6. In one sentence, good or bad:** ______________________
+>
+> May we show this page in public? Yes, with my name / Yes, without my name / No.  Signature: ______________________
+
+**What to say on stage:** "An engineer read our rules. They said: ..." and then the whole sentence, not only the kind half.
+
+## When a sheet is filled in
+
+Take a photo, keep it, and tell your AI assistant what is on it. Only then may a number or a sentence go to `/docs` and
+[EVIDENCE.md](EVIDENCE.md), together with the number of people asked.

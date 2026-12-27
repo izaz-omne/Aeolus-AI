@@ -31,6 +31,7 @@ from app.services import (
     demand_service,
     health_service,
     meter_service,
+    month_service,
     wind_facts,
 )
 from app.services.showcase_service import DHAKA
@@ -215,6 +216,8 @@ def _grid(app: FastAPI, db: Session) -> dict[str, Any]:
         "picture": demand_service.year_picture(),
         "business": demand_service.assumptions()["business"],
         "facts": demand_service.facts(),
+        "band": demand_service.band_check(),
+        "ahead": month_service.outlook(),
     }
 
 
@@ -234,6 +237,33 @@ BLOCKS: dict[str, Callable[[FastAPI, Session], dict[str, Any]]] = {
 def _day(iso: str) -> str:
     d = datetime.fromisoformat(iso)
     return f"{d.day} {d:%B %Y}"
+
+
+def _mast_values(w: dict[str, Any]) -> dict[str, str]:
+    """Our wind source against nine measured sites, and the bands that come from it."""
+    m, ours, test = w["masts"], w["check"]["ours"], w["test"]
+    low, middle, high = test["sameYear"]["localPct"]
+    return {
+        "w.masts": str(m["count"]),
+        "w.mastTooLow": str(m["tooLow"]),
+        "w.mastMissMs": f"{m['missMs']:.1f}",
+        "w.mastMissPct": f"{m['missPct']:.0f}",
+        "w.mastAfterPct": f"{m['missAfterPct']:.0f}",
+        "w.mastBiasMs": f"{abs(m['biasMs']):.1f}",
+        "w.mastPromise": str(m["promisePct"]),
+        "w.mastRaisePct": f"{100 * (m['factorMiddle'] - 1):.0f}",
+        "w.localLow": f"{ours['localLowPct']}",
+        "w.local": f"{ours['localPct']}",
+        "w.localHigh": f"{ours['localHighPct']}",
+        "w.sameLocalLow": f"{low}",
+        "w.sameLocal": f"{middle}",
+        "w.sameLocalHigh": f"{high}",
+        "w.farmsInside": str(w["error"]["inside"]),
+        "w.farmsBand": f"{w['error']['for8of10Points']}",
+        "w.dayBand": f"{test['band']['points']}",
+        "w.dayBandPromise": str(test["band"]["promisePct"]),
+        "w.dayBandHeld": str(test["band"]["heldPct"]),
+    }
 
 
 def _wind_values(w: dict[str, Any]) -> dict[str, str]:
@@ -322,6 +352,7 @@ def _wind_values(w: dict[str, Any]) -> dict[str, str]:
         "w.degradationPct": f"{100 * money['degradation_per_year']:.1f}",
         "w.plantCapexMillion": f"{plant_mw_bdt:.0f}",
         "w.plantTariff": f"{tariff:.1f}",
+        **_mast_values(w),
     }
 
 
@@ -424,6 +455,27 @@ def _zone_values(year: dict[str, Any]) -> dict[str, str]:
     return out
 
 
+def _ahead_values(g: dict[str, Any]) -> dict[str, str]:
+    """The band of the day forecast, and the forecast for the next six months."""
+    band, test = g["band"], g["ahead"]["test"]
+    return {
+        "g.bandPromise": str(band["promisePct"]),
+        "g.bandHeld": str(band["heldPct"]),
+        "g.bandFirst": str(band["firstBandHeldPct"]),
+        "g.bandDays": str(band["days"]),
+        "g.bandFrom": str(band["fromDays"]),
+        "g.aheadMiss": f"{test['missPct']}",
+        "g.aheadNext": f"{test['nextMonthMissPct']}",
+        "g.aheadLastYear": f"{test['lastYearMissPct']}",
+        "g.aheadLastMonth": f"{test['lastMonthMissPct']}",
+        "g.aheadCases": str(test["cases"]),
+        "g.aheadYear": str(test["year"]),
+        "g.aheadHeld": str(test["bandHeldPct"]),
+        "g.aheadFirstHeld": str(test["firstBandHeldPct"]),
+        "g.aheadPromise": str(test["bandPromisePct"]),
+    }
+
+
 def _grid_values(g: dict[str, Any]) -> dict[str, str]:
     year, alone = g["year"], g["alone"]
     m, e, check = year["methods"], year["economics"], year["dataCheck"]
@@ -474,10 +526,12 @@ def _grid_values(g: dict[str, Any]) -> dict[str, str]:
     return (
         out
         | _zone_values(year)
+        | _ahead_values(g)
         | {
             "g.aloneOutageGwh": f"{alone['methods']['plan']['outageGwh']:,.0f}",
             "g.days": str(year["days"]),
             "g.windMw": f"{year['windMw']:,}",
+            "g.seaCapexMillion": f"{e['windBuildBdt'] / year['windMw'] / 1e6:.0f}",
             "g.windAvoidedGwh": f"{m['wind']['outageAvoidedGwh']:,.0f}",
             "g.windSharePct": f"{year['windSharePct']}",
             "g.windMiss": f"{year['windMissPoints']}",

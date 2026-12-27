@@ -146,11 +146,19 @@ export function verdict(money, price) {
 }
 
 /** [name, label in the admin panel, draw, needs the live wind facts] */
+/** Nine places where wind was really measured, against the wind source of the app. */
+function masts(el, { live }) {
+  if (!live.wind.masts) { el.innerHTML = '<p class="wait">The server is being renewed. Please load the page again in some minutes.</p>'; return; }
+  const m = live.wind.masts, W = 860, row = 40, H = m.sites.length * row + 34, X = v => 190 + (v - 2) / 4 * (W - 270);
+  el.innerHTML = `<figure><div class="legend keys"><span><i class="dot" style="--c:var(--ink)"></i>Measured</span><span><i class="dot" style="--c:var(--blue)"></i>Our wind source, ERA5</span><span>Average wind, metres per second</span></div><svg class="masts" viewBox="0 0 ${W} ${H}" role="img" aria-label="${m.sites.map(s => `${esc(s.name)}: measured ${num(s.measuredMs, 1)}, ERA5 ${num(s.era5Ms, 1)} metres per second`).join('. ')}.">${[2, 3, 4, 5, 6].map(v => `<line class="g" x1="${X(v)}" x2="${X(v)}" y1="6" y2="${H - 26}"/><text x="${X(v)}" y="${H - 6}" text-anchor="middle">${v}</text>`).join('')}${[...m.sites].sort((a, b) => b.measuredMs - a.measuredMs).map((s, i) => { const y = 24 + i * row; return `<g><title>${esc(s.name)}: measured ${num(s.measuredMs, 2)}, ERA5 ${num(s.era5Ms, 2)}</title><text x="0" y="${y + 6}">${esc(s.name)}</text><line class="gap" x1="${X(s.era5Ms).toFixed(1)}" x2="${X(s.measuredMs).toFixed(1)}" y1="${y}" y2="${y}"/><circle class="era" cx="${X(s.era5Ms).toFixed(1)}" cy="${y}" r="7"/><circle cx="${X(s.measuredMs).toFixed(1)}" cy="${y}" r="7"/><text class="v" x="${W}" y="${y + 6}" text-anchor="end">${s.diffMs > 0 ? '+' : '−'}${num(Math.abs(s.diffMs), 1)}</text></g>`; }).join('')}</svg><figcaption>Measured on seven masts and at two sites with a sound radar, 2014 to 2017: <a href="${esc(m.url)}" target="_blank" rel="noopener noreferrer">NREL, 2018</a>. About 80 m high; Chandpur 60 m. Same months for both. On the right: our source minus measured.</figcaption></figure>`;
+}
+
 export const WIND = [
   ['wind-hero', 'Map: the sea and the best 10 places', hero],
   ['wind-plan-real', "Chart: Cox's Bazar, expected against real", planReal, 'wind'],
   ['wind-steps', 'Four steps: search to decision', steps],
   ['wind-check', 'Chart: our estimate against the real plant', check, 'wind'],
+  ['wind-masts', 'Chart: our wind source against nine measured sites', masts, 'wind'],
   ['wind-error', 'Chart: physics against the AI correction', error, 'wind'],
   ['wind-build', 'Slider: how much wind farms at sea could make', build, 'wind'],
   ['wind-months', 'Charts: wind and real output by month', months, 'wind'],

@@ -541,3 +541,14 @@ Every agent path had only been tested with scripted fakes. Against Groq (`openai
 - **Not hidden:** the correction for new sites (30 US farms) says 25.8 % with the wind of the same year; 16.4 % was real. It stays marked as unverified.
 - `app/data/plant_test.json` holds the days, `app/services/plant_test.py` works out the scores, `tests/test_plant_test.py` checks what the slide says.
 - **New slide 8, Reality Check** (`reality-check`, visual `pitch-plant-test`) and the proof section `plant-test`. The deck has 20 slides.
+
+## 27 December 2026: data checked, ranges, six months ahead, attacks and load
+
+- **Wind data:** `scripts/validate_masts.py` sets ERA5 beside nine sites where NREL measured wind in Bangladesh: 0.7 m/s off, too low at 8 of 9. `mast_service.py` makes a local range from them (`local_band` in `GET /sites/{id}/yield/ml`, shown in the yield panel and on `/docs`). Not AI.
+- **Ranges:** the forecast of the day now holds 80 % of the hours (70 before). The plans and the published year did not change.
+- **Six months ahead:** `month_service.py`, `GET /demand/months`, `python -m app.cli seal-months`, workflow `seal-months.yml`. 6.4 % off in 2026. Its range failed in the test (28 %, not 80) and the page says so. January to June 2027 is sealed.
+- **Attacks:** `tests/test_attacks.py`, 27 tests. Found: a message could be of any size. Now 9 MB at most (`core/body_limit.py`).
+- **Load:** `scripts/load_test.py`. 100 visitors at once without an error; with 0.1 processor and 512 MB, 20 visitors.
+- **/docs:** eight new proof sections (`data-checks`, `ranges`, `months-ahead`, `real-data`, `after-check`, `similar-tools`, `research`, `form-notes`), 97 in all.
+- **Talk:** the four steps now start at 0:35. **Field sheets:** a page for an engineer is added; all sheets are still empty.
+- **Seen online on this day:** from about 1:14 to 1:26 pm the API on Render answered 502 ("no-deploy") or not at all; then it was back by itself. The GitHub timers (`watch.yml` every 30 minutes) had not started once since 7:52 am, so nobody was warned.

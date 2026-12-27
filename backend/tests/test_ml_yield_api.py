@@ -76,12 +76,16 @@ def test_site_yield_ml_coxs_bazar_upper_scenario_not_extrapolating(client, auth_
         "corrected_aep_mwh",
         "corrected_cf",
         "range_cf",
+        "local_band",
         "extrapolating",
         "model",
         "caveat",
         "disclaimer",
     }
     assert body["site_id"] == site_id
+    local = body["local_band"]
+    assert body["physics_cf"] < local["middle"] < local["high"] and local["low"] < local["middle"]
+    assert local["sites"] == 9 and "none at sea" in local["note"]
     assert body["matched_reference"] == {
         "code": "cox_bazar",
         "name": "cox_bazar",

@@ -285,9 +285,9 @@ async function start() {
   const view = $('#stepView');
   view.innerHTML = '<p class="wait">Loading the grid log…</p>';
   try {
-    let year, sealed;
-    [a, days, facts, year, sealed, grid] = await Promise.all([Api.get('/demand/assumptions'), Api.get('/demand/days'), Api.get('/demand/backtest'), Api.get('/demand/wind-backtest'), Api.get('/demand/sealed').then(r => r.days).catch(() => []), fetch('/data/bd-grid.json').then(r => r.json())]);
-    facts = { ...facts, year, sealed };
+    let year, sealed, ahead;
+    [a, days, facts, year, sealed, ahead, grid] = await Promise.all([Api.get('/demand/assumptions'), Api.get('/demand/days'), Api.get('/demand/backtest'), Api.get('/demand/wind-backtest'), Api.get('/demand/sealed').then(r => r.days).catch(() => []), Api.get('/demand/months').catch(() => null), fetch('/data/bd-grid.json').then(r => r.json())]);
+    facts = { ...facts, year, sealed, ahead };
     Object.assign(inputs, Object.fromEntries(a.loads.map(l => [l.key, l.mw])));
     day = days.suggested.find(d => d.day === DEFAULT_DAY)?.day || days.days.at(-1);
     dayList(); choices(); $('#mapLegend').innerHTML = legend(grid.km);

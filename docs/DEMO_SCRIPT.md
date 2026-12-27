@@ -9,7 +9,7 @@ Two scripts: the 180-second pitch from the docs page, then the older wind-planni
 1. Open `/docs`, press **Admin**, sign in, and choose **On for everyone** (or today's dates).
 2. Open `/health` on the API, then load `/docs` once. On the free plan the first visit can take a minute.
 3. Open the product demo and the demand planner once, so both are ready. In the planner press **Today, live** once: the first reading of the grid log takes some seconds. Then go back to **23 September**. The slide shows the real Grid Planner Dashboard, so it plays the day once by itself. If the grid's website is down during the talk, the planner says so: press **23 September** and go on with "On unusual days".
-4. Look at **Forecasts sealed before the day** under *Proof*. If today is in the table, use the line about the sealed forecast. If not, use the other one. To seal tomorrow, leave Docker running in the evening (it happens at 8:10 pm), or run `docker compose exec api python -m app.cli seal-tomorrow` in `backend/`. The public website only knows files that were pushed.
+4. Open `/health` on the API first: it must say *ok*. Then look at **Forecasts sealed before the day** under *Proof*. If today is in the table, use the line about the sealed forecast. If not, use the other one. To seal tomorrow, leave Docker running in the evening (it happens at 8:10 pm), or run `docker compose exec api python -m app.cli seal-tomorrow` in `backend/`. The public website only knows files that were pushed.
 5. If you practised the approval, open the planner, step 3, *Decision log*, and press **Reject**. Then the button **Approve this plan** is back for the talk.
 6. Press **Present**. It opens on the cover (logo, name, team). Leave it on screen while people sit down. Press the right arrow to begin with slide 1. There are 20 slides after the cover; the last one says thank you and can stay on the screen during questions. Use the arrow keys. A link on a slide opens over the slide; **Back to the slide** closes it. Click the clock to restart it when you begin to speak.
 
@@ -18,28 +18,31 @@ Twenty slides in 180 seconds is fast, so the words are few. More than a third of
 | Time | Slide | Say | Do |
 |---|---|---|---|
 | 0:00 | 1 Background | "Bangladesh cut power on 246 of 340 days this year." |  |
-| 0:05 | 2 Why Wind | "58 percent of those cuts come between 6 pm and 6 am, when the sun gives nothing. Wind at sea still blows then, without fuel." |  |
-| 0:14 | 3 Problem | "But our biggest wind plant makes 29 to 41 percent less than planned, and it cannot be moved." |  |
-| 0:21 | 4 and 5 | "Aeolus AI answers two questions on screen first: which place, and which hour." | Press the arrow key after "first" |
-| 0:27 | 6 Why Now | "The country wants 20 percent renewable power by 2030." |  |
-| 0:31 | 7 Product Demo | "The place. Our search checked 3,615 squares of sea. This one comes first, at the edge of a protected area. Does it pay? Maybe. So measure first." | Press **Plant** to fly in, then **Decision** at "Does it pay" |
-| 0:42 | 8 Reality Check | "Can you trust it? Taught with half a year of the real Cox's Bazar plant, the AI missed the next 168 days by five points." |  |
-| 0:50 | 9 From Site to Grid | "Does it help the country? On this windy day, one site of 100 megawatts ends 19 percent of the power cuts. Ten sites, 94. Over the whole year, ten end 22." |  |
-| 0:59 | 10 Demand Planner, Usage | "The hour. This is our grid today, live." *Before the first reading of the day, say:* "The line is our grid yesterday." | Press **Today, live**, then **1 Usage** |
-| 1:04 | Forecast | "This forecast was sealed last evening. Since then it has missed by ... percent." *Read the number on the screen. No hour measured yet? Say: "Tonight the grid's own log will mark it."* No sealed day for today? Say: "Our first sealed forecast missed by 2.7 percent, 'same as yesterday' by 8. One day, not a proof." | Press **2 Forecast** |
-| 1:12 | Plan | "Now a day with power cuts, and 1,000 megawatts of virtual wind. A simulation. Charging, cooling and factories could move to better hours." | Press **23 September**, then **3 Plan** |
-| 1:22 | Plan | "Rules check the plan. Then a person decides, and it goes into a log. This one needs spare oil power." | Press **Approve this plan** |
-| 1:28 | Plan | "A false meter, a changed plan, no wind: nine of our own tests, nine passed." | Press **Try to break it** |
-| 1:35 | Savings | "The whole year, replayed. New wind takes 198 megawatts off the highest hour. With one timetable a month, 639. With a new plan each day, 658." | Press **4 Savings** |
-| 1:46 | Savings | "One condition: oil plants must have some spare power. If not, both help less than wind alone." |  |
-| 1:55 | 11 Market Opportunity | "Who needs this? Developers first, then consultants and investors. Later banks, government and the grid company." |  |
-| 2:03 | 12 Business Model | "It starts free. 49 dollars a month opens five checks and the report, 199 opens the team." | Press **Pay for a year** |
-| 2:11 | 13 to 16 | "The software runs, nobody pays yet. In January we want 40 talks and one measured evening. From April, the first paid pilot." | Press the arrow key once every 3 seconds |
-| 2:23 | 17 SDG Goals | "This helps five goals of the United Nations, from clean energy to life below water." |  |
-| 2:30 | 18 Team | "We ask for two people: a developer with a real site, and a grid engineer who checks us." |  |
-| 2:38 | 19 Vision | "Bangladesh first: ten gigawatts at sea could give 19 percent of our electricity, once price and cost fit. Then the same check for every windy coast." |  |
-| 2:50 | 20 Thank You | "Thank you." | Leave it on the screen |
-| 2:52 | | Stop. 8 seconds are left for slow clicks. | |
+| 0:05 | 2 Why Wind | "Most of these cuts come after dark. Wind at sea still blows then." |  |
+| 0:10 | 3 Problem | "But our biggest wind plant makes 29 to 41 percent less than planned." |  |
+| 0:15 | 4, 5 and 6 | "So there are two questions before anyone builds: which place, and which hour?" | Press the arrow key after "builds" and after "place" |
+| 0:21 | 7 Product Demo | "The place. Our search compared 3,615 squares of sea. Does this one pay? Maybe. So measure first." | Press **Decision** at "Does this one pay" |
+| 0:29 | 8 and 9 | "Can you trust it? We checked it at a real plant and at nine measured sites, and we show a range." | Press the arrow key after "sites" |
+| **0:35** | 10 Demand Planner, **Usage** | "Now the hour. This is our grid today, from the operator's own log." *Before the first reading of the day, say:* "The line is our grid yesterday." | Press **Today, live**, then **1 Usage** |
+| 0:42 | **Forecast** | "This forecast was sealed last evening. Since then it has missed by ... percent. We also write down the next six months." *Read the number on the screen. No hour measured yet? Say: "Tonight the grid's own log will mark it."* No sealed day for today? Say: "Our first sealed forecast missed by 2.7 percent, 'same as yesterday' by 8. One day, not a proof." | Press **2 Forecast** |
+| 0:53 | **Plan** | "Now a day with power cuts, and 1,000 megawatts of virtual wind. A simulation. Charging, cooling and factories could move to better hours." | Press **23 September**, then **3 Plan** |
+| 1:03 | Plan | "Rules check the plan. Then a person decides, and it goes into a log. This one needs spare oil power." | Press **Approve this plan** |
+| 1:10 | Plan | "A false meter, a changed plan, no wind: nine of our own tests, nine passed." | Press **Try to break it** |
+| 1:17 | **Savings** | "The whole year, replayed. New wind takes 198 megawatts off the highest hour. With one timetable a month, 639. With a new plan each day, 658." | Press **4 Savings** |
+| 1:28 | Savings | "One condition: oil plants must have some spare power. If not, both help less than wind alone." |  |
+| 1:36 | 11 Market Opportunity | "Who needs this? Developers first, then consultants and investors. Later banks, government and the grid company." |  |
+| 1:44 | 12 Business Model | "It starts free. 49 dollars a month opens five checks and the report, 199 opens the team." | Press **Pay for a year** |
+| 1:52 | 13 Traction | "The software runs, nobody pays yet. In January we want 40 talks and one measured evening. From April, the first paid pilot." |  |
+| 2:01 | 14 Competition | "Others choose wind sites with software too, and banks trust them more. But we found none that joins the place and the hour, and shows its own misses in public." |  |
+| 2:12 | 15 and 16 | "Nine steps in one run. Bangladesh first, then India." | Press the arrow key after "run" |
+| 2:17 | 17 SDG Goals | "This helps five goals of the United Nations, from clean energy to life below water." |  |
+| 2:23 | 18 Team | "We ask for two people: a developer with a real site, and a grid engineer who checks us." |  |
+| 2:31 | 19 Vision | "Bangladesh first: ten gigawatts at sea could give 19 percent of our electricity, once price and cost fit. Then the same check for every windy coast." |  |
+| 2:43 | 20 Thank You | "Thank you." | Leave it on the screen |
+| 2:45 | | Stop. 15 seconds are left for slow clicks. | |
+
+The four steps start at 0:35 and take one minute. The times are counted from the words (about 2.5 words a second). Nobody has timed it with
+clicks yet: say it aloud twice with a clock before the talk.
 
 **Questions about the technology:** close Present and open **Technical, System architecture**. The buttons on top change the figure.
 Every point of the submission form is under **Product, Product matrix**, with a filter for what runs and what does not.
@@ -70,6 +73,13 @@ The slide labels are the pitch sections, not the judging points. *Answers to the
 
 ### Likely questions
 
+- **Some words in your form are not right.** Say it first, before they do: "Yes. The form is closed, and some points in it are wrong. The AI learned from 30 farms, not 10,000, and there is no XGBoost. The addresses for AI assistants point to our old server; the new ones work and need a sign-in." Then show *Corrections to our submission form* on `/docs`.
+- **Is your data right?** The grid data is the operator's own log. We set our wind source beside nine places in Bangladesh where wind was measured (NREL, 2018): 0.7 metres per second off, too low at 8 of 9. Corrected by them, the Cox's Bazar plant gets 15.1 percent, range 6.4 to 21.8; 16.4 was real. Physics alone says 9.4. None of the nine is at sea. Show *Is the data right?*
+- **Does your range hold?** For tomorrow's use, yes: 80 of 100 hours. For one day of the plant 76 of 100. For six months ahead it failed: 28 of 100 instead of 80. We widened it, and 2027 will show. Show *With AI, without AI, and always a range*.
+- **Do you forecast months?** Yes, six, sealed before they begin. In the test on 2026 it missed by 6.4 percent, "same month last year" by 7.5. January 2027: 12,300 megawatts in the highest hour of a usual day, between 11,034 and 13,566.
+- **What comes after your check?** A year of measured wind, seabed, grid study, tender, permits. NREL and SREDA count 3 to 6 months for finding the site, which is our part, and years for the rest. Show *After the first check*.
+- **Who does the same today?** Vortex, Youwind, Vind AI, Aegir Insights, WAsP, UL. They are stronger in trust and experience. Show *Similar companies today*.
+- **Is it safe, and how many people can use it?** 27 attacks of our own, one gap found and closed. 100 visitors at the same time on our computer without an error; a server as small as our free one gets slow at about 20. No outside test yet.
 - **Does the AI work at a real plant?** Yes at one, after it learned from it: 5.0 points off on a usual day, physics alone 7.1. That test used the weather that really came. For a new site the AI learned only from US farms; with the wind of the same year it says 25.8 % at Cox's Bazar and 16.4 % was real, so we mark it as unverified. Show *The AI, tested on the real Cox's Bazar plant*.
 - **Where does 200 billion dollars come from?** It is our estimate for all countries on the bay. For Bangladesh alone we can show the sum: 538 open squares of 100 MW are 54 GW, and the first planned farm costs 1.3 billion for 500 MW. That makes about 140 billion.
 - **The World Bank says Bangladesh has 0 GW at sea.** Its map counts only wind above 7 m/s. Ours is mostly 5 to 6.5. So the exact place and turbine decide if a farm can pay, and some places never will. That is why the first choice matters.
@@ -82,7 +92,7 @@ The slide labels are the pitch sections, not the judging points. *Answers to the
 - **What did the planner save?** Nothing yet; it is a replay. Over 340 real days, moved use alone cuts the highest hour by 463 MW on average, one timetable a month by 442, a simple fixed rule by 48. It makes the peak higher on 5 days, the rule on 143. With 1,000 MW of virtual wind it avoids 28 percent of the power cuts (likely 22 to 36), but only if oil plants can give a little more; if not, 19. The wind alone gives 22.
 - **You see only national totals.** For the hours, yes. For the nine zones there is one value a day from the Power Development Board. If no zone could help another, 77 percent of the evening effect would be left, and 84 if we sign up users first where the cuts were worst. Single lines we do not know; the grid company does. Show *Nine zones, not one country*.
 - **Where would you start?** In the Mymensingh zone. It uses 8.5 percent of the evening power and takes 25 percent of the cuts. It lost 12.5 percent of its own evening use, Dhaka 2.2.
-- **Did you make any forecast before the day, or only replays?** Yes, sealed ones, with a fingerprint. Our own computer writes one in the evening when it is on; the public server does not. The grid's own log marks it. The first, for 26 December 2026, missed by 2.7 percent, "same as yesterday" by 8.1. One day proves little, and that file became public only at 1:33 am of its day, so for it only our own clock says "before". There is none for 27 December: the computer was off. Show *Forecasts sealed before the day*. Over the year a forecast made that early (15 hours known) missed by 4.4 percent, one made at 8 pm by 4.1, one made at midnight by 3.7. The plan's effect is still a simulation, because nobody follows it.
+- **Did you make any forecast before the day, or only replays?** Yes, sealed ones, with a fingerprint. GitHub is set to write one each evening, and our own computer is the reserve. The grid's own log marks it. The first, for 26 December 2026, missed by 2.7 percent, "same as yesterday" by 8.1. One day proves little, and that file became public only at 1:33 am of its day, so for it only our own clock says "before". There is none for 27 December: the computer was off. Show *Forecasts sealed before the day*. Over the year a forecast made that early (15 hours known) missed by 4.4 percent, one made at 8 pm by 4.1, one made at midnight by 3.7. The plan's effect is still a simulation, because nobody follows it.
 - **Where does the AI really matter?** As the guard against false data: 97 of 100 false days noticed. A plain formula without AI, fitted on the same two years, notices 44 to 52, and 64 to 67 when we make it as strict as the AI (23 false alarms each). "Same as yesterday" notices 28 to 40, the 7-day average 7 to 17. And on unusual days. For a normal day a timetable is nearly as good, and we say so.
 - **Then why a daily plan at all?** On top of a timetable it adds only BDT 0.15 billion a year, less than the 1.4 billion it costs to run. So it is not for every day. It is for days when oil is short, when an hour must be closed, or when the AI expects something unusual. If a new plan goes out only on those 149 of 335 days, 651 megawatts come off instead of 658.
 - **Could you stop the plan during the day?** A person can. We also tried an automatic stop: higher peaks fall from 5 days to 3, but the plan takes 353 MW off instead of 463. So it costs more than it helps, and we do not use it.

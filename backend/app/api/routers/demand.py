@@ -19,6 +19,7 @@ from app.services import (
     demand_proof,
     demand_service,
     meter_service,
+    month_service,
     sealed_service,
 )
 
@@ -55,6 +56,12 @@ def wind_backtest() -> dict[str, Any]:
 @limiter.limit("120/minute")
 def sealed(request: Request) -> dict[str, Any]:
     return sealed_service.record()
+
+
+@router.get("/months", summary="The next six months, written down before they begin (no auth)")
+@limiter.limit("120/minute")
+def months(request: Request) -> dict[str, Any]:
+    return month_service.outlook()
 
 
 @router.get("/meter/test", summary="How the site forecast did on meters it never saw (no auth)")

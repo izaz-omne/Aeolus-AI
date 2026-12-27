@@ -1,0 +1,49 @@
+# Once a month, before the next month begins: reads the grid operator's log and writes the forecast for the next six months
+# into a file that is never changed again. A month that is already there is not written twice.
+name: Seal the next months
+
+on:
+  schedule:
+    - cron: "23 13 28 * *" # 7:23 pm in Dhaka on the 28th
+    - cron: "53 15 28 * *" # 9:53 pm, if the first try failed
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency: seal-tomorrow # both add files to main, so they wait for each other
+
+jobs:
+  seal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: next
+        run: |
+          month=$(TZ=Asia/Dhaka date -d "$(TZ=Asia/Dhaka date +%Y-%m-01) +1 month" +%Y-%m)
+          echo "month=$month" >> "$GITHUB_OUTPUT"
+          if [ -e "backend/app/data/sealed/months/$month.json" ]; then echo "done=yes" >> "$GITHUB_OUTPUT"; echo "$month is already sealed."; fi
+      - if: steps.next.outputs.done != 'yes'
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          docker compose build api
+          docker compose run --rm --no-deps --user root \
+            -e JWT_SECRET=only-for-this-run-0123456789abcdef0123456789abcdef \
+            api python -m app.cli seal-months
+      - if: steps.next.outputs.done != 'yes'
+        env:
+          MONTH: ${{ steps.next.outputs.month }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s "backend/app/data/sealed/months/$MONTH.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/app/data/sealed/months backend/app/data/month_log.json
+          git commit -m "Sealed forecast for six months from $MONTH"
+          git push origin HEAD:refs/heads/main
+          gh workflow run deploy-api.yml --ref main

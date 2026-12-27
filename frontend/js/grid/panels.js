@@ -1,6 +1,7 @@
 /** What the four steps of the Grid Planner Dashboard say. Pure functions: a plan goes in, HTML comes out. */
 import { dayName, esc, hourName, hourRanges, num } from '../docs/util.js';
 import { chartTitle, dayResult, firstHour, linesOf, sealedLine, whoMoves, yearStrip } from '../docs/demo.js';
+import { aheadPanel } from '../docs/ahead.js';
 import { ZONES, cutColour } from './map.js';
 
 export const STEPS = [
@@ -84,7 +85,7 @@ function forecastMore(plan, facts) {
   const c = plan.dataCheck, u = facts.year.unusualDays;
   return `${plan.usage ? `<p>The AI saw only the days before and the weather forecast. On the ${num(u.days)} days with the biggest expected change it missed by <strong>${num(u.missPct, 1)} %</strong>, the plain formula by ${num(u.formulaMissPct, 1)} %.</p>` : sealedLine(facts.sealed?.find(r => r.day === plan.day))}
     ${plan.windMw > 0 ? `<h4>Power from the new wind farms</h4>${windChart(plan)}` : ''}
-    <h4>Can we trust yesterday's data?</h4><p class="trust ${c.ok ? 'is-ok' : 'is-held'}">${c.ok ? `Yes. ${esc(c.why)}, meters against our forecast.${plan.openHours ? ` The last ${num(plan.openHours)} hours are not published yet; the AI filled them in.` : ''}` : `Not yet. ${esc(c.why)}. A person must check it before the plan is given out.`}</p>`;
+    <h4>Can we trust yesterday's data?</h4><p class="trust ${c.ok ? 'is-ok' : 'is-held'}">${c.ok ? `Yes. ${esc(c.why)}, meters against our forecast.${plan.openHours ? ` The last ${num(plan.openHours)} hours are not published yet; the AI filled them in.` : ''}` : `Not yet. ${esc(c.why)}. A person must check it before the plan is given out.`}</p>${aheadPanel(facts.ahead)}`;
 }
 
 function windChart(plan) {

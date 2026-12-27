@@ -33,6 +33,7 @@ from app.api.routers import (
     turbines,
     wind_map,
 )
+from app.core.body_limit import BodyLimit
 from app.core.config import get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging, request_id_var
@@ -46,6 +47,7 @@ from app.services import auth_service, ml_service, showcase_live
 logger = logging.getLogger("app")
 
 API_PREFIX = "/api/v1"
+MAX_BODY_BYTES = 9 * 1024 * 1024  # the largest thing anybody sends is a team photo of 8 MB
 # Sent with every answer. The API is no page: nobody may show it in a frame or guess file types.
 SAFE_HEADERS = {
     "X-Content-Type-Options": "nosniff",
@@ -97,6 +99,7 @@ def create_app() -> FastAPI:
     app.state.limiter = limiter  # slowapi looks the limiter up here
     app.add_exception_handler(RateLimitExceeded, rate_limit_exceeded_handler)  # type: ignore[arg-type]
 
+    app.add_middleware(BodyLimit, max_bytes=MAX_BODY_BYTES)
     app.add_middleware(
         CORSMiddleware,
         allow_origins=settings.cors_origins,

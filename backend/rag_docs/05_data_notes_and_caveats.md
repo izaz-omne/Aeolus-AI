@@ -25,3 +25,11 @@ This document records the critical data quality findings from `data/raw/training
 ## US-to-Bangladesh Upper-Range Scenario Caveat
 
 Applying a correction factor learned on 30 US wind farms to Bangladesh sites multiplies physics output by approximately `2.2x` to `3.7x` (`2.193x` at `hatiya_island` up to `3.697x` at `sirajganj`; for example, `cox_bazar` reference CF rises from `~0.078` to `~0.23`). Because US terrain, hub heights, wake conditions, and grid curtailment differ from Bangladesh, **the AI-corrected figure is an upper-range scenario learned from US sites, not a prediction or guarantee**, and `sirajganj` (`3.7482 m/s < 4.0616 m/s`) must always be flagged as `extrapolating`. All outputs remain `demo screening data, not bankable`.
+
+## The Wind Source Against Nine Measured Sites
+
+NREL measured wind at nine sites in Bangladesh from 2014 to 2017 (report NREL/TP-5000-71077, 2018). In the same months our wind source,
+ERA5, is 0.7 m/s off on average (16 percent) and too low at 8 of the 9 sites. So for a place in Bangladesh AEOLUS also shows a range:
+the same physics with the wind changed as it was at these nine sites. This range is not AI. At the Cox's Bazar plant, with the wind of
+the same 346 days, it gives 15.1 percent of full power, range 6.4 to 21.8; 16.4 percent was real, physics alone says 9.4 and the AI
+correction from US farms 25.8. All nine sites are on land or on the beach, none at sea.

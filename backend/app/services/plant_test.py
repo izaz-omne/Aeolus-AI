@@ -59,6 +59,8 @@ def result() -> dict[str, Any]:
     us = ml_service.predict_ml_correction(
         physics_cf=year["physicsPct"] / 100, mean_ws_ms=year["windMs"]
     )
+    wide = saved["bandPoints"]
+    inside = [abs(a - b) <= wide for a, b in zip(real, said["ai"], strict=True)]
     return {
         "from": days[0],
         "to": days[-1],
@@ -70,6 +72,12 @@ def result() -> dict[str, Any]:
         "realPct": round(_mean(real), 1),
         "r2Range": saved["r2Range"],
         "scores": {k: score(real, v) for k, v in lines.items()},
+        # A range for each day. Its width comes from the taught months, not from the tested ones.
+        "band": {
+            "points": wide,
+            "promisePct": saved["bandPromisePct"],
+            "heldPct": round(100 * _mean(inside)),
+        },
         "months": [m | {"real": round(m["real"], 1)} for m in months],
         # The correction of the app (learned from US farms) on the weather of the same year
         "sameYear": {
@@ -77,5 +85,7 @@ def result() -> dict[str, Any]:
             "realPct": round(year["realPct"], 1),
             "physicsPct": round(year["physicsPct"], 1),
             "usAiPct": round(100 * us.corrected_cf, 1),
+            # Physics with the wind corrected by nine measured sites; this plant was not used
+            "localPct": [round(v, 1) for v in year["localPct"]],
         },
     }

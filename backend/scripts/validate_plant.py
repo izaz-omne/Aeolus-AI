@@ -26,6 +26,7 @@ DATA = Path(__file__).resolve().parents[1] / "app" / "data"
 CUT_IN, RATED, CUT_OUT = 3.0, 11.5, 25.0  # class g36, as in the turbine table
 FIRST_TEST_DAY = date(2026, 7, 1)
 BLOCK, DRAWS = 14, 2000  # weather comes in spells, so whole fortnights are drawn
+PROMISE = 0.8  # part of the days that the band should hold
 
 
 def share(v: np.ndarray) -> np.ndarray:
@@ -45,6 +46,18 @@ def signs(era: np.ndarray, ifs: np.ndarray) -> np.ndarray:
 
 def r2(real: np.ndarray, said: np.ndarray) -> float:
     return 1 - ((real - said) ** 2).sum() / ((real - real.mean()) ** 2).sum()
+
+
+def half_width(model: HistGradientBoostingRegressor, x: np.ndarray, y: np.ndarray) -> float:
+    """How far the AI is off on days it was not taught, inside the taught months only: each
+    fortnight is judged by an AI that saw all the others. The test days play no part."""
+    fortnight = np.arange(len(y)) // (24 * BLOCK)
+    off = np.zeros(len(y))
+    for f in np.unique(fortnight):
+        out = fortnight == f
+        off[out] = y[out] - np.clip(model.fit(x[~out], y[~out]).predict(x[out]), 0, 1)
+    days = np.sort(np.abs(off.reshape(-1, 24).mean(axis=1)))
+    return float(days[min(int(np.ceil(PROMISE * (len(days) + 1))), len(days)) - 1])
 
 
 def main(folder: Path) -> None:
@@ -70,6 +83,7 @@ def main(folder: Path) -> None:
     trees = HistGradientBoostingRegressor(
         max_depth=3, max_iter=120, learning_rate=0.05, min_samples_leaf=60, random_state=0
     )
+    band = half_width(trees, x[~test], y[~test])
     lines = make_pipeline(StandardScaler(), RidgeCV(np.logspace(-1, 4, 11)))
     said = {
         n: np.clip(m.fit(x[~test], y[~test]).predict(x[test]), 0, 1).reshape(-1, 24).mean(axis=1)
@@ -86,6 +100,12 @@ def main(folder: Path) -> None:
         at = at.ravel()[:k] % k
         scores.append(r2(truth[at], said["ai"][at]))
     kept = [d for d in days if d >= FIRST_TEST_DAY]
+    # The nine measured sites (validate_masts.py) say how far this wind source is off here.
+    masts = json.loads((DATA / "masts.json").read_text(encoding="utf-8"))["sites"]
+    factor = sorted(s["measuredMs"] / s["era5Ms"] for s in masts)
+    local = [
+        100 * float(share(e[:, 0] * f).mean()) for f in (factor[0], np.mean(factor), factor[-1])
+    ]
     out = {
         "source": "Open-Meteo archive (CC BY 4.0): ERA5 of Copernicus, and ECMWF IFS",
         "taughtFrom": days[0].isoformat(),
@@ -97,7 +117,10 @@ def main(folder: Path) -> None:
             "windMs": round(float(e[:, 0].mean()), 3),
             "realPct": round(100 * float(y.mean()), 2),
             "physicsPct": round(100 * float(share(e[:, 0]).mean()), 2),
+            "localPct": [round(v, 2) for v in local],
         },
+        "bandPoints": round(100 * band, 1),
+        "bandPromisePct": round(100 * PROMISE),
         "methods": list(said),
         "days": {
             d.isoformat(): [round(100 * float(v[n]), 2) for v in said.values()]
@@ -106,6 +129,8 @@ def main(folder: Path) -> None:
     }
     (DATA / "plant_test.json").write_text(json.dumps(out) + "\n", encoding="utf-8")
     print({k: v for k, v in out.items() if k != "days"}, len(kept), "test days")
+    inside = np.abs(truth - said["ai"]) <= band
+    print(f"band {100 * band:.1f} points, holds {100 * inside.mean():.0f} % of the test days")
     for n, v in said.items():
         print(n, "R2", round(r2(truth, v), 3), "miss", round(100 * abs(truth - v).mean(), 2))
 

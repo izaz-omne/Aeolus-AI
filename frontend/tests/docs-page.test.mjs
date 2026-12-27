@@ -2,6 +2,7 @@ import { adopt, merge } from '../js/docs/merge.js';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { test } from 'node:test';
+import { aheadChart, aheadLine, aheadPanel, aheadTable } from '../js/docs/ahead.js';
 import { blocks } from '../js/docs/blocks.js';
 import { advice, chartTitle, dayResult, firstHour, hourRows, linesOf, logBlock, longest, sealedLine, yearStrip } from '../js/docs/demo.js';
 import { company, monthly, sealedTable } from '../js/docs/grid.js';
@@ -304,4 +305,21 @@ test('a menu link goes straight to its heading and stays there while figures are
   const jump = js.slice(js.indexOf('function jump('), js.indexOf('function draw('));
   assert.match(jump, /new ResizeObserver\(put\)/);
   for (const m of ['wheel', 'touchstart', 'pointerdown', 'keydown']) assert.ok(jump.includes(`'${m}'`), m); // the reader can always scroll away
+});
+
+test('the next six months are shown with a range, and a changed file is not shown as a good one', () => {
+  const months = Array.from({ length: 6 }, (_, i) => ({ month: `2027-0${i + 1}`, peakMw: 12300, lowMw: 11034, highMw: 13566, energyGwh: 7778, lastYearPeakMw: 11305, realPeakMw: i ? null : 12000 }));
+  const s = { madeAt: '2026-12-27T07:07:02+00:00', knownUntil: '2026-12-26', sha256: 'ab'.repeat(32), unchanged: true, beforeTheMonths: true, months }, past = [{ month: '2026-12', peakMw: 11800 }];
+  const a = { sealed: [s], past, test: { year: 2026, missPct: 6.4, lastYearMissPct: 7.5 } };
+  assert.match(aheadPanel(a), /The next six months/); assert.match(aheadPanel(a), /range was too narrow/); assert.match(aheadPanel(a), /test on 2026/); assert.equal(aheadPanel(null), ''); assert.equal(aheadPanel({ sealed: [] }), '');
+  assert.match(aheadTable(a), /January 2027/); assert.match(aheadTable(a), /11,034 to 13,566 MW/); assert.match(aheadTable(a), /Not known yet/);
+  assert.equal((aheadChart(a).match(/class="range"/g) || []).length, 6);
+  assert.match(aheadLine({ ...s, unchanged: false }), /Do not count it/); assert.match(aheadLine({ ...s, beforeTheMonths: false }), /Do not count it/);
+  assert.doesNotMatch(aheadPanel(a) + aheadTable(a), /undefined|NaN|null/);
+});
+
+test('the corrections to the form name the wrong claims and the right addresses, and every inner link has a target', () => {
+  const by = Object.fromEntries(doc.sections.map(s => [s.id, s])), form = by['form-notes'].body;
+  for (const w of ['10,000', 'XGBoost', 'aeolus-planner-api.onrender.com/mcp/finance']) assert.ok(form.includes(w), w);
+  for (const s of doc.sections) for (const [, id] of s.body.matchAll(/href="#([^"]+)"/g)) assert.ok(by[id], `${s.id} links to #${id}`);
 });

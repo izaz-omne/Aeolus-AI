@@ -8,7 +8,7 @@ of this repository.
 | The challenge asks for | What runs | Where | Test | State | What is missing |
 |---|---|---|---|---|---|
 | **Usage** | Hourly use of the country, live from the grid operator's public log | `backend/app/services/demand_service.py` (`_fetch_live`, `parse_page`) | `test_reads_the_operator_page_with_its_hidden_column`, `test_a_row_that_does_not_add_up_is_dropped` | Works, tested | One number an hour for the whole country; for nine zones one value a day |
-| **Forecast** | One linear model and six small neural networks, averaged | `forecast()`, model in `backend/app/data/demand_model.json` | `test_published_forecast_error_is_what_the_shipped_model_really_does`, `test_the_model_never_trained_on_the_test_year` | Works, tested on 340 days | The band of the usual error is too narrow: it held 70 % of the hours, not 80 |
+| **Forecast** | One linear model and six small neural networks, averaged | `forecast()`, model in `backend/app/data/demand_model.json` | `test_published_forecast_error_is_what_the_shipped_model_really_does`, `test_the_model_never_trained_on_the_test_year` | Works, tested on 340 days | The range holds 80 % of the hours since 27 December 2026; the first one held 70 % |
 | **Control** | A plan for tomorrow. A signed-in person approves, rejects, closes hours or stops it | `build_plan()`, `backend/app/services/decision_service.py` | `test_plan_is_the_best_one_not_only_a_good_one`, `backend/tests/test_demand_proof.py` | Works as a simulation | Connected to no switch or meter. No grid company has used it |
 | **Savings** | Highest hour, power cuts, fuel, CO2 and payback of every plan | `_savings()`, `_economics()` | `test_scoring_by_hand`, `test_payback_arithmetic` | Works, simulated | Not measured. How much use can move is an assumption |
 | **Grid limits** | Seven rules, checked by separate code; a plan that breaks one is made smaller | `backend/app/physics/flex.py` and `build_plan()` | `test_the_checker_catches_each_kind_of_bad_plan`, `test_every_plan_of_the_year_passes_the_independent_checks` | Works, tested | No single lines or stations |
@@ -26,6 +26,19 @@ of this repository.
 | The Cox's Bazar plant makes 29 to 41 % less than planned | Counted from the operator's log | `backend/app/data/cox_bazar_plant.json` | The reason is not known for sure |
 | An AI that learned from half a year of the Cox's Bazar plant misses the next 168 days by 5.0 points (physics 7.1, yesterday 9.4); R² 0.88 | Taught until 30 June 2026, tested from 1 July; scores are worked out from saved days and the operator's log | `backend/app/services/plant_test.py`, `backend/scripts/validate_plant.py`, `backend/tests/test_plant_test.py` | One plant, one year, with the weather that really came. A simpler AI got R² 0.72. It needs a plant that runs: the correction for new sites is another one, and with the wind of the same year it is too high (25.8 % against 16.4 %) |
 
+### Is the data right, and do the ranges hold? (since 27 December 2026)
+
+| Claim | How we know | Limit |
+|---|---|---|
+| Our wind source is 0.7 m/s (16 %) off at nine measured sites in Bangladesh, too low at 8 | [NREL/TP-5000-71077](https://docs.nlr.gov/docs/fy18osti/71077.pdf) beside ERA5 in the same months: `backend/scripts/validate_masts.py`, `backend/app/data/masts.json`, `backend/tests/test_bands.py` | All nine are on land or on the beach, 2014 to 2017 |
+| Corrected by these nine, the Cox's Bazar plant gets 15.1 % (6.4 to 21.8); 16.4 % was real | `backend/app/services/mast_service.py`; the plant is not used in the correction | One plant. With the wind of many years, as the app does, 12.1 % (5.0 to 17.9) |
+| Each day of the plant has a range of ± 6.3 points; the real value was inside on 76 % of 168 days (80 % wanted) | Width from the taught months only: `plant_test.py` | One plant |
+| The range of tomorrow's use holds 80 % of the hours on 340 days | Its width comes from the last 28 days: `band_width()` and `band_check()` in `demand_service.py` | It does not change the plans |
+| The range from the US farms is too narrow | 17 of 30 farms inside; ± 10.5 points instead of 6.2 would be needed for 8 of 10: `correction_check()` | |
+| Six months ahead: 6.4 % off in 2026, "same month last year" 7.5 | Chosen on 2024 and 2025, tested once on 2026: `backend/app/services/month_service.py`, `backend/tests/test_months.py` | 12 months only. **The range failed: 28 % inside, not 80.** It now looks at the last 12 months (38 % in the same test) |
+| Attacks: 27 of our own, one gap found and closed | `backend/tests/test_attacks.py` | Not an outside test |
+| Load: 100 visitors at the same time, no error, 95 % within 1.8 s; on a server as small as the free one 20 visitors, 95 % within 2.1 s | `backend/scripts/load_test.py`, 27 December 2026 | On our own computer. The public server was not loaded |
+
 ## 3. Forecasts written down before the day
 
 | Day | Written, by our clock | Public on GitHub | Missed by | "Same as yesterday" |
@@ -36,6 +49,9 @@ One day proves little. And this file became public 1.5 hours after its day had b
 "before". There is no file for 27 December: the computer that writes it was off. Since then `.github/workflows/seal.yml` is meant to
 write the forecast on GitHub every evening, so that an outside clock shows the time. All days, also the bad ones, stay in the table:
 `GET /api/v1/demand/sealed`.
+
+**Months:** January to June 2027 were written down on 27 December 2026 (`backend/app/data/sealed/months/2027-01.json`,
+`GET /api/v1/demand/months`). `.github/workflows/seal-months.yml` is meant to write the next six on the 28th of each month.
 
 ## 4. AI: what it does, and what it does not
 

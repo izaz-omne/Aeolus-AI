@@ -18,15 +18,21 @@ from app.models.site import Site
 from app.models.user import User
 from app.physics import aep
 from app.schemas.ml import (
+    LocalBandOut,
     MLCorrectionArtifact,
     MLModelInfoOut,
     RangeCfOut,
     SiteYieldMLOut,
 )
 from app.schemas.resource import DEMO_DISCLAIMER
-from app.services import resource_service, site_service, turbine_service
+from app.services import mast_service, resource_service, site_service, turbine_service
 
 ML_CORRECTION_PATH = Path(__file__).resolve().parents[1] / "data" / "ml_correction.json"
+
+LOCAL_NOTE = (
+    "Physics with the wind corrected as at nine sites in Bangladesh where wind was measured. "
+    "All nine stand on land or on the beach, none at sea."
+)
 
 
 @lru_cache(maxsize=1)
@@ -107,6 +113,23 @@ def compute_site_yield_ml(
         phys.n_turbines * phys.rated_power_kw * pred.corrected_cf * aep.HOURS_PER_YEAR / 1000.0
     )
 
+    local = None
+    if mast_service.covers(lat, lon):
+        local = LocalBandOut(
+            **{
+                k: round(v, 6)
+                for k, v in mast_service.local_band(
+                    curve=cls,
+                    weibull_a=resource.weibull_a,
+                    weibull_k=resource.weibull_k,
+                    air_density=resource.air_density,
+                ).items()
+            },
+            sites=len(mast_service.factors()),
+            promise_pct=mast_service.promise_pct(),
+            note=LOCAL_NOTE,
+        )
+
     return SiteYieldMLOut(
         site_id=site.id,
         matched_reference=resource.matched_reference,
@@ -123,6 +146,7 @@ def compute_site_yield_ml(
             low=round(pred.range_cf_low, 6),
             high=round(pred.range_cf_high, 6),
         ),
+        local_band=local,
         extrapolating=pred.extrapolating,
         model=MLModelInfoOut(
             trained_on=pred.artifact.trained_on,

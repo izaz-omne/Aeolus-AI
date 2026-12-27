@@ -234,6 +234,17 @@ export function buildYieldMarkup(data, options = {}) {
     </div>
   `;
 
+  // Physics with the wind raised or lowered as at the sites in Bangladesh where wind was measured. Not AI.
+  const local = data.local_band;
+  const localHtml = local ? `
+    <div class="f3-context-strip">
+      <div class="f3-context-row">
+        <span>Range from <strong>${escapeHtml(local.sites)} measured sites</strong> in Bangladesh</span>
+        <span class="mono">${escapeHtml(formatPercent(local.low, 1))} – ${escapeHtml(formatPercent(local.high, 1))}</span>
+      </div>
+      <p class="f3-caveat">${escapeHtml(local.note)}</p>
+    </div>` : '';
+
   const provenanceRows = [
     model.trained_on != null ? `<span><b>Trained on:</b> ${escapeHtml(model.trained_on)} US farms</span>` : '',
     model.physics_mae_cf != null ? `<span><b>Physics MAE:</b> ${formatMaePercent(model.physics_mae_cf)} CF</span>` : '',
@@ -285,6 +296,7 @@ export function buildYieldMarkup(data, options = {}) {
       </article>
     </div>
     ${cfTrackHtml}
+    ${localHtml}
     ${(provenanceRows || data.caveat) ? `
       <div class="f3-provenance">
         ${provenanceRows ? `<div class="f3-prov-metrics">${provenanceRows}</div>` : ''}

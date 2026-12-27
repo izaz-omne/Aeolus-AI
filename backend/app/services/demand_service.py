@@ -189,6 +189,47 @@ def forecast(x: DayInput) -> np.ndarray:
     return expect(x.day, x.lags, x.temp_before, x.temp)
 
 
+BAND_DAYS = 28  # the band learns its width from this many finished days
+BAND_DAYS_LEAST = 14
+BAND_PROMISE = 0.8  # part of the hours that should lie inside
+
+
+@lru_cache
+def _outside() -> dict[date, np.ndarray]:
+    """For each complete day of the log and each hour: the miss, where 1 is the edge of the first
+    band (from 2025). More than 1 means that the real value was outside."""
+    band, log, out = model()["band"], saved_log(), {}
+    for i in range(8, len(log.hours)):
+        if log.complete[i]:
+            x = saved_day(log.start + timedelta(days=i))
+            off = x.actual.sum(axis=1) / forecast(x) - 1
+            out[x.day] = np.maximum(off / np.array(band["low"]), off / np.array(band["high"]))
+    return out
+
+
+@lru_cache(maxsize=1024)
+def band_width(day: date) -> float:
+    """How much wider or narrower than the first band. It looks only at days before `day`."""
+    past = [v for d, v in _outside().items() if d < day][-BAND_DAYS:]
+    if len(past) < BAND_DAYS_LEAST:
+        return 1.0
+    return float(np.quantile(np.concatenate(past), BAND_PROMISE))
+
+
+def band_check() -> dict[str, Any]:
+    """How often the real use of 2026 lay inside the band that was shown for its day."""
+    days = {d: v for d, v in _outside().items() if d.year == 2026}
+    now = np.concatenate([v <= band_width(d) for d, v in days.items()])
+    first = np.concatenate([v <= 1 for v in days.values()])
+    return {
+        "days": len(days),
+        "promisePct": round(100 * BAND_PROMISE),
+        "heldPct": round(100 * float(now.mean())),
+        "firstBandHeldPct": round(100 * float(first.mean())),
+        "fromDays": BAND_DAYS,
+    }
+
+
 def gaps(off: np.ndarray) -> list[tuple[float, int]]:
     """How far measured data is from what was expected, as (size, hour): the whole day, one hour,
     one hour against its neighbours, and two hours together against the hours beside them."""
@@ -329,7 +370,7 @@ def build_plan(
             details={"problems": plan.problems},
         )  # fmt: skip
     trust = data_check(x)
-    band = model()["band"]
+    band, wide = model()["band"], band_width(x.day)
     names = {i["key"]: i for i in assumptions()["loads"]}
     loads = flex_loads(x.day, sizes)
     reference = x.actual if x.actual is not None else x.before
@@ -345,8 +386,8 @@ def build_plan(
         "oil": _round(reference[:, OIL]),
         "shed": _round(reference[:, SHED]),
         "forecast": _round(expected),
-        "forecastLow": _round(expected * (1 + np.array(band["low"]))),
-        "forecastHigh": _round(expected * (1 + np.array(band["high"]))),
+        "forecastLow": _round(expected * (1 + wide * np.array(band["low"]))),
+        "forecastHigh": _round(expected * (1 + wide * np.array(band["high"]))),
         "change": _round(plan.change),
         "planned": _round(expected + plan.change),
         "loads": [

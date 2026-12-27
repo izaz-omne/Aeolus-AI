@@ -1,4 +1,5 @@
 /** Visuals about using the wind: power cuts, the year test, safety drills, money. Numbers come from the API. */
+import { aheadBlock } from './ahead.js';
 import { Api, bdt, dayName, esc, num, timeName } from './util.js';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -122,6 +123,7 @@ export const GRID = [
   ['grid-drills', 'Live safety drills', drills],
   ['grid-zones', 'Charts: power cuts in the nine zones', zones, 'grid'],
   ['grid-sealed', 'Live table: forecasts sealed before the day', sealed],
+  ['grid-ahead', 'Chart: the forecast for the next six months', aheadBlock, 'grid'],
   ['grid-scale', 'Slider: income and cost at each size', scale, 'grid'],
   ['grid-bill', 'Calculator: what a customer saves', bill],
 ];

@@ -10,7 +10,7 @@ water pumps and cold stores. It is advice only. AEOLUS does not control any equi
 
 The forecast uses seven days of demand from the public log of Power Grid Bangladesh PLC, the weather forecast, the date and
 Eid. It was trained on data up to December 2025 and tested on 340 days of 2026 that it had never seen. The average error was
-3.7 percent. Guessing the same as yesterday gave 6.2 percent. The band shown around the forecast held 70 percent of hours.
+3.7 percent. Guessing the same as yesterday gave 6.2 percent. The range shown around the forecast learns its width from the last 28 days and held 80 percent of hours, as promised; the first, fixed range held 70 percent.
 
 ## Simulated result
 
@@ -84,3 +84,11 @@ into a log that everybody can read without names and that the database refuses t
 There is no pilot, customer or expert review yet. The sizes and usual hours of flexible loads are estimates. Local cable limits
 are not known. Shifting use does not lower CO2 by itself, because coal often fills the night; wind and solar power do.
 Farmers on the low-voltage tariff pay one flat price, so moving their use does not lower their bill today.
+
+## The next six months
+
+AEOLUS also forecasts the highest hour of a usual day for each of the next six months, with a range, and writes it down before the
+months begin. It averages two ways: the same month of the last two years raised by the latest growth, and a small AI that knows season
+and growth. In a test on the 12 months of 2026, one to six months ahead, it missed by 6.4 percent; "same month last year" missed by 7.5
+percent. The range failed in that test: it held 28 percent of the months instead of 80. It is wider now, and only 2027 can show if that
+is enough. The first outlook, for January to June 2027, was written on 27 December 2026.

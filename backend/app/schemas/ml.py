@@ -35,6 +35,17 @@ class MLModelInfoOut(BaseModel):
     physics_mae_cf: float
 
 
+class LocalBandOut(BaseModel):
+    """Physics with the wind corrected as at nine measured sites in Bangladesh. Not AI."""
+
+    low: float
+    middle: float
+    high: float
+    sites: int
+    promise_pct: int
+    note: str
+
+
 class SiteYieldMLOut(BaseModel):
     site_id: uuid.UUID
     matched_reference: MatchedReferenceOut
@@ -48,6 +59,7 @@ class SiteYieldMLOut(BaseModel):
     corrected_aep_mwh: float
     corrected_cf: float
     range_cf: RangeCfOut
+    local_band: LocalBandOut | None = None
     extrapolating: bool
     model: MLModelInfoOut
     caveat: str

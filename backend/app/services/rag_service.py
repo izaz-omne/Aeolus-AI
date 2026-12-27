@@ -1,19 +1,35 @@
-"""RAG documentation ingestion, Gemini embedding client, and pgvector similarity search.
+"""RAG documentation ingestion, Gemini embedding client, and document search.
+
+The chat search (`retrieve_chat_context`) joins three lists of text pieces with reciprocal rank
+fusion, `1 / (60 + place)`:
+
+    meaning    cosine similarity in pgvector
+    keywords   PostgreSQL full-text search, also when Gemini cannot be reached
+    concepts   a small graph: pieces that share the question's concepts, or a neighbour's
+
+Each piece is embedded together with one sentence that says where it belongs (`rag_context.json`).
+Pieces that say nearly the same are dropped. If nothing fits well, a small model may word the
+question once more (`self_check`); if still nothing fits, no document is given to the chat.
 
 Embeddings use Google's free-tier ``gemini-embedding-001`` model truncated to 768
 dimensions via REST (`httpx`) to keep the runtime image under Render's 512 MB RAM budget.
 Truncated Matryoshka vectors are L2-normalized before storage and cosine search.
 """
 
+import hashlib
+import json
 import logging
 import math
+import re
+from collections import defaultdict
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from functools import lru_cache
 from pathlib import Path
 from typing import Any
 
 import httpx
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.orm import Session
 
 from app.core.config import get_settings
@@ -34,6 +50,28 @@ DEFAULT_RAG_DOCS_DIR = Path(__file__).resolve().parents[2] / "rag_docs"
 DEFAULT_TOP_K = 4
 RETRYABLE_STATUS_CODES = {429, 500, 502, 503, 504}
 REQUEST_TIMEOUT_S = 30.0
+CONTEXT_PATH = Path(__file__).resolve().parents[1] / "data" / "rag_context.json"
+FUSION_K = 60
+SAME_TEXT_FROM = 0.985  # cosine between two pieces: above this they say the same
+WEAK_BELOW = 0.60  # best cosine below this: the self-check looks again
+CONCEPTS: dict[str, str] = {
+    "wind speed": r"wind speed|m/s|mean wind",
+    "weibull": r"weibull",
+    "capacity factor": r"capacity factor|\bcf\b",
+    "energy yield": r"\baep\b|energy yield|annual energy|gwh|mwh",
+    "ai correction": r"correction|log-linear|training farm|extrapolat",
+    "wake": r"\bwakes?\b|between turbines|spacing",
+    "turbine": r"turbine class|rotor|hub height|rated power|\blayout",
+    "storm": r"cyclone|storm",
+    "sea": r"offshore|depth|\bsea\b|bay of bengal",
+    "coast": r"coastal|cox'?s bazar|kutubdia|teknaf|sandwip",
+    "inland": r"inland|mainland",
+    "money": r"\blcoe\b|\bnpv\b|\birr\b|tariff|capex|financial",
+    "bank study": r"bankable|screening|wind mast|met mast",
+    "demand": r"demand|peak|load|power cut|outage",
+    "flexible use": r"shift|flexib|charging|cooling|irrigation",
+    "data": r"era5|reanalysis|dataset|data source",
+}
 
 
 class RagUnavailableError(AppError):
@@ -55,6 +93,28 @@ def _require_gemini_key() -> str:
     if key is None:
         raise RagUnavailableError("RAG embeddings are not configured (GEMINI_API_KEY is empty).")
     return key.get_secret_value()
+
+
+@lru_cache(maxsize=1)
+def _contexts() -> dict[str, str]:
+    if not CONTEXT_PATH.is_file():
+        return {}
+    return json.loads(CONTEXT_PATH.read_text(encoding="utf-8"))
+
+
+def chunk_key(source: str, content: str) -> str:
+    return hashlib.sha256(f"{source}\n{content}".encode()).hexdigest()[:16]
+
+
+def with_context(source: str, content: str) -> str:
+    """The piece with its one sentence of context, as it is embedded and searched."""
+    context = _contexts().get(chunk_key(source, content))
+    return f"{context}\n\n{content}" if context else content
+
+
+def concepts_in(text: str) -> frozenset[str]:
+    low = text.lower()
+    return frozenset(name for name, pattern in CONCEPTS.items() if re.search(pattern, low))
 
 
 def normalize_embedding(values: Sequence[float]) -> list[float]:
@@ -302,7 +362,7 @@ def ingest_docs(
         )
 
     embedder = embed_fn if embed_fn is not None else embed_documents
-    vectors = embedder([item[2] for item in pending])
+    vectors = embedder([with_context(source, text) for source, _, text in pending])
     if len(vectors) != len(pending):
         raise RagUnavailableError(
             f"Embedding count ({len(vectors)}) did not match chunk count ({len(pending)}).",
@@ -364,14 +424,94 @@ def search_docs(
     ]
 
 
+def _fuse(lists: Sequence[Sequence[int]]) -> list[int]:
+    """Reciprocal rank fusion of lists of row numbers, best first."""
+    score: dict[int, float] = defaultdict(float)
+    for ranked in lists:
+        for place, i in enumerate(ranked, start=1):
+            score[i] += 1.0 / (FUSION_K + place)
+    return sorted(score, key=lambda i: (-score[i], i))
+
+
+def _keyword_ranks(db: Session, query: str, rows: Sequence[DocChunk]) -> list[int]:
+    """Rows with the question's words, by PostgreSQL's own full-text rank."""
+    words = [w for w in re.findall(r"[a-z0-9]+", query.lower()) if len(w) > 2]
+    if not words:
+        return []
+    ask = func.to_tsquery("english", " | ".join(dict.fromkeys(words)))
+    texts = func.to_tsvector("english", DocChunk.content)
+    stmt = select(DocChunk.id, func.ts_rank_cd(texts, ask).label("rank")).where(texts.op("@@")(ask))
+    rank = {row.id: float(row.rank) for row in db.execute(stmt)}
+    found = [i for i, r in enumerate(rows) if r.id in rank]
+    return sorted(found, key=lambda i: (-rank[rows[i].id], i))
+
+
+def _concept_ranks(query: str, rows: Sequence[DocChunk]) -> list[int]:
+    """Walk the concept graph: pieces with the question's concepts, then their neighbours."""
+    asked = concepts_in(query)
+    if not asked:
+        return []
+    of = [concepts_in(with_context(r.source, r.content)) for r in rows]
+    near = frozenset().union(*(c for c in of if asked <= c)) - asked
+    score = [2 * len(asked & c) + 0.25 * len(near & c) if asked & c else 0.0 for c in of]
+    return sorted((i for i, v in enumerate(score) if v > 0), key=lambda i: (-score[i], i))
+
+
+def hybrid_search(
+    db: Session,
+    query: str,
+    *,
+    limit: int = DEFAULT_TOP_K,
+    embed_fn: Callable[[str], list[float]] | None = None,
+) -> tuple[list[DocSearchHitOut], float | None]:
+    """The best pieces by meaning, keywords and concepts, and the best cosine (None: no Gemini)."""
+    rows = list(db.scalars(select(DocChunk).order_by(DocChunk.source, DocChunk.chunk_index)))
+    if not rows:
+        return [], None
+    cosine: list[float] | None = None
+    try:
+        ask = normalize_embedding((embed_fn or embed_text)(query))
+        cosine = [_dot(ask, r.embedding) for r in rows]
+    except RagUnavailableError as exc:
+        logger.warning("Searching by keywords only: %s", exc.message)
+    lists = [_keyword_ranks(db, query, rows), _concept_ranks(query, rows)]
+    if cosine is not None:
+        # Meaning counts twice: it is the only list that understands other words for the same.
+        by_meaning = sorted(range(len(rows)), key=lambda i: (-cosine[i], i))[: 4 * limit]
+        lists += [by_meaning, by_meaning]
+    chosen: list[int] = []
+    for i in _fuse(lists):
+        if all(_dot(rows[i].embedding, rows[j].embedding) < SAME_TEXT_FROM for j in chosen):
+            chosen.append(i)
+        if len(chosen) == limit:
+            break
+    hits = [
+        DocSearchHitOut(
+            source=rows[i].source,
+            content=rows[i].content,
+            score=0.0 if cosine is None else round(max(-1.0, min(1.0, cosine[i])), 6),
+        )
+        for i in chosen
+    ]
+    return hits, None if cosine is None else max(cosine)
+
+
+def _dot(a: Sequence[float], b: Sequence[float]) -> float:
+    return float(sum(x * y for x, y in zip(a, b, strict=True)))
+
+
 def retrieve_chat_context(
     db: Session,
     query: str,
     *,
     limit: int = DEFAULT_TOP_K,
     embed_fn: Callable[[str], list[float]] | None = None,
+    reword_fn: Callable[[str], str | None] | None = None,
 ) -> list[DocSearchHitOut]:
-    """Retrieve top RAG chunks for chat, degrading to `[]` if unconfigured or unavailable."""
+    """Pieces for the chat. `[]` if there are none, never an error.
+
+    `reword_fn` is the self-check: it is asked only if the first search fits badly, and only once.
+    """
     cleaned = query.strip()
     if not cleaned:
         return []
@@ -380,8 +520,13 @@ def retrieve_chat_context(
     if db.scalar(select(DocChunk.id).limit(1)) is None:
         return []
 
-    try:
-        return search_docs(db, cleaned, limit=limit, embed_fn=embed_fn)
-    except RagUnavailableError as exc:
-        logger.warning("Skipping RAG context retrieval: %s", exc.message)
-        return []
+    hits, best = hybrid_search(db, cleaned, limit=limit, embed_fn=embed_fn)
+    if best is None or best >= WEAK_BELOW or reword_fn is None:
+        return hits
+    better = reword_fn(cleaned)
+    if better:
+        again, best_again = hybrid_search(db, better, limit=limit, embed_fn=embed_fn)
+        if best_again is not None and best_again > best:
+            hits, best = again, best_again
+    logger.info("rag self-check", extra={"reworded": bool(better), "best": round(best, 3)})
+    return hits if best >= WEAK_BELOW else []

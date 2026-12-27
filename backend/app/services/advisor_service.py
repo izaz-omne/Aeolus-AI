@@ -1,8 +1,9 @@
 """LangGraph wind-farm advisor service (`POST /api/v1/advisor`).
 
 Implements a fixed LangGraph workflow
-(`START -> understand -> technical -> financial -> compare -> report`)
-with at most 2 Groq LLM calls per request and deterministic Python nodes backed by existing
+(`START -> understand -> wind_resource -> climate_risk -> technical -> financial -> compare
+-> report`) with five specialists: wind resource, climate risk, technical, financial and
+reporting. At most 2 Groq LLM calls per request; the other nodes are plain Python on existing
 screening services (`site_service`, `resource_service`, `yield_service`, `ml_service`,
 `financial_service`, `ranking_service`) and deterministic report building (`advisor_report`).
 """
@@ -12,16 +13,19 @@ import logging
 import threading
 import time
 import uuid
+from collections.abc import Callable
 from functools import lru_cache
 from typing import Any, TypedDict
 
 import groq
 from langchain_core.runnables import RunnableConfig
 from langgraph.graph import END, START, StateGraph
+from pydantic import BaseModel
 from sqlalchemy.orm import Session
 
 from app.core.errors import AppError
 from app.core.memory import log_process_memory
+from app.models.site import Site
 from app.models.user import User
 from app.reports import advisor_report
 from app.schemas.advisor import (
@@ -50,6 +54,7 @@ from app.services import (
     ml_service,
     ranking_service,
     resource_service,
+    site_risk_service,
     site_service,
     yield_service,
 )
@@ -105,6 +110,8 @@ class AdvisorState(TypedDict):
     resolved_language: AdvisorLanguage
     intent: str
     selected_site_ids: list[str]
+    wind: dict[str, dict[str, Any]]
+    climate: dict[str, dict[str, Any]]
     sites: list[dict[str, Any]]
     ranking: list[dict[str, Any]]
     actions: list[dict[str, Any]]
@@ -419,6 +426,76 @@ def _understand_node(state: AdvisorState, config: RunnableConfig) -> dict[str, A
     }
 
 
+def _specialist(
+    state: AdvisorState,
+    config: RunnableConfig,
+    *,
+    action: str,
+    study: Callable[[Site], BaseModel],
+    summary: Callable[[Site, Any], str],
+    sources: tuple[str, ...],
+) -> tuple[dict[str, dict[str, Any]], dict[str, Any]]:
+    """Run one specialist for each selected site. A failure is written down, never filled in."""
+    rt = _runtime_from_config(config)
+    actions, found = list(state["actions"]), {}
+    for sid in state["selected_site_ids"][:MAX_ADVISOR_SITES]:
+        t0 = time.perf_counter()
+        try:
+            site = site_service.get_site(rt["db"], rt["owner"], uuid.UUID(sid))
+        except (AppError, ValueError):
+            continue  # the technical agent reports sites that cannot be opened
+        try:
+            out = study(site)
+        except Exception:
+            logger.exception("advisor specialist failed", extra={"action": action})
+            text = f"No result for '{site.name}'."
+            actions.append(_action_dict(action, "service", "failed", text, _elapsed_ms(t0)))
+            continue
+        found[sid] = out.model_dump(mode="json")
+        actions.append(
+            _action_dict(action, "service", "completed", summary(site, out), _elapsed_ms(t0))
+        )
+    if not state["selected_site_ids"]:
+        actions.append(_action_dict(action, "node", "skipped", "No site was selected.", 0.0))
+    update: dict[str, Any] = {"actions": actions}
+    if found:
+        update["sources"] = _append_sources(state["sources"], sources)
+    return found, update
+
+
+def _wind_resource_node(state: AdvisorState, config: RunnableConfig) -> dict[str, Any]:
+    """Wind Resource agent: season, direction, and whether the AI knows such wind."""
+    found, update = _specialist(
+        state,
+        config,
+        action="wind_resource.profile",
+        study=site_risk_service.wind_profile,
+        summary=lambda site, w: (
+            f"'{site.name}': {w.mean_ws_ms} m/s on average, strongest {w.strongest_quarter} "
+            f"({w.strongest_quarter_ms} m/s)."
+        ),
+        sources=("app/data/reference_sites.json",),
+    )
+    return {**update, "wind": found}
+
+
+def _climate_risk_node(state: AdvisorState, config: RunnableConfig) -> dict[str, Any]:
+    """Climate Risk agent: storms since 1980, depth and distance to the coast."""
+    found, update = _specialist(
+        state,
+        config,
+        action="climate_risk.assess",
+        study=site_risk_service.climate_risk,
+        summary=lambda site, c: (
+            f"'{site.name}': storm risk {c.level} ({c.storms_since_1980} storms since 1980)."
+            if c.covered
+            else f"'{site.name}': outside our storm map."
+        ),
+        sources=("app/data/study_grid.csv",),
+    )
+    return {**update, "climate": found}
+
+
 def _technical_node(state: AdvisorState, config: RunnableConfig) -> dict[str, Any]:
     rt = _runtime_from_config(config)
     db = rt["db"]
@@ -558,11 +635,43 @@ def _technical_node(state: AdvisorState, config: RunnableConfig) -> dict[str, An
                 )
             )
 
+        loss = spread = None
+        if site_ok:
+            t_wake = time.perf_counter()
+            try:
+                loss, spread = site_risk_service.energy_range(db, site)
+                actions.append(
+                    _action_dict(
+                        "technical.losses_and_range",
+                        "service",
+                        "completed",
+                        f"Turbines of '{site.name}' take {loss.loss_pct} % from each other; "
+                        f"P50 {spread.p50_mwh} and P90 {spread.p90_mwh} MWh/yr.",
+                        _elapsed_ms(t_wake),
+                    )
+                )
+            except Exception:
+                logger.exception("advisor wake or range failed")
+                actions.append(
+                    _action_dict(
+                        "technical.losses_and_range",
+                        "service",
+                        "failed",
+                        f"No losses or P90 for '{site.name}'.",
+                        _elapsed_ms(t_wake),
+                    )
+                )
+
         if site_ok and resource is not None and phys is not None and ml is not None:
             site_out = AdvisorSiteOut(
                 site_id=site.id,
                 name=site.name,
                 extrapolating=ml.extrapolating,
+                wind=state["wind"].get(sid_str),  # type: ignore[arg-type]
+                climate=state["climate"].get(sid_str),  # type: ignore[arg-type]
+                wake=loss,
+                energy_range=spread,
+                ai_explanation=site_risk_service.explain_correction(resource.mean_ws_ms),
                 technical=AdvisorTechnicalOut(
                     resource=AdvisorResourceOut(
                         mean_ws_ms=resource.mean_ws_ms,
@@ -807,6 +916,23 @@ def _compare_node(state: AdvisorState, config: RunnableConfig) -> dict[str, Any]
     return update
 
 
+def _provenance(state: AdvisorState) -> dict[str, Any]:
+    """Data, model, code and inputs of this report. The question itself is private: not copied."""
+    inputs = {
+        "sites": [
+            {
+                "site_id": s["site_id"],
+                "turbine_class_id": s["technical"]["physics"]["turbine_class_id"],
+                "n_turbines": s["technical"]["physics"]["n_turbines"],
+                "wind_reference": s["technical"]["resource"]["matched_reference"]["code"],
+            }
+            for s in state["sites"]
+        ],
+        "money_overrides": state["requested_assumptions"] or {},
+    }
+    return site_risk_service.provenance(inputs).model_dump(mode="json")
+
+
 def _report_node(state: AdvisorState, config: RunnableConfig) -> dict[str, Any]:
     rt = _runtime_from_config(config)
     client = rt["client"]
@@ -822,6 +948,7 @@ def _report_node(state: AdvisorState, config: RunnableConfig) -> dict[str, Any]:
         ranking=state["ranking"],
         actions=actions,
         sources=state["sources"],
+        provenance=_provenance(state) if state["sites"] else None,
     )
     actions.append(
         _action_dict(
@@ -873,13 +1000,17 @@ def _report_node(state: AdvisorState, config: RunnableConfig) -> dict[str, Any]:
 def _compiled_advisor_graph() -> Any:
     builder = StateGraph(AdvisorState)
     builder.add_node("understand", _understand_node)
+    builder.add_node("wind_resource", _wind_resource_node)
+    builder.add_node("climate_risk", _climate_risk_node)
     builder.add_node("technical", _technical_node)
     builder.add_node("financial", _financial_node)
     builder.add_node("compare", _compare_node)
     builder.add_node("report", _report_node)
 
     builder.add_edge(START, "understand")
-    builder.add_edge("understand", "technical")
+    builder.add_edge("understand", "wind_resource")
+    builder.add_edge("wind_resource", "climate_risk")
+    builder.add_edge("climate_risk", "technical")
     builder.add_edge("technical", "financial")
     builder.add_edge("financial", "compare")
     builder.add_edge("compare", "report")
@@ -913,6 +1044,8 @@ def run_advisor(
         "resolved_language": _detect_language(body.question, body.language),
         "intent": "general",
         "selected_site_ids": [],
+        "wind": {},
+        "climate": {},
         "sites": [],
         "ranking": [],
         "actions": [],

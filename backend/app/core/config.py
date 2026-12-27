@@ -48,6 +48,12 @@ class Settings(BaseSettings):
         default_factory=lambda: list(DEFAULT_GROQ_MODELS)
     )
     chat_rate_limit: str = "20/minute"
+    # A language model on your own computer (Ollama, llama.cpp, TGI: anything that speaks the
+    # OpenAI chat format). When set, no question leaves for Groq. Example: http://localhost:11434
+    local_llm_url: str | None = None
+    local_llm_model: str = "qwen2.5:1.5b"
+    # A small Llama model that looks for tricks in a question before the chat answers it.
+    prompt_guard: bool = True
     # Optional DSPy-exported summary prompt (scripts/optimize_summary.py). Blank = built-in.
     summary_prompt_file: str | None = None
 

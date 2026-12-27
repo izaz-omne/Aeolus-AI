@@ -47,11 +47,22 @@ write the forecast on GitHub every evening, so that an outside clock shows the t
 | Chat, agents and reports | Language models (Groq), with tools and document search | A number that is not in our own results is refused in comments and agent answers. The free chat has no such check |
 | **Without AI, on purpose** | The plan, the rules, energy, cost and payback are plain tested code | Fixed results and sums by hand |
 
+### The report's newer numbers (since 27 December 2026)
+
+| Claim | How we know | Limit |
+|---|---|---|
+| Losses between turbines | Jensen model, checked by hand for two turbines (`tests/test_site_risk.py`) | All wind directions count the same. Only in the AI report; the main numbers leave these losses out |
+| P50, P75, P90 | 500 draws from the AI's error on unseen farms, the loss and the wind years | The spread of years (6 %) and of the loss (25 %) are assumptions. Not a bank study |
+| The AI correction is marked "unverified" | On farms it had not seen its R2 is -0.59: it misses by 6.2 points on average, physics alone by 10.2. But guessing the average of the 30 farms misses by only 5.1 | So use it as an upper estimate, never as proof of one place |
+| Storm risk | Storms since 1980 within 100 km, 64 knots or more (IBTrACS) | The limits between low, medium and high are ours |
+| Loan cover (DSCR) | Sum by hand in `tests/test_financial_service.py` | The loan is an example. The energy is before the losses between turbines |
+| Trick check of questions | 12 sentences on 27 December: 5 of 6 tricks found, 2 false alarms in 6 normal ones | A very small test. A finding makes the rules stricter; it blocks nobody |
+
 ## 5. Tests that run on every push
 
 `.github/workflows/proof.yml`: the planner's year is computed again and must match the published numbers; all other server tests;
 all page tests; a search for known security holes in the libraries. `.github/workflows/watch.yml` looks at the live service every
-30 minutes.
+30 minutes. `.github/workflows/browser.yml` opens each page in a real Chrome, large and small, every day.
 
 ## 6. The video of 15 December 2026
 
@@ -60,7 +71,7 @@ those open https://aeolusai.vercel.app/grid/. Three things in it need a word:
 
 | The video says | What the code does |
 |---|---|
-| Five agents: wind resource, climate risk, technical, financial, reporting | LangGraph runs five fixed steps: understand, technical, financial, compare, report. Wind, storms and depth come from plain code, not from an agent |
+| Five agents: wind resource, climate risk, technical, financial, reporting | True since 27 December 2026. When the video was made, wind and climate were not separate agents. Only the first and the last step may use a language model |
 | The Bay of Bengal holds a 200 billion dollar opportunity | Our own estimate for all countries on the bay. We found no public study with this number |
 | Five servers for other AI assistants | All five answer online, but the graph one has no graph database connected and says so |
 

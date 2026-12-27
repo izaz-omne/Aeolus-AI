@@ -15,6 +15,7 @@ from app.schemas.aep import SiteYieldOut
 from app.schemas.forecast import ForecastHours, SiteForecastOut
 from app.schemas.ml import SiteYieldMLOut
 from app.schemas.resource import SiteResourceOut
+from app.schemas.site_risk import SiteRiskOut
 from app.schemas.sites import (
     COUNT_MAX,
     LayoutGenerate,
@@ -31,6 +32,7 @@ from app.services import (
     forecast_service,
     ml_service,
     resource_service,
+    site_risk_service,
     site_service,
     summary_service,
     what_if_service,
@@ -95,6 +97,16 @@ def get_site_yield(site_id: uuid.UUID, user: CurrentUser, db: DbSession) -> Site
 )
 def get_site_yield_ml(site_id: uuid.UUID, user: CurrentUser, db: DbSession) -> SiteYieldMLOut:
     return ml_service.get_site_yield_ml(db, user, site_id)
+
+
+@router.get(
+    "/{site_id}/risk",
+    response_model=SiteRiskOut,
+    summary="Season, storms, losses between turbines, P50/P90, and how the numbers were made",
+    responses={**_401, **_404},
+)
+def get_site_risk(site_id: uuid.UUID, user: CurrentUser, db: DbSession) -> SiteRiskOut:
+    return site_risk_service.get_site_risk(db, user, site_id)
 
 
 @router.get(

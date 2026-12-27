@@ -98,15 +98,15 @@ export const MAP = {
   report: {
     size: [1250, 600],
     zones: [
-      ['chain', 180, 190, 760, 176, 'LangGraph: five fixed steps, always in this order', 'ai', '', 90], ['give', 1094, 100, 148, 340, 'You receive', 'use'], ['base', 330, 430, 470, 160, 'Steps read this', 'data', '', 92],
+      ['chain', 180, 190, 760, 176, 'LangGraph: five specialists, always in this order', 'ai', '', 90], ['give', 1094, 100, 148, 340, 'You receive', 'use'], ['base', 330, 430, 470, 160, 'Steps read this', 'data', '', 92],
     ],
     at: {
       ask: [84, 260], groq: [560, 60], s1: [256, 260], s2: [408, 260], s3: [560, 260], s4: [712, 260], s5: [864, 260], guard: [1016, 260], report: [1168, 170], robot: [1168, 320],
-      fix: [408, 494], money: [560, 494], files: [712, 494],
+      files: [408, 494], fix: [560, 494], money: [712, 494],
     },
     lines: [
       ['ask.r', 's1.l', ''], ['s1.r', 's2.l', ''], ['s2.r', 's3.l', ''], ['s3.r', 's4.l', ''], ['s4.r', 's5.l', ''], ['s5.r', 'guard.l', ''], ['guard.r', 'give.l@260', ''],
-      ['groq.l', 's1.t', 'reads the question', { at: [390, 60] }], ['groq.r', 's5.t', 'writes the text', { at: [740, 60] }], ['fix.t', 's2.b', 'energy', { at: [408, 408] }], ['money.t', 's3.b', 'costs', { at: [560, 408] }], ['files.t', 's4.b', '40 reference places', { at: [712, 408] }],
+      ['groq.l', 's1.t', 'reads the question', { at: [390, 60] }], ['groq.r', 's5.t', 'writes the text', { at: [740, 60] }], ['files.t', 's2.b', 'storms', { at: [408, 408] }], ['fix.t', 's3.b', 'energy', { at: [560, 408] }], ['money.t', 's4.b', 'costs', { at: [712, 408] }],
     ],
   },
   docs: {
@@ -114,7 +114,7 @@ export const MAP = {
     zones: [['prep', 8, 10, 1234, 200, 'Prepared once for each document', 'data'], ['each', 8, 330, 1234, 220, 'For each question', 'ai', '', 126]],
     at: { docs10: [120, 90], rdoc: [450, 90], gemini: [790, 90], vec: [1120, 90], ask: [120, 410], near: [1120, 410], cite: [790, 410], stream: [450, 410] },
     lines: [
-      ['docs10.r', 'rdoc.l', 'Markdown'], ['rdoc.r', 'gemini.l', 'up to 900 letters'], ['gemini.r', 'vec.l', '768 numbers'], ['ask.t', 'gemini.b', 'the question becomes numbers too', { via: [270] }], ['vec.b', 'near.t', 'closest meaning'], ['near.l', 'cite.r', 'the best 4 pieces'], ['cite.l', 'stream.r', 'text and its source'], ['stream.l', 'ask.r', 'you read it'],
+      ['docs10.r', 'rdoc.l', 'Markdown'], ['rdoc.r', 'gemini.l', 'up to 900 letters'], ['gemini.r', 'vec.l', '768 numbers'], ['ask.t', 'gemini.b', 'the question becomes numbers too', { via: [270] }], ['vec.b', 'near.t', 'best fit'], ['near.l', 'cite.r', 'the best 4 pieces'], ['cite.l', 'stream.r', 'text and its source'], ['stream.l', 'ask.r', 'you read it'],
     ],
   },
   live: {

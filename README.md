@@ -33,7 +33,8 @@ The free server sleeps after 15 quiet minutes. The first page may take a minute.
 | Does it work for one company? | Misses by 5.1 %, the best simple way by 5.9 % | 45 real meters it never saw, none from Bangladesh |
 
 **What is missing:** no customer, no pilot, no check by an outside expert, no measured wind from the sea of Bangladesh.
-Every claim with its code, its test and its limit: **[docs/EVIDENCE.md](docs/EVIDENCE.md)**.
+Every claim with its code, its test and its limit: **[docs/EVIDENCE.md](docs/EVIDENCE.md)**. The submission form beside the code:
+**[SUBMISSION_FORM_ANSWERS.md](backend/docs/SUBMISSION_FORM_ANSWERS.md)**.
 
 ## Run it
 

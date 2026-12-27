@@ -98,17 +98,22 @@ def test_advisor_report_sections_match_exact_numbers_and_omit_forecast(
     assert list(sections.keys()) == [
         "site_overview",
         "wind_resource",
+        "climate_risk",
         "yield_comparison",
+        "energy_range",
         "financial",
         "data_sources",
+        "provenance",
         "limitations",
         "disclaimer",
     ]
     assert "forecast" not in sections
 
-    serialized_report = json.dumps(report).lower()
-    for forbidden in ("p50", "p75", "p90", "dscr"):
-        assert forbidden not in serialized_report
+    # P50 and P90 never stand without their note, and the AI part says that it is unverified.
+    for row in sections["energy_range"]["data"]["sites"]:
+        assert "not a bank study" in row["energy_range"]["note"]
+        assert row["ai_explanation"]["verified"] is False
+    assert "question" not in sections["provenance"]["data"]["inputs"]
 
     # Exact match: site_overview
     overview_sites = sections["site_overview"]["data"]["sites"]
@@ -299,7 +304,11 @@ def test_advisor_report_bilingual_narrative_and_max_two_llm_calls(
     assert "বাংলা" in bn_call["messages"][0]["content"]
     user_payload_bn = json.loads(bn_call["messages"][1]["content"].split(":\n", 1)[1])
     assert set(user_payload_bn.keys()) == {"question", "language", "intent", "report"}
-    assert user_payload_bn["report"] == body_bn["report"]
+    seen, shown = user_payload_bn["report"]["sections"], body_bn["report"]["sections"]
+    assert [s["key"] for s in seen] == [s["key"] for s in shown if s["key"] != "provenance"]
+    assert [s for s in seen if s["key"] != "energy_range"] == [
+        s for s in shown if s["key"] not in ("energy_range", "provenance")
+    ]
 
     # 2) Bangla script auto-detection without site_ids or language (still <= 2 LLM calls).
     selection_json = json.dumps(

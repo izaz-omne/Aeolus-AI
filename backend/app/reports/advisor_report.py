@@ -19,8 +19,8 @@ _YIELD_COMPARISON_NOTE = (
     "upper-range scenario learned from 30 US wind farms, not a prediction or bankable estimate."
 )
 _BASE_SCREENING_LIMITATION = (
-    "Screening-level assessment only: no wake model, no site SCADA measurements, "
-    "and no bankable exceedance-probability analysis."
+    "Screening-level assessment only: losses between turbines come from a simple wake model, "
+    "P50 and P90 are not bankable, and there are no measurements from the site."
 )
 _PHYSICS_ML_LIMITATION = (
     "Physics yield is the lower, conservative screening estimate; AI-corrected yield is an "
@@ -85,6 +85,30 @@ def _build_wind_resource_section(sites: list[dict[str, Any]]) -> AdvisorReportSe
         key="wind_resource",
         title="Wind Resource",
         data={"sites": rows},
+    )
+
+
+def _rows(sites: list[dict[str, Any]], *keys: str) -> list[dict[str, Any]]:
+    return [
+        {"site_id": str(s["site_id"]), "name": s["name"], **{k: s[k] for k in keys}}
+        for s in sites
+        if all(isinstance(s.get(k), dict) for k in keys)
+    ]
+
+
+def _build_climate_section(sites: list[dict[str, Any]]) -> AdvisorReportSectionOut | None:
+    rows = _rows(sites, "climate")
+    if not rows:
+        return None
+    return AdvisorReportSectionOut(key="climate_risk", title="Climate Risk", data={"sites": rows})
+
+
+def _build_range_section(sites: list[dict[str, Any]]) -> AdvisorReportSectionOut | None:
+    rows = _rows(sites, "wake", "energy_range", "ai_explanation")
+    if not rows:
+        return None
+    return AdvisorReportSectionOut(
+        key="energy_range", title="Losses, P50 and P90", data={"sites": rows}
     )
 
 
@@ -154,6 +178,12 @@ def _build_financial_section(sites: list[dict[str, Any]]) -> AdvisorReportSectio
     )
 
 
+MONEY_BEFORE_WAKE = (
+    "LCOE, NPV, IRR and DSCR use the energy before the losses between turbines, so they are a "
+    "little too good."
+)
+
+
 def _build_limitations_section(
     sites: list[dict[str, Any]],
     actions: list[dict[str, Any]],
@@ -184,9 +214,10 @@ def _build_limitations_section(
 
     if any(isinstance(s.get("financial"), dict) for s in sites):
         items.append(
-            f"Financial outputs (BDT LCOE, NPV and IRR only) rely on placeholder assumptions "
+            f"Financial outputs (BDT LCOE, NPV, IRR and DSCR) rely on placeholder assumptions "
             f"labelled '{ASSUMPTION_LABEL}', not Bangladesh market data."
         )
+        items.append(MONEY_BEFORE_WAKE)
 
     failed_actions: list[dict[str, str]] = []
     for action in actions:
@@ -217,6 +248,7 @@ def build_advisor_report(
     actions: list[dict[str, Any]],
     sources: list[str],
     forecast: list[dict[str, Any]] | None = None,
+    provenance: dict[str, Any] | None = None,
 ) -> AdvisorReportOut:
     """Build deterministic structured report sections strictly from real evaluated data."""
     sections: list[AdvisorReportSectionOut] = []
@@ -224,7 +256,9 @@ def build_advisor_report(
     for maybe_section in (
         _build_site_overview_section(sites),
         _build_wind_resource_section(sites),
+        _build_climate_section(sites),
         _build_yield_comparison_section(sites, ranking),
+        _build_range_section(sites),
         _build_financial_section(sites),
     ):
         if maybe_section is not None:
@@ -248,6 +282,13 @@ def build_advisor_report(
             )
         )
 
+    if provenance:
+        sections.append(
+            AdvisorReportSectionOut(
+                key="provenance", title="How this report was made", data=provenance
+            )
+        )
+
     sections.append(_build_limitations_section(sites, actions))
     sections.append(
         AdvisorReportSectionOut(
@@ -262,6 +303,15 @@ def build_advisor_report(
         sections=sections,
         disclaimer=DEMO_DISCLAIMER,
     )
+
+
+def _for_ai(section: AdvisorReportSectionOut) -> dict[str, Any]:
+    """The section without the ten single years: the free AI plan allows few words a minute."""
+    out = section.model_dump(mode="json")
+    if section.key == "energy_range":
+        for row in out["data"]["sites"]:
+            row["energy_range"].pop("outlook")
+    return out
 
 
 def build_narrative_messages(
@@ -288,8 +338,9 @@ def build_narrative_messages(
         "Strict rules:\n"
         "- Write the narrative strictly from the structured `report.sections` supplied in the "
         "JSON payload below. Never invent, estimate, convert, or cite external numbers, "
-        "unprovided exceedance probabilities or DSCR; quote IRR only when the supplied "
-        "`financial` section contains it.\n"
+        "unprovided exceedance probabilities or DSCR; quote P50, P90, DSCR and IRR only when the "
+        "supplied sections contain them.\n"
+        "- When `energy_range` says `verified: false`, say that the AI correction is unverified.\n"
         "- When yield or financial sections exist, always present physics figures (lower, "
         "conservative screening estimate) and AI-corrected figures (upper-range scenario learned "
         "from 30 US farms, not a prediction or bankable forecast) side by side.\n"
@@ -309,7 +360,10 @@ def build_narrative_messages(
         "question": question,
         "language": language,
         "intent": intent,
-        "report": report.model_dump(mode="json"),
+        "report": {
+            **report.model_dump(mode="json"),
+            "sections": [_for_ai(s) for s in report.sections if s.key != "provenance"],
+        },
     }
     user_prompt = (
         "Write the advisor narrative strictly from these structured report sections:\n"

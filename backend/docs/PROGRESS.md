@@ -522,3 +522,14 @@ Every agent path had only been tested with scripted fakes. Against Groq (`openai
 - **`/docs`:** video and design link, all ways into the demo, editor, evening forecast and alarm on GitHub, protection headers, growth paths. The same text changes are in `app/data/showcase_default.json`.
 - **Video of 15 December:** 2:53 minutes, public. It is older than the Grid Planner. `docs/EVIDENCE.md` says where it differs from the code; `docs/VIDEO_SCRIPT.md` says how to bring it up to date.
 - **First runs on GitHub:** "Proof" (all server and page tests) and "Watch the live site" passed. The evening forecast has not run there yet.
+
+## 27 December 2026: the form is locked, so the project grew towards it
+
+- **Advisor:** five specialists as in the form and the video (`wind_resource`, `climate_risk`, `technical`, `financial`, report). Still at most two model calls. New report parts: Climate Risk; Losses, P50 and P90; How this report was made. DSCR beside IRR.
+- **New:** `physics/wake.py` (Jensen), `site_risk_service.py`, `GET /sites/{id}/risk`, `POST /site-design/area-check` (`docs/api/site_risk.md`). The main energy, the money and the grid's year did not change; `specs/001-losses-in-the-main-number` plans that.
+- **Honest number found on the way:** the AI correction has R2 -0.59 on unseen farms. It beats physics, but not the plain average of the 30 farms. The report marks it as unverified.
+- **Document search:** meaning, keywords and ideas joined, one sentence of context for each piece (`app/data/rag_context.json`), one self-check. After a change in `rag_docs/`: `scripts/build_rag_context.py`, then `ingest-docs`, also on Neon.
+- **Chat:** Llama Prompt Guard 2 looks for tricks; the free plan allows 10 checks a minute, then the chat goes on without it. `LOCAL_LLM_URL` connects a model on your own computer; only tried with a stand-in server.
+- **MCP:** three tools with the names of the form; 32 in all.
+- **Working files:** `AGENTS.md`, `.claude/skills/`, `specs/`. **Browser test:** `browser.yml`.
+- **Form beside the code:** `docs/SUBMISSION_FORM_ANSWERS.md`, section 0, also what does not match.

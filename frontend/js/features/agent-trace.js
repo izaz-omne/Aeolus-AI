@@ -3,7 +3,7 @@
  *
  * Fed by the `agent` frames of POST /api/v1/chat/stream (backend: app/services/chat_agents.py):
  * routing | plan {agents:[{id,label}], routed_by} | step_start {id, agent, label}
- * | step_end {id, ok} | waiting {seconds}
+ * | step_end {id, ok} | waiting {seconds} | guard {score}
  *
  * `reduceTrace` is pure (tested in tests/agent-trace.test.mjs); `mountTrace` draws it.
  */
@@ -33,6 +33,11 @@ export function reduceTrace(state, frame) {
         .map(({ id, label }) => ({ id, label }));
       return { ...state, phase: 'working', agents };
     }
+    case 'guard':
+      return {
+        ...state,
+        steps: [...state.steps, { id: 'guard', agent: 'main', label: 'Unusual instructions found, strict rules are on', status: 'done' }],
+      };
     case 'step_start':
       return {
         ...state,

@@ -97,6 +97,63 @@ def finance_site_economics(
     return run_tool(ctx, work)
 
 
+def _site_money(db: Any, user: Any, site_id: str, site_name: str) -> dict[str, Any]:
+    sid = _resolve_site_id(db, user, site_id, site_name)
+    physics = yield_service.get_site_yield(db, user, sid)
+    ml = ml_service.get_site_yield_ml(db, user, sid)
+    out = financial_service.evaluate_site_financials(
+        physics_aep_mwh=physics.physics_aep_mwh,
+        ml_aep_mwh=ml.corrected_aep_mwh,
+        n_turbines=physics.n_turbines,
+        rated_power_kw=physics.rated_power_kw,
+    )
+    return {"site_id": str(sid), **out.model_dump(mode="json")}
+
+
+def _only(money: dict[str, Any], *fields: str) -> dict[str, Any]:
+    keep = {
+        k: money[k]
+        for k in ("site_id", "currency", "assumptions", "assumption_label", "disclaimer")
+    }
+    return {**keep, **{case: {f: money[case][f] for f in fields} for case in ("physics", "ml")}}
+
+
+@server.tool(
+    title="Cost of one unit of electricity (LCOE)",
+    annotations=_RO,
+    description="LCOE in BDT/MWh of one of the user's sites, for physics and AI-corrected energy.",
+)
+def finance_lcoe(
+    ctx: Context, site_id: SiteIdArg = "", site_name: SiteNameArg = ""
+) -> dict[str, Any]:
+    return run_tool(
+        ctx,
+        lambda db, user: _only(
+            _site_money(db, user, site_id, site_name), "lcoe_bdt_per_mwh", "lcoe_note"
+        ),
+    )
+
+
+@server.tool(
+    title="Value and return (NPV, IRR, DSCR)",
+    annotations=_RO,
+    description=(
+        "NPV in BDT, IRR and the loan cover ratio DSCR of one of the user's sites, for physics "
+        "and AI-corrected energy. Empty values come with the reason."
+    ),
+)
+def finance_npv_irr(
+    ctx: Context, site_id: SiteIdArg = "", site_name: SiteNameArg = ""
+) -> dict[str, Any]:
+    return run_tool(
+        ctx,
+        lambda db, user: _only(
+            _site_money(db, user, site_id, site_name),
+            *("npv_bdt", "irr", "irr_note", "dscr_min", "dscr_average", "dscr_note"),
+        ),
+    )
+
+
 @server.tool(
     title="Economics of a given energy scenario",
     annotations=_RO,

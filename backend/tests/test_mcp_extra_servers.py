@@ -26,11 +26,18 @@ EXPECTED = {
         "lake_table_history",
         "lake_site_climatology",
         "lake_rank_sites",
+        "lake_rank_sites_sql",
         "lake_compare_versions",
         "lake_query_readonly",
     },
     "/mcp/forecast": {"forecast_site_wind", "forecast_expected_generation"},
-    "/mcp/finance": {"finance_site_economics", "finance_scenario", "finance_sensitivity"},
+    "/mcp/finance": {
+        "finance_lcoe",
+        "finance_npv_irr",
+        "finance_scenario",
+        "finance_sensitivity",
+        "finance_site_economics",
+    },
 }
 
 
@@ -239,3 +246,26 @@ def test_forecast_unauthorized_tools_do_not_crash(client, auth_headers):
     )
     assert "SITE_NOT_FOUND" in text
     assert json.dumps(text)
+
+
+def test_the_short_names_give_the_same_numbers(client, auth_headers, cox):
+    full = _ok(client, "/mcp/finance", auth_headers, "finance_site_economics", {"site_id": cox})
+    lcoe = _ok(client, "/mcp/finance", auth_headers, "finance_lcoe", {"site_id": cox})
+    value = _ok(client, "/mcp/finance", auth_headers, "finance_npv_irr", {"site_id": cox})
+    for case in ("physics", "ml"):
+        same = _find(full, case)
+        assert lcoe[case]["lcoe_bdt_per_mwh"] == same["lcoe_bdt_per_mwh"]
+        assert value[case]["npv_bdt"] == same["npv_bdt"] and value[case]["irr"] == same["irr"]
+        assert "dscr_min" in value[case]
+    args = {"metric": "mean_ws_ms", "limit": 3}
+    a = _ok(client, "/mcp/lakehouse", auth_headers, "lake_rank_sites", args)
+    b = _ok(client, "/mcp/lakehouse", auth_headers, "lake_rank_sites_sql", args)
+    assert a == b
+
+
+def _find(tree, case):
+    """The block of one energy case, wherever the full answer keeps it."""
+    if case in tree and "npv_bdt" in tree[case]:
+        return tree[case]
+    inner = [_find(v, case) for v in tree.values() if isinstance(v, dict)]
+    return next((f for f in inner if f), None)

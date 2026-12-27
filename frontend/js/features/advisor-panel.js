@@ -81,6 +81,33 @@ export const ASSUMPTION_FIELDS = Object.freeze([
     step: '0.001',
     isInt: false,
   }),
+  Object.freeze({
+    key: 'debt_share',
+    label: 'Paid with a loan',
+    unit: 'fraction (0–0.95)',
+    min: 0,
+    max: 0.95,
+    step: '0.05',
+    isInt: false,
+  }),
+  Object.freeze({
+    key: 'debt_interest',
+    label: 'Loan interest',
+    unit: 'fraction/yr (0–0.5)',
+    min: 0,
+    max: 0.5,
+    step: '0.005',
+    isInt: false,
+  }),
+  Object.freeze({
+    key: 'debt_years',
+    label: 'Loan time',
+    unit: 'years (1–30)',
+    min: 1,
+    max: 30,
+    step: '1',
+    isInt: true,
+  }),
 ]);
 
 const ASSUMPTION_KEY_SET = new Set(ASSUMPTION_FIELDS.map((f) => f.key));
@@ -388,6 +415,10 @@ export function formatAssumptionValue(key, val) {
       return `BDT ${Math.round(val).toLocaleString('en-US')} / MWh`;
     case 'discount_rate':
       return `${(val * 100).toFixed(1)}% (${val})`;
+    case 'debt_share':
+    case 'debt_interest':
+      return `${(val * 100).toFixed(1)}% (${val})`;
+    case 'debt_years':
     case 'project_life_years':
       return `${Math.round(val)} years`;
     case 'degradation_per_year':
@@ -455,7 +486,72 @@ function renderScenarioFinancialCells(scenario) {
     <div><strong>LCOE:</strong> <span class="mono">${escapeHtml(lcoe.text)}</span></div>
     ${lcoeNote}
     <div><strong>NPV:</strong> <span class="mono">${escapeHtml(npv)}</span></div>
+    ${typeof scenario.irr === 'number' ? `<div><strong>IRR:</strong> <span class="mono">${escapeHtml(formatPercent(scenario.irr, 1))}</span></div>` : ''}
+    ${typeof scenario.dscr_min === 'number'
+      ? `<div><strong>DSCR, weakest year:</strong> <span class="mono">${escapeHtml(formatNumber(scenario.dscr_min, 2))}</span></div><div class="pf1-subnote">Money left for each 1 of loan payment. Banks often want 1.3 or more.</div>`
+      : scenario.dscr_note ? `<div class="pf1-subnote">DSCR: ${escapeHtml(scenario.dscr_note)}</div>` : ''}
   `;
+}
+
+const pct = (v, digits = 1) => (typeof v === 'number' && Number.isFinite(v) ? `${formatNumber(v, digits)} %` : '—');
+
+function renderClimateHtml(title, sites) {
+  const rows = sites.map(({ name, climate: c }) => `
+    <tr>
+      <td><strong>${escapeHtml(name || 'Site')}</strong>${(c.notes || []).map((n) => `<div class="pf1-subnote">${escapeHtml(n)}</div>`).join('')}</td>
+      <td>${escapeHtml({ low: 'Low', medium: 'Medium', high: 'High' }[c.level] || 'Not known')}</td>
+      <td class="numeric mono">${escapeHtml(c.storms_since_1980 ?? '—')}</td>
+      <td class="numeric mono">${c.chance_in_plant_life == null ? '—' : escapeHtml(formatPercent(c.chance_in_plant_life, 0))}</td>
+      <td class="numeric mono">${c.depth_m == null ? '—' : `${escapeHtml(formatNumber(c.depth_m, 0))} m`}</td>
+      <td class="numeric mono">${c.coast_km == null ? '—' : `${escapeHtml(formatNumber(c.coast_km, 0))} km`}</td>
+    </tr>`).join('');
+  return `
+    <section class="dashboard-panel dashboard-panel-wide" data-pf1-section="climate_risk">
+      <div class="dashboard-panel-head"><div><h2>${title}</h2><p>${escapeHtml(sites[0].climate.method || '')}</p></div></div>
+      <div class="report-table-wrap"><table class="dashboard-table">
+        <thead><tr><th>Site</th><th>Storm risk</th><th class="numeric">Storms since 1980</th><th class="numeric">Chance in ${escapeHtml(sites[0].climate.plant_years ?? 20)} years</th><th class="numeric">Depth</th><th class="numeric">Coast</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+    </section>`;
+}
+
+function renderRangeHtml(title, sites) {
+  const rows = sites.map(({ name, wake: w, energy_range: e }) => `
+    <tr>
+      <td><strong>${escapeHtml(name || 'Site')}</strong></td>
+      <td class="numeric mono">${escapeHtml(pct(w.loss_pct))}</td>
+      <td class="numeric mono">${escapeHtml(formatMwh(e.physics_after_wake_mwh))}</td>
+      <td class="numeric mono">${escapeHtml(formatMwh(e.p50_mwh))}</td>
+      <td class="numeric mono">${escapeHtml(formatMwh(e.p75_mwh))}</td>
+      <td class="numeric mono">${escapeHtml(formatMwh(e.p90_mwh))}</td>
+    </tr>`).join('');
+  const why = sites.map(({ name, ai_explanation: x }) => `<li><strong>${escapeHtml(name || 'Site')}:</strong> ${escapeHtml(x.text)}${x.verified ? '' : ` <span class="f5-extrap-badge">UNVERIFIED, R² ${escapeHtml(formatNumber(x.validation_r2, 2))}</span>`}</li>`).join('');
+  return `
+    <section class="dashboard-panel dashboard-panel-wide" data-pf1-section="energy_range">
+      <div class="dashboard-panel-head"><div><h2>${title}</h2><p>MWh a year, after the losses between turbines</p></div></div>
+      <div class="report-table-wrap"><table class="dashboard-table">
+        <thead><tr><th>Site</th><th class="numeric">Lost between turbines</th><th class="numeric">Physics</th><th class="numeric">AI, P50</th><th class="numeric">AI, P75</th><th class="numeric">AI, P90</th></tr></thead>
+        <tbody>${rows}</tbody>
+      </table></div>
+      <p class="dashboard-note">${escapeHtml(sites[0].energy_range.note || '')} ${escapeHtml(sites[0].wake.note || '')}</p>
+      <h3>Why the AI changes the physics number</h3>
+      <ul class="pf1-report-list">${why}</ul>
+      ${sites.some((s) => !s.ai_explanation.verified) ? '<p class="dashboard-note">R² was measured on farms the AI had not seen. Below 0.85 we call the AI number unverified. Use the physics number to be careful.</p>' : ''}
+    </section>`;
+}
+
+function renderProvenanceHtml(title, p) {
+  const row = (k, v) => `<dt>${escapeHtml(k)}</dt><dd class="mono" style="overflow-wrap:anywhere">${escapeHtml(v ?? '—')}</dd>`;
+  return `
+    <section class="dashboard-panel dashboard-panel-wide" data-pf1-section="provenance">
+      <div class="dashboard-panel-head"><div><h2>${title}</h2><p>With the same data, code and inputs you get the same numbers.</p></div></div>
+      <dl class="dashboard-reading">
+        ${row('Made at', p.made_at)}${row('Code version', p.code_version)}
+        ${row('Wind data', p.wind_years)}${row('Storm data', p.storm_years)}
+        ${row('AI', p.ai_model)}${row('AI fingerprint (SHA-256)', p.ai_model_sha256)}
+        ${row('Inputs fingerprint (SHA-256)', p.inputs_sha256)}
+      </dl>
+    </section>`;
 }
 
 function renderReportSectionHtml(section) {
@@ -515,6 +611,15 @@ function renderReportSectionHtml(section) {
       </section>
     `;
   }
+
+  if (key === 'climate_risk' || key === 'energy_range') {
+    const needs = key === 'climate_risk' ? ['climate'] : ['wake', 'energy_range', 'ai_explanation'];
+    const sites = (Array.isArray(data?.sites) ? data.sites : []).filter((s) => s && needs.every((n) => s[n] && typeof s[n] === 'object'));
+    if (!sites.length) return '';
+    return key === 'climate_risk' ? renderClimateHtml(title, sites) : renderRangeHtml(title, sites);
+  }
+
+  if (key === 'provenance') return data?.inputs_sha256 ? renderProvenanceHtml(title, data) : '';
 
   if (key === 'yield_comparison') {
     const sites = Array.isArray(data.sites) ? data.sites : [];
@@ -678,7 +783,7 @@ function renderReportSectionHtml(section) {
 /**
  * Pure HTML builder extending `#reportDialog` (`#dashboardView`) with the Advisor
  * narrative and structured `report.sections[]` when an advisor result exists.
- * Never invents `P50`/`P75`/`P90`, `IRR`, or `DSCR`, and omits missing sections.
+ * Shows `P50`/`P75`/`P90`, `IRR` and `DSCR` only when the server sent them, and omits missing sections.
  */
 export function buildAdvisorReportMarkup(result, options = {}) {
   if (!result || typeof result !== 'object') return '';

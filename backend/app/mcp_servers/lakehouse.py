@@ -71,6 +71,19 @@ def lake_site_climatology(
 
 
 @server.tool(
+    title="Rank reference sites with SQL",
+    annotations=_RO,
+    description="The same ranking as lake_rank_sites: sites by one metric, with SQL in DuckDB.",
+)
+def lake_rank_sites_sql(
+    ctx: Context,
+    metric: str = "mean_ws_ms",
+    limit: Annotated[int, Field(ge=1, le=40)] = 10,
+) -> dict[str, Any]:
+    return run_tool(ctx, lambda db, user: lake_service.rank_sites(metric=metric, limit=limit))
+
+
+@server.tool(
     title="Rank reference sites",
     annotations=_RO,
     description=(

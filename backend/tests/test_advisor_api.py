@@ -507,7 +507,7 @@ def test_advisor_financial_overrides_and_both_scenarios(client, auth_headers, bd
     assert fin["physics"] == expected.physics.model_dump(mode="json")
     assert fin["ml"] == expected.ml.model_dump(mode="json")
     assert "irr" in fin["physics"] and "irr" in fin["ml"]
-    assert "dscr" not in json.dumps(fin).lower()
+    assert fin["ml"]["dscr_min"] > fin["physics"]["dscr_min"]
 
 
 @pytest.mark.parametrize(

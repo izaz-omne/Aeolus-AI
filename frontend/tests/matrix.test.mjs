@@ -39,7 +39,7 @@ test('things that do not run are never shown as running', () => {
   const status = name => rows.find(r => low(r[0]).startsWith(low(name)))[3];
   assert.equal(status('Graph DB used'), 'Built, switched off');
   assert.equal(status('n8n workflow automation'), 'Built, switched off');
-  for (const p of ['Ollama runtime', 'Local LLM runtimes', 'Contextual RAG', 'Tunneling usage notes']) assert.equal(status(p), 'Not used', p);
+  for (const p of ['Ollama runtime', 'Local LLM runtimes', 'Tunneling usage notes']) assert.equal(status(p), 'Not used', p);
   assert.equal(PARTS.graph[5], 'ready'); assert.equal(PARTS.robot[5], 'ready');
 });
 

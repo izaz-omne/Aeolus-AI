@@ -1,0 +1,28 @@
+# Opens every page in a real Chrome, large and small, once a day and after each change of the website.
+name: Pages in a real browser
+
+on:
+  schedule:
+    - cron: "20 3 * * *"
+  push:
+    branches: [main]
+    paths: ["frontend/**", "backend/scripts/browser_check.py", ".github/workflows/browser.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright==1.56.0
+      - name: Wait until the new version is online
+        if: github.event_name == 'push'
+        run: sleep 90
+      - run: python backend/scripts/browser_check.py https://aeolusai.vercel.app

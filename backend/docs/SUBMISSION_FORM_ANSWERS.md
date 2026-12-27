@@ -1,4 +1,50 @@
-# Submission form: answers to copy
+# Submission form and project, side by side
+
+The form is locked since the finalist window closed, so its words stay. This page says what of it runs, what runs in another way, and what
+does not match. Parts marked "new" were built on 27 December 2026, after the form was sent; their dates are in the git history.
+
+## 0. The form's claims and the code
+
+**Runs as the form says**
+
+| The form says | In the project | Test |
+|---|---|---|
+| Five LangGraph specialists: wind resource, climate risk, technical, financial, reporting | `advisor_service.py`; the steps "understand" and "compare" are around them (new: the first two) | `test_advisor_api.py` |
+| Jensen losses between turbines | `physics/wake.py`, with the real positions (new) | `test_site_risk.py`, sums by hand |
+| P50, P75, P90 | 500 draws, in the report and `GET /sites/{id}/risk` (new). Not a bank study | `test_site_risk.py` |
+| DSCR, LCOE, NPV, IRR | `financial_service.py` (new: DSCR). The loan is an example | `test_financial_service.py` |
+| A result below R2 0.85 is shown as unverified | The AI correction has R2 -0.59 on unseen farms, so the report always shows the mark (new) | `test_site_risk.py`, computed in two ways |
+| The AI factor is explained (SHAP) | Exact Shapley value of the one-line model, without the library (new) | `test_site_risk.py` |
+| A record of data, model and inputs in each report | Last part of the report, with SHA-256 (new) | `test_site_risk.py` |
+| Polygons are checked, also for crossing lines | `POST /site-design/area-check` (new). In the API, no drawing tool on the map | `test_site_risk.py` |
+| Contextual, hybrid, graph and self-checking document search; double pieces removed | `rag_service.py` (new). The graph is small: 16 ideas that link the pieces | `test_chat_guard.py` |
+| Tools `finance_lcoe`, `finance_npv_irr`, `lake_rank_sites_sql` | Present (new) | `test_mcp_extra_servers.py` |
+| Cheap-model routing, vector and relational storage, lakehouse, cache, GitHub Actions, MCP over Streamable HTTP | As described below | several |
+| `AGENTS.md`, Claude Skills, Spec Kit layout | `/AGENTS.md`, `/.claude/skills/`, `/specs/` (new; the first plan is for the next change, not for past work) | |
+| Browser test (Playwright) | `.github/workflows/browser.yml` (new) | runs daily |
+
+**Runs in another way**
+
+| The form says | What is true |
+|---|---|
+| 8 % loss between turbines | It is calculated for each plant. In our try, 12 turbines in the usual layout lost about 13.5 % |
+| Llama 3.3 and 3.1 as reserve models | Groq no longer offers them to us. Llama Prompt Guard 2 checks questions for tricks (new); gpt-oss and Qwen answer |
+| Progress over WebSocket | Server-sent events (SSE) |
+| Ollama, llama.cpp, TGI | One setting connects any of them (`docs/LOCAL_AI.md`, new). Tested with a stand-in server, not with a real local model |
+| KV-cache reuse | Prompts begin with their fixed part, as reuse needs. Groq reported no reuse when we measured |
+| Neo4j graph | Code and four tools exist; no graph server is connected online |
+| n8n | One workflow file, never switched on |
+| MCP addresses at `aeolus-api.onrender.com` | That is an older server; it knows only `/mcp`. All five answer at `aeolus-planner-api.onrender.com` |
+
+**Does not match the project**
+
+XGBoost, Prophet, Optuna, ONNX, MinIO, WeasyPrint, Next.js and Recharts are not in it. The AI did not learn from 10,000 farms of IRENA,
+EMHIRES or climate indices, but from 30 US wind farms. Gemini Context Caching, Graphify, Zapier and DSPy were not used in the product.
+We store an e-mail address, so personal data is not zero.
+
+---
+
+The rest of this page describes each part of the form in our own words.
 
 Checked against the code on 27 December 2026. The headings follow the form. Every sentence here can be shown in this repository or on
 https://aeolusai.vercel.app/docs (sections *Matrix 1* to *4*). Proof and limits: [docs/EVIDENCE.md](../../docs/EVIDENCE.md).
@@ -53,7 +99,7 @@ https://aeolusai.vercel.app/docs (sections *Matrix 1* to *4*). Proof and limits:
 > Before that, the wind part: choose a place, build the virtual plant, see the energy as a careful physics number and as an AI number
 > learned from 30 real wind farms, then cost, return and nine what-if cases. AI agents explain it in English or Bangla.
 >
-> Limits: losses between turbines are not modelled. The wind data is 28 km wide per square. The AI correction comes from US farms. How much
+> Limits: losses between turbines are only in the AI report, not in the main numbers. The wind data is 28 km wide per square. The AI correction comes from US farms. How much
 > use can move is an assumption. No grid engineer has checked the rules yet. The tool does not replace a wind mast or a bank study.
 
 ## 2. Links
@@ -88,12 +134,13 @@ data and not as orders. An answer that breaks a rule goes back once with the rea
 > In the product, Groq serves gpt-oss-120b; if it is busy, qwen3.8-27b and then gpt-oss-20b take over. Gemini turns text into numbers for the
 > document search. Language models choose tools and write text; tested code does every sum.
 
-**Retrieval:** tick *Naive RAG*, *Vector Database*, *Variable / Semantic Chunking* (pieces follow headings and paragraphs; not cut by
-meaning). Leave empty: contextual, late chunking, graph RAG, hybrid search, rerankers, Self-RAG, CRAG, query rewriting.
+**Retrieval:** Vector database, hybrid search, contextual RAG, a small concept graph, a self-check with one rewording, pieces of
+different size (they follow headings; not cut by meaning). Not used: late chunking, a reranker model, CRAG.
 
-> 10 Markdown files, 42 pieces of up to 900 letters, cut at headings with overlap. Embedded with gemini-embedding-001 (768 numbers, same
-> length), stored in PostgreSQL with pgvector. The closest 4 pieces go to the AI with their file names. If the search is down, the chat
-> goes on without it.
+> 11 Markdown files, 46 pieces of up to 900 letters, cut at headings with overlap. Each is embedded with one sentence of context
+> (gemini-embedding-001, 768 numbers) and stored in PostgreSQL with pgvector. Three lists, by meaning, by keywords and by ideas, are joined;
+> the best 4 pieces go to the AI with their file names. If nothing fits, the question is worded once more; if still nothing fits, no
+> document is used. If Gemini is down, keywords and ideas still work.
 
 **MCP servers we built.** Address of all five starts with `https://aeolus-planner-api.onrender.com`. (The old address
 `aeolus-api.onrender.com` answers only `/mcp`.) Transport: Streamable HTTP. Python 3.12, official MCP Python SDK. Bearer token, 30 minutes; without it 401.
@@ -102,9 +149,9 @@ meaning). Leave empty: contextual, late chunking, graph RAG, hybrid search, rera
 |---|---|---|---|
 | Sites and energy | `/mcp` | 14 | `list_sites`, `list_turbine_classes`, `create_site`, `get_site_resource`, `estimate_yield`, `search_docs`, `rank_sites`, `suggest_site_locations`, `check_location`, `suggest_site_changes`, `create_best_site`, `create_site_variant`, `merge_sites`, `propose_delete_site` |
 | Site graph | `/mcp/graph` | 4 | `graph_site_context`, `graph_find_layout_conflicts`, `graph_nearest_reference_sites`, `graph_run_cypher_readonly`. **Built, no graph server is connected online**; the tools say so |
-| Data lake | `/mcp/lakehouse` | 6 | `lake_list_tables`, `lake_table_history`, `lake_site_climatology`, `lake_rank_sites`, `lake_compare_versions`, `lake_query_readonly` |
+| Data lake | `/mcp/lakehouse` | 7 | `lake_list_tables`, `lake_table_history`, `lake_site_climatology`, `lake_rank_sites`, `lake_rank_sites_sql`, `lake_compare_versions`, `lake_query_readonly` |
 | Wind forecast | `/mcp/forecast` | 2 | `forecast_site_wind`, `forecast_expected_generation` |
-| Money | `/mcp/finance` | 3 | `finance_site_economics`, `finance_scenario`, `finance_sensitivity` |
+| Money | `/mcp/finance` | 5 | `finance_site_economics`, `finance_lcoe`, `finance_npv_irr`, `finance_scenario`, `finance_sensitivity` |
 
 > The five servers have no sums of their own. They call the same functions as the web app, so an assistant outside gets the same number as
 > a user on the screen. Only the site tools can create something, and none deletes a site by itself. Tested with MCP Inspector and
@@ -121,12 +168,12 @@ SciPy, scikit-learn.
 
 **Agent frameworks and orchestration**
 
-> LangGraph runs the report in five fixed steps: understand, technical, financial, compare, report. The chat is a team: a main agent
+> LangGraph runs the report with five specialists, always in the same order: wind resource, climate risk, technical, financial, reporting.
+> At most two of its steps use a language model; the others are plain code. The chat is a team: a main agent
 > chooses one to three of 8 specialists, at most 4 tool rounds. PydanticAI, OpenAI Agents SDK and smolagents do three small jobs and run on
 > our own computer, because the free server is too small.
 
-Tick: LangGraph, OpenAI Agents SDK, smolagents, Pydantic-AI. DSPy: a script exists but was not run, so leave it empty. No "climate risk
-agent" exists: storms and depth come from the sea search, in plain code.
+Tick: LangGraph, OpenAI Agents SDK, smolagents, Pydantic-AI. DSPy: a script exists but was not run, so leave it empty.
 
 **Fine-tuning:** No language model was fine-tuned. We trained three small models: the wind correction (30 US wind farms), the forecast of the
 country's use (grid log of 2024 and 2025) and the forecast for one company (110 meters).
@@ -141,7 +188,7 @@ country's use (grid log of 2024 and 2025) and the forecast for one company (110 
 **Guardrails**
 
 > Agent answers and comments with an unknown number are refused. The free chat is told to use only tool numbers, but has no such check. The AI
-> cannot delete. Free queries only read. The planner has seven rules, signed plans, a stop button and a decision log. Outside 4.1 to 7.3 m/s
+> cannot delete. A small Llama model looks for tricks in each question; if it finds one, stricter rules apply. Free queries only read. The planner has seven rules, signed plans, a stop button and a decision log. Outside 4.1 to 7.3 m/s
 > the wind correction warns. A user sees only their own sites.
 
 **Frontend AI builders:** tick only the ones that really were used. The team names Cursor, ChatGPT and Claude, and estimates that 60 to 70 % of the
@@ -150,10 +197,10 @@ screens began as AI drafts. The code itself cannot show this.
 **Workflow automation:** tick *LangGraph*. Add by hand: *GitHub Actions* (tests on each push, deployment, an alarm every 30 minutes, a sealed
 forecast each evening) and *Celery*. n8n: one workflow file is ready but was never switched on. No Zapier.
 
-**Local / on-device LLM:** none in the product. If a voice tool on a laptop made the voice of the video, write exactly that and no more:
+**Local / on-device LLM:** none online. A local one can be connected (`docs/LOCAL_AI.md`); no real one was tried. If a voice tool on a laptop made the voice of the video, write exactly that and no more:
 "A local voice model made the narration of our video. The product runs no local model."
 
-**AI development lifecycle:** no named framework. Own method: rules file (`backend/CLAUDE.md`), one design file, small numbered steps, tests, progress log.
+**AI development lifecycle:** own method; since 27 December also `AGENTS.md`, three Claude Skills and plans in the Spec Kit layout. Rules file (`backend/CLAUDE.md`), one design file, small numbered steps, tests, progress log.
 
 **/docs module:** Yes. https://aeolusai.vercel.app/docs
 
@@ -167,7 +214,7 @@ forecast each evening) and *Celery*. n8n: one workflow file is ready but was nev
 
 **Acquisition, tick:** Web scrapers, MCP servers, Bulk upload, Automated flows, API pull.
 
-> One reader of our own for the operator's public page. It checks the certificate and skips a row that does not add up. No Playwright.
+> One reader of our own for the operator's public page. It checks the certificate and skips a row that does not add up. Playwright only opens our own pages as a test.
 
 **Formats, tick:** JSON, CSV, XLSX, PDF (written, not read), Parquet, Markdown, HTML, Images. Add: NetCDF, HDF5, GeoJSON, GeoTIFF.
 
@@ -187,7 +234,7 @@ are marked and never teach the AI. Pydantic checks each request; the database ha
 > energy, cost, the plan and its rules. Four more models exist only in our lab and are not in the app: one learned from made-up data, one was no
 > better than a simple guess.
 
-**Delivery:** website in plain JavaScript on Vercel; FastAPI on Render with 90 endpoints; report as PDF, Markdown or JSON; answers in English or Bangla.
+**Delivery:** website in plain JavaScript on Vercel; FastAPI on Render with 92 endpoints; report as PDF, Markdown or JSON; answers in English or Bangla.
 
 **Orchestration, triggers, streaming**
 
@@ -221,7 +268,7 @@ gemini-embedding-001 (document search). Others only if a team member really used
 
 **Frameworks:** FastAPI, LangGraph, plain JavaScript (no React, no Next.js), Node.js for the page tests.
 
-**Context files:** `backend/CLAUDE.md`, `backend/docs/AEOLUS_Backend_Design_and_Handoff.md`, `backend/docs/PROGRESS.md`, `backend/rag_docs/`, `docs/EVIDENCE.md`,
+**Context files:** `AGENTS.md`, `backend/CLAUDE.md`, `backend/docs/AEOLUS_Backend_Design_and_Handoff.md`, `backend/docs/PROGRESS.md`, `backend/rag_docs/`, `docs/EVIDENCE.md`,
 `docs/OPERATIONS.md`, `docs/DEMO_SCRIPT.md`, `README.md`.
 
-**MCP usage:** five servers, 29 tools, addresses and rights as in part 3.
+**MCP usage:** five servers, 32 tools, addresses and rights as in part 3.

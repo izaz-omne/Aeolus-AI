@@ -7,6 +7,13 @@ from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 from app.schemas.ml import RangeCfOut
 from app.schemas.resource import DEMO_DISCLAIMER, MatchedReferenceOut
+from app.schemas.site_risk import (
+    AiExplanationOut,
+    ClimateRiskOut,
+    EnergyRangeOut,
+    WakeOut,
+    WindProfileOut,
+)
 from app.schemas.summary import SummaryLanguage
 
 MAX_QUESTION_LENGTH = 1000
@@ -23,10 +30,13 @@ AdvisorActionStatus = Literal["completed", "failed", "skipped"]
 ReportSectionKey = Literal[
     "site_overview",
     "wind_resource",
+    "climate_risk",
     "yield_comparison",
+    "energy_range",
     "financial",
     "forecast",
     "data_sources",
+    "provenance",
     "limitations",
     "disclaimer",
 ]
@@ -44,6 +54,9 @@ class FinancialAssumptionsOverride(BaseModel):
     discount_rate: float | None = Field(default=None, ge=0.0, le=1.0)
     project_life_years: int | None = Field(default=None, ge=1, le=40)
     degradation_per_year: float | None = Field(default=None, ge=0.0, le=0.05)
+    debt_share: float | None = Field(default=None, ge=0.0, le=0.95)
+    debt_interest: float | None = Field(default=None, ge=0.0, le=0.5)
+    debt_years: int | None = Field(default=None, ge=1, le=30)
 
 
 class FinancialAssumptions(BaseModel):
@@ -58,6 +71,9 @@ class FinancialAssumptions(BaseModel):
     discount_rate: float = Field(ge=0.0, le=1.0)
     project_life_years: int = Field(ge=1, le=40)
     degradation_per_year: float = Field(ge=0.0, le=0.05)
+    debt_share: float = Field(default=0.0, ge=0.0, le=0.95)
+    debt_interest: float = Field(default=0.0, ge=0.0, le=0.5)
+    debt_years: int = Field(default=12, ge=1, le=30)
 
 
 class FinancialScenarioOut(BaseModel):
@@ -68,6 +84,11 @@ class FinancialScenarioOut(BaseModel):
     # the cash flows have no IRR in the search range; `irr_note` then says why. Never guessed.
     irr: float | None = None
     irr_note: str | None = None
+    # Debt service cover ratio: money left after running costs / loan payment of that year. Banks
+    # usually want about 1.3 or more in the worst year. `None` without a loan or without energy.
+    dscr_min: float | None = None
+    dscr_average: float | None = None
+    dscr_note: str | None = None
     scenario_label: str
 
 
@@ -187,7 +208,12 @@ class AdvisorSiteOut(BaseModel):
     site_id: uuid.UUID
     name: str
     extrapolating: bool
+    wind: WindProfileOut | None = None
+    climate: ClimateRiskOut | None = None
     technical: AdvisorTechnicalOut
+    wake: WakeOut | None = None
+    energy_range: EnergyRangeOut | None = None
+    ai_explanation: AiExplanationOut | None = None
     financial: AdvisorFinancialOut | None = None
 
 

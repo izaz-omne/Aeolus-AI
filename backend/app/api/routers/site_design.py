@@ -11,6 +11,7 @@ from typing import Annotated
 from fastapi import APIRouter, Query, status
 
 from app.api.deps import CurrentUser, DbSession
+from app.schemas.area import AreaCheckOut, AreaIn
 from app.schemas.site_design import (
     ApplyOut,
     ApplyProposalIn,
@@ -26,6 +27,7 @@ from app.schemas.site_design import (
     SuggestionsOut,
     VariantIn,
 )
+from app.services import area_service
 from app.services import site_design_service as design
 
 router = APIRouter(prefix="/site-design", tags=["site design"])
@@ -67,6 +69,16 @@ def check(
     lon: Annotated[float | None, Query(ge=-180, le=180, allow_inf_nan=False)] = None,
 ) -> LocationCheckOut:
     return design.check_location(db, user, near=near, lat=lat, lon=lon)
+
+
+@router.post(
+    "/area-check",
+    response_model=AreaCheckOut,
+    summary="Check an area drawn as GeoJSON: shape, size, sea, wind and storms (nothing is saved)",
+    responses={**_401, **_422},
+)
+def area_check(body: AreaIn, user: CurrentUser) -> AreaCheckOut:
+    return area_service.check_area(body)
 
 
 @router.get(

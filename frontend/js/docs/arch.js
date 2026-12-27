@@ -22,7 +22,7 @@ export const PARTS = {
   auth: ['Sign-in and limits', 'Argon2, JWT, slowapi', 'Passwords are scrambled. A sign-in lasts 30 minutes. A visitor can ask the AI 20 times a minute.', 'backend/app/core/security.py', ['Privacy & compliance', 'Guardrails, safety & privacy']],
   mcp: ['Door for AI assistants', '5 MCP servers, Streamable HTTP', 'Sites, map graph, data lake, forecast and money. The database tools only read.', 'backend/app/mcp_server.py and app/mcp_servers/', ['MCP servers we built', 'MCP servers for data access', 'MCP tools exposed', 'MCP permissions', 'MCP transports used']],
   agents: ['AI agent team', 'Groq language models', 'A main agent picks one to three specialists. They ask our tools for real numbers and then answer.', 'backend/app/services/chat_agents.py', ['Agent frameworks & orchestration', 'LLMs / Models used']],
-  advisor: ['AI report writer', 'LangGraph', 'Five fixed steps: understand, energy, money, compare, write.', 'backend/app/services/advisor_service.py', ['Agentic frameworks used', 'Orchestration details']],
+  advisor: ['AI report writer', 'LangGraph', 'Five specialists, always in this order: wind, climate, technical, financial, reporting.', 'backend/app/services/advisor_service.py', ['Agentic frameworks used', 'Orchestration details']],
   sums: ['Energy calculation', 'Python, Weibull wind curve', 'Wind and turbine give the energy of a year. This is the careful number.', 'backend/app/physics/', ['Non-AI analytics']],
   fix: ['AI correction', 'Trained on 30 US wind farms', 'Turns the careful number into an upper estimate with its usual error.', 'backend/app/services/ml_service.py', ['AI and analytics methods', 'AI details', 'Embeddings / model serving']],
   money: ['Cost and profit', 'Python', 'Cost per unit, value today, yearly return and nine what-if cases.', 'backend/app/services/financial_service.py', ['Non-AI analytics']],
@@ -78,13 +78,13 @@ export const PARTS = {
   foai: ['Hand over', 'OpenAI Agents SDK', 'A first agent hands the question to a specialist. Runs on Groq, nothing goes to OpenAI.', 'backend/app/agents/handoff_agent.py', ['Agentic frameworks used'], 'local'],
   fsmol: ['Explain a fault', 'smolagents', 'Explains the fault practice lab in simple words.', 'backend/app/agents/anomaly_agent.py', ['Agentic frameworks used'], 'local'],
   fdspy: ['Better prompts', 'DSPy', 'A script that tries better prompts and keeps one only if it scores higher on unseen sites. Not run yet.', 'backend/scripts/optimize_summary.py', ['Fine-tuning / adaptation', 'Evaluation & quality measurement'], 'ready'],
-  s1: ['1. Understand', 'Language model', 'Which sites, which turbine, which question?', 'backend/app/services/advisor_service.py', ['Prompt strategy']],
-  s2: ['2. Energy', 'Plain code', 'Careful number and AI number for each site.', 'backend/app/services/yield_service.py', ['Non-AI analytics']],
-  s3: ['3. Money', 'Plain code', 'Cost per unit, value today and return. The deep version adds nine what-if cases.', 'backend/app/services/financial_service.py', ['Non-AI analytics']],
-  s4: ['4. Compare', 'Plain code', 'Ranks the sites and puts them beside 40 reference places.', 'backend/app/services/advisor_insight.py', ['Non-AI analytics']],
-  s5: ['5. Write', 'Language model', 'Writes the report in English or Bangla, only from the results above.', 'backend/app/reports/advisor_report.py', ['Insights delivery', 'Prompt usage']],
-  docs10: ['Our 10 documents', 'Markdown', 'How we calculate, where data comes from, what we do not know.', 'backend/rag_docs/', ['RAG architecture details', 'Formats handled']],
-  near: ['Closest 4 pieces', 'Cosine distance', 'The question also becomes numbers. The four nearest pieces are taken.', 'backend/app/services/rag_service.py', ['RAG techniques used', 'Retrieval & RAG techniques']],
+  s1: ['1. Wind resource', 'Language model, then plain code', 'AI reads which sites are meant. Code gives their wind by season.', 'backend/app/services/advisor_service.py', ['Prompt strategy']],
+  s2: ['2. Climate risk', 'Plain code', 'Counts storms since 1980 near the site, and gives depth and coast.', 'backend/app/services/site_risk_service.py', ['Non-AI analytics']],
+  s3: ['3. Technical', 'Plain code', 'Careful and AI energy, losses between turbines, and the energy of a bad year (P90).', 'backend/app/services/site_risk_service.py', ['Non-AI analytics']],
+  s4: ['4. Financial', 'Plain code', 'Cost per unit, value today, return and loan cover. Then the sites are ranked.', 'backend/app/services/financial_service.py', ['Non-AI analytics']],
+  s5: ['5. Reporting', 'Language model', 'Writes the report in English or Bangla, only from the results above.', 'backend/app/reports/advisor_report.py', ['Insights delivery', 'Prompt usage']],
+  docs10: ['Our 11 documents', 'Markdown', 'How we calculate, where data comes from, what we do not know.', 'backend/rag_docs/', ['RAG architecture details', 'Formats handled']],
+  near: ['Best 4 pieces', 'Meaning, keywords and ideas', 'Three searches are joined into one list, and the best four pieces are taken.', 'backend/app/services/rag_service.py', ['RAG techniques used', 'Retrieval & RAG techniques']],
   cite: ['Answer with its source', 'Groq', 'The AI answers from these pieces and shows which document they came from. If the search is down, the chat still works without it.', 'backend/app/services/chat_service.py', ['RAG techniques used', 'Insights delivery']],
   push: ['Code is saved', 'GitHub, branch main', 'A push to the branch main starts the check and the new version.', '.github/workflows/deploy-api.yml', ['Deployment method', 'Scheduling / triggers']],
   vercel: ['Screens', 'Vercel', 'Hosts the web pages.', 'frontend/vercel.json', ['Deployment method', 'Publish local environment to internet']],
@@ -134,8 +134,8 @@ export const VIEWS = [
     ['Steps behind', ['n1', 'n2', 'n5', 'n6', 'n7', 'n8', 'redis', 'planner', 'vec']], ['Data', ['files', 'pg', 'meteo', 'plantlog', 'docs10']], ['Answer', ['stream']]]],
   ['agents', 'AI agents', 'What happens after a question. The AI chooses and explains. The numbers come from code.', [
     ['Ask', ['ask']], ['Choose', ['router', 'groq', 'gemini']], ['Specialists', ['asite', 'adesign', 'arank', 'afin', 'agrid', 'adocs', 'anav', 'agen']], ['Real numbers', ['tools', 'search', 'sums', 'money', 'planner', 'rag']], ['Answer', ['stream']], ['Other agents', ['advisor', 'fpyd', 'foai', 'fsmol', 'fdspy', 'guard']]]],
-  ['report', 'AI report', 'Five fixed steps. Only the first and the last use a language model.', [
-    ['Ask', ['ask']], ['Understand', ['groq', 's1']], ['Calculate', ['s2', 's3', 's4', 'fix', 'money', 'files']], ['Write', ['s5']], ['Check', ['guard']], ['Receive', ['report', 'robot']]]],
+  ['report', 'AI report', 'Five specialists, one after the other. Only the first and the last use a language model.', [
+    ['Ask', ['ask']], ['Wind', ['groq', 's1']], ['Calculate', ['s2', 's3', 's4', 'fix', 'money', 'files']], ['Write', ['s5']], ['Check', ['guard']], ['Receive', ['report', 'robot']]]],
   ['docs', 'Document search', 'How the AI answers from our own documents (called RAG).', [
     ['Our texts', ['docs10', 'rdoc']], ['Meaning as numbers', ['gemini', 'vec']], ['A question', ['ask']], ['Find', ['near']], ['Answer', ['cite', 'stream']]]],
   ['live', 'Live and automatic', 'What starts work: a person, a clock, or new code.', [

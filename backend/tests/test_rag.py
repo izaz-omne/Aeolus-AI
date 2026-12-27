@@ -63,7 +63,7 @@ def gemini_key(monkeypatch):
 def test_rag_docs_present_and_cover_traps_and_caveats():
     docs_dir = rag_service.DEFAULT_RAG_DOCS_DIR
     files = sorted(docs_dir.glob("*.md"))
-    assert 8 <= len(files) <= 10
+    assert 8 <= len(files) <= 12
     for path in files:
         assert path.read_text(encoding="utf-8").strip()
 

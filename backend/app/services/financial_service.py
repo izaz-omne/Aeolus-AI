@@ -13,7 +13,8 @@ Formulas (all monetary amounts in BDT, energy in MWh, capacity in MW):
     NPV  = - Capex + sum_{t=1..N} (Revenue_t - Opex_t) / (1 + r)^t
     LCOE = ( Capex + sum_{t=1..N} Opex_t / (1 + r)^t ) / ( sum_{t=1..N} E_t / (1 + r)^t )
 
-DSCR is intentionally excluded. IRR is computed by bisection (`irr_from_cashflows`).
+DSCR_t = (Revenue_t - Opex_t) / yearly loan payment, for a loan with equal payments; the loan is an
+assumption like the prices. IRR is computed by bisection (`irr_from_cashflows`).
 """
 
 import json
@@ -52,6 +53,9 @@ def load_default_assumptions() -> FinancialAssumptions:
         discount_rate=raw["discount_rate"],
         project_life_years=raw["project_life_years"],
         degradation_per_year=raw["degradation_per_year"],
+        debt_share=raw["debt_share"],
+        debt_interest=raw["debt_interest"],
+        debt_years=raw["debt_years"],
     )
 
 
@@ -117,6 +121,24 @@ def irr_from_cashflows(cashflows: list[float]) -> float | None:
     return (low + high) / 2.0
 
 
+def debt_cover(
+    cashflows: list[float], capex: float, assumptions: FinancialAssumptions
+) -> tuple[float | None, float | None, str | None]:
+    """Worst and average DSCR for a loan with equal yearly payments, or `None` with the reason.
+
+    `cashflows[t]` is revenue minus running costs of year t; year 0 is the building cost.
+    """
+    loan, i, n = capex * assumptions.debt_share, assumptions.debt_interest, assumptions.debt_years
+    years = cashflows[1 : n + 1]
+    if loan <= 0.0:
+        return None, None, "No loan in these assumptions."
+    if len(years) < n:
+        return None, None, "The loan runs longer than the plant."
+    payment = loan / n if i == 0.0 else loan * i / (1.0 - (1.0 + i) ** -n)
+    ratios = [cash / payment for cash in years]
+    return round(min(ratios), 3), round(sum(ratios) / n, 3), None
+
+
 def _clean_money(value: float) -> float:
     rounded = round(value, 2)
     return 0.0 if rounded == 0.0 else rounded
@@ -159,6 +181,7 @@ def compute_scenario_financials(
             lcoe_note=ZERO_AEP_LCOE_NOTE,
             irr=None,
             irr_note=IRR_ZERO_AEP_NOTE,
+            dscr_note="No energy, so there is no money to pay a loan.",
             scenario_label=scenario_label,
         )
 
@@ -181,12 +204,16 @@ def compute_scenario_financials(
     npv_bdt = _clean_money(-capex + pv_net_cashflow)
     lcoe_bdt_per_mwh = _clean_money((capex + pv_opex) / pv_energy)
     irr = irr_from_cashflows(cashflows)
+    dscr_min, dscr_average, dscr_note = debt_cover(cashflows, capex, assumptions)
     return FinancialScenarioOut(
         lcoe_bdt_per_mwh=lcoe_bdt_per_mwh,
         npv_bdt=npv_bdt,
         lcoe_note=None,
         irr=None if irr is None else round(irr, 6),
         irr_note=IRR_NO_SOLUTION_NOTE if irr is None else None,
+        dscr_min=dscr_min,
+        dscr_average=dscr_average,
+        dscr_note=dscr_note,
         scenario_label=scenario_label,
     )
 

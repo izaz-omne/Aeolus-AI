@@ -16,6 +16,11 @@ lake is missing. Missing pieces return typed errors (`GRAPH_UNAVAILABLE`, `LAKE_
 | smolagents `ToolCallingAgent` | `app/agents/anomaly_agent.py`, `POST /api/v1/anomaly-lab/explain` | scripted fake model; no `CodeAgent` (grep test) |
 | DSPy (offline) | `scripts/optimize_summary.py`, `app/agents/summary_metric.py`, optional `SUMMARY_PROMPT_FILE` | metric unit-tested; **optimizer itself not run** (needs your Groq key + DB) |
 | `GET /health/components` | graph and lake state (`ok`, `down`, `not_configured`) | test |
+| Wind, climate and range for the advisor | `app/physics/wake.py`, `app/services/site_risk_service.py`, `GET /sites/{id}/risk` | sums by hand, leave-one-out R2 computed twice, API tests |
+| Area check (GeoJSON) | `app/services/area_service.py`, `POST /site-design/area-check` | crossing lines, open rings, foreign waters |
+| Better document search | `app/services/rag_service.py`: meaning, keywords and concepts joined; context sentences; self-check | tests with fixed vectors, tried with the real models |
+| Trick check | `app/services/chat_guard.py`, Llama Prompt Guard 2 at Groq | failure does not stop the chat; tried with 12 sentences |
+| AI on your own computer | `app/services/local_llm.py`, `docs/LOCAL_AI.md` | stand-in server; **no real local model yet** |
 | n8n workflow | `docs/n8n/`, `docs/N8N_GUIDE.md` | JSON validated; **not executed** (needs your n8n and Telegram bot) |
 
 ## MCP servers (5 built, all Streamable HTTP, Python MCP SDK `MCPServer`, Bearer JWT)
@@ -24,9 +29,9 @@ lake is missing. Missing pieces return typed errors (`GRAPH_UNAVAILABLE`, `LAKE_
 |---|---|
 | `/mcp` | list_sites, list_turbine_classes, create_site, get_site_resource, estimate_yield, search_docs, rank_sites, and seven site-design tools (14, see `api/site-design.md`) |
 | `/mcp/graph` | graph_site_context, graph_find_layout_conflicts, graph_nearest_reference_sites, graph_run_cypher_readonly (4) |
-| `/mcp/lakehouse` | lake_list_tables, lake_table_history, lake_site_climatology, lake_rank_sites, lake_compare_versions, lake_query_readonly (6) |
+| `/mcp/lakehouse` | lake_list_tables, lake_table_history, lake_site_climatology, lake_rank_sites, lake_rank_sites_sql (the same under a second name), lake_compare_versions, lake_query_readonly (7) |
 | `/mcp/forecast` | forecast_site_wind, forecast_expected_generation (2) |
-| `/mcp/finance` | finance_site_economics, finance_scenario, finance_sensitivity (3) |
+| `/mcp/finance` | finance_site_economics, finance_lcoe, finance_npv_irr, finance_scenario, finance_sensitivity (5) |
 
 All tools are read-only (`finance_*`, `forecast_*`, `lake_*`, `graph_*`), call the same service layer as
 the REST API, and never touch the database directly except through that layer.
@@ -51,7 +56,7 @@ the REST API, and never touch the database directly except through that layer.
   `scripts/build_lake.py`.
 - The anomaly lab simulates one turbine; slow drifts are only partly detected, by design shown in
   its precision/recall.
-- No local LLM and no semantic/contextual chunking: RAG chunking is heading-aware with overlap.
+- A local model can be connected, but none was tried. Chunks follow headings; they are not cut by meaning.
 
 ## Agent frameworks: what is and is not proven
 

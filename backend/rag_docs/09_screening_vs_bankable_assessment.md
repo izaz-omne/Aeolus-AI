@@ -5,8 +5,9 @@ AEOLUS is explicitly designed as a **pre-feasibility screening tool** (`demo scr
 ## What AEOLUS Includes (Screening Level)
 
 - Coarse-grid ERA5 reanalysis Weibull parameters matched by nearest neighbor (`distance_m` may be tens of kilometers for custom user coordinates).
-- Idealized manufacturer-style cubic power curves (`g36`, `g45`, `g62`) with air-density scaling, without site-specific wake loss modeling, terrain speedup/roughness modeling, electrical losses, or availability downtime.
+- Idealized manufacturer-style cubic power curves (`g36`, `g45`, `g62`) with air-density scaling, without terrain speedup/roughness modeling, electrical losses, or availability downtime.
 - A 30-farm US empirical bias correction (`ml_correction.json`) intended only as an upper-range sensitivity check (`loo_mae_cf = 0.0619`).
+- In the AI advisor's report only: losses between turbines (Jensen wake model), storm risk, P50/P75/P90 and DSCR, all as rough estimates (see `11_storms_losses_and_range.md`). The main dashboard numbers do not include wake losses.
 
 ## What a Bankable Assessment Requires
 

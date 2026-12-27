@@ -38,10 +38,13 @@ const SAMPLE_ASSUMPTIONS = {
   discount_rate: 0.1,
   project_life_years: 20,
   degradation_per_year: 0.005,
+  debt_share: 0.7,
+  debt_interest: 0.09,
+  debt_years: 12,
 };
 
-test('ASSUMPTION_FIELDS defines all 7 documented financial assumptions', () => {
-  assert.equal(ASSUMPTION_FIELDS.length, 7);
+test('ASSUMPTION_FIELDS defines all 10 financial assumptions', () => {
+  assert.equal(ASSUMPTION_FIELDS.length, 10);
   const keys = ASSUMPTION_FIELDS.map((f) => f.key);
   assert.deepEqual(keys, Object.keys(SAMPLE_ASSUMPTIONS));
 });

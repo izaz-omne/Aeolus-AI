@@ -167,7 +167,7 @@ def test_discount_rate_zero_undiscounted_exact():
     assert out.ml.lcoe_bdt_per_mwh == 4_333.33
 
 
-def test_capacity_mw_derivation_and_no_dscr():
+def test_capacity_mw_derivation_and_dscr_names_its_loan():
     assert financial_service.compute_capacity_mw(10, 3600.0) == 36.0
     assert financial_service.compute_capacity_mw(0, 3600.0) == 0.0
 
@@ -177,9 +177,30 @@ def test_capacity_mw_derivation_and_no_dscr():
         n_turbines=10,
         rated_power_kw=3600.0,
     )
-    dumped = out.model_dump(mode="json")
-    serialized = str(dumped).lower()
-    assert "dscr" not in serialized
+    a = out.assumptions
+    assert (a.debt_share, a.debt_interest, a.debt_years) == (0.7, 0.09, 12)
+    # by hand: 36 MW x 180 M x 0.7 as a loan, paid back in 12 equal years at 9 %
+    payment = 36 * 180e6 * 0.7 * 0.09 / (1 - 1.09**-12)
+    first = 50_000 * 12_000 - 36 * 4.5e6
+    last = 50_000 * 0.995**11 * 12_000 - 36 * 4.5e6
+    assert out.physics.dscr_min == pytest.approx(last / payment, abs=1e-3)
+    assert last / payment < out.physics.dscr_average < first / payment
+    assert out.ml.dscr_min > out.physics.dscr_min
+
+
+def test_dscr_is_empty_with_a_reason():
+    def run(aep=50_000.0, **changes):
+        return financial_service.evaluate_site_financials(
+            physics_aep_mwh=aep,
+            ml_aep_mwh=aep,
+            n_turbines=10,
+            rated_power_kw=3600.0,
+            overrides=financial_service.FinancialAssumptionsOverride(**changes),
+        ).physics
+
+    for out in (run(debt_share=0.0), run(debt_years=30), run(aep=0.0)):
+        assert out.dscr_min is None and out.dscr_average is None and out.dscr_note
+    assert run(debt_interest=0.0).dscr_min > run().dscr_min
 
 
 # --- IRR (pure-Python bisection) -----------------------------------------------------

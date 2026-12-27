@@ -32,6 +32,8 @@ os.environ["ADMIN_EMAIL"] = ""  # never bootstrap an admin from the developer's 
 os.environ["ADMIN_PASSWORD"] = ""
 os.environ["LOGIN_RATE_LIMIT"] = "5/minute"
 os.environ["GROQ_API_KEY"] = ""  # tests never call the real Groq API
+os.environ["PROMPT_GUARD"] = "false"  # tests/test_chat_guard.py turns it on
+os.environ["LOCAL_LLM_URL"] = ""
 os.environ["GEMINI_API_KEY"] = ""  # tests never call the real Gemini API
 
 from app.core.config import get_settings  # noqa: E402

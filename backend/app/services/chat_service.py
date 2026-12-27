@@ -40,6 +40,7 @@ from app.services import (
     ranking_service,
     resource_service,
     site_service,
+    token_use,
     turbine_service,
     what_if_service,
     yield_service,
@@ -60,6 +61,7 @@ ALL_MODELS_FAILED_MESSAGE = "All AI models are unavailable right now. Try again 
 INTERRUPTED_TEXT_NOTICE = "\n\n[Response interrupted before completion. Please try again.]"
 
 MAX_TOOL_ROUNDS = 4
+MAX_ANSWER_TOKENS = 3000  # thinking included; a usual answer needs 100 to 700
 # When every model is rate limited, the stream waits (and tells the app) up to this long in total.
 MAX_RATE_LIMIT_WAIT_SECONDS = 30.0
 
@@ -676,6 +678,19 @@ TOOL_ERROR_HINT = (
 )
 
 
+def _short_json(value: Any) -> str:
+    """A tool result with the same facts in fewer tokens: no spaces, no digits beyond the sixth."""
+
+    def short(v: Any) -> Any:
+        if isinstance(v, float) and math.isfinite(v):
+            return float(f"{v:.6g}")
+        if isinstance(v, dict):
+            return {k: short(x) for k, x in v.items()}
+        return [short(x) for x in v] if isinstance(v, (list, tuple)) else v
+
+    return json.dumps(short(value), separators=(",", ":"), ensure_ascii=False)
+
+
 def _build_tool_messages(
     content_parts: list[str],
     pending_tool_calls: dict[int, dict[str, str]],
@@ -701,7 +716,7 @@ def _build_tool_messages(
         {
             "role": "tool",
             "tool_call_id": call_id,
-            "content": json.dumps(
+            "content": _short_json(
                 {**result, "instruction": TOOL_ERROR_HINT} if "error" in result else result
             ),
         }
@@ -723,6 +738,7 @@ def _completion_kwargs(
         "messages": messages,
         "stream": True,
         "temperature": 0.2,  # answers report tool results: precise beats creative
+        "max_completion_tokens": MAX_ANSWER_TOKENS,
     }
     tools = CHAT_TOOLS if tools is None else tools
     if allow_tools and tools:
@@ -975,20 +991,6 @@ def open_chat_text_stream(
     return gen()
 
 
-def _log_prompt_cache(usage: Any) -> None:
-    """How much of the question Groq did not have to read again.
-
-    Groq reuses the start of a prompt it has seen shortly before. That is why the fixed rules
-    come first in every request, and the changing parts (site, documents, question) after them.
-    When we tried it on 27 December 2026, Groq reported no reuse; this log shows if that changes.
-    """
-    prompt = getattr(usage, "prompt_tokens", None)
-    if isinstance(prompt, int):
-        details = getattr(usage, "prompt_tokens_details", None)
-        cached = getattr(details, "cached_tokens", None) or 0
-        logger.info("prompt cache", extra={"prompt_tokens": prompt, "cached_tokens": cached})
-
-
 def _sse_chunk_events(
     chunk: Any,
     content_parts: list[str],
@@ -1000,7 +1002,7 @@ def _sse_chunk_events(
     x_error = getattr(x_groq, "error", None) if x_groq is not None else None
     if x_error and not answer_started:
         raise _RetryableStreamError(str(x_error))
-    _log_prompt_cache(getattr(x_groq, "usage", None) or getattr(chunk, "usage", None))
+    token_use.add("answer", getattr(x_groq, "usage", None) or getattr(chunk, "usage", None))
     if getattr(chunk, "choices", None) and getattr(chunk.choices[0].delta, "content", None):
         answer_started = True
     events = list(chunk_events(chunk))
@@ -1041,6 +1043,7 @@ def _reword_question(question: str) -> str | None:
             timeout=8.0,
             **extra,
         )
+        token_use.add("reword", getattr(answer, "usage", None))
         text = (answer.choices[0].message.content or "").strip().splitlines()
     except Exception as exc:
         logger.warning("Question was not reworded: %s", type(exc).__name__)
@@ -1079,6 +1082,8 @@ async def open_chat_sse_stream(
         answer_started = False
         site_changed = False
 
+        tally = token_use.start()
+
         try:
             yield agent_event("routing")
             history = chat_agents.recent_messages(body.messages)
@@ -1116,7 +1121,7 @@ async def open_chat_sse_stream(
                     if part
                 ),
             )
-            names = set(plan.tool_names)
+            names = chat_agents.needed_tools(plan, history)
             tools = [t for t in CHAT_TOOLS if t["function"]["name"] in names]
 
             while True:
@@ -1190,8 +1195,11 @@ async def open_chat_sse_stream(
                             "endpoint": "chat/stream",
                             "agents": [a.id for a in plan.agents],
                             "routed_by": plan.routed_by,
+                            **{f"tokens_{k}": v for k, v in tally.as_dict().items()},
                         },
                     )
+                    if tally.calls:
+                        yield agent_event("tokens", **tally.as_dict())
                     break
 
                 tool_results: list[tuple[str, dict[str, Any]]] = []

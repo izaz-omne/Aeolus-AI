@@ -70,8 +70,8 @@ def predict_ml_correction(
     model = artifact if artifact is not None else load_ml_correction()
     factor = math.exp(model.intercept + model.coefficient * mean_ws_ms)
     corrected_cf = min(1.0, max(0.0, physics_cf * factor))
-    range_cf_low = max(0.0, corrected_cf - model.loo_mae_cf)
-    range_cf_high = min(1.0, corrected_cf + model.loo_mae_cf)
+    range_cf_low = max(0.0, corrected_cf - model.range_half_cf)
+    range_cf_high = min(1.0, corrected_cf + model.range_half_cf)
     extrapolating = mean_ws_ms < model.training_ws_min_ms or mean_ws_ms > model.training_ws_max_ms
     return MLCorrectionPrediction(
         physics_cf=physics_cf,

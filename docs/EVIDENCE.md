@@ -34,8 +34,10 @@ of this repository.
 | Corrected by these nine, the Cox's Bazar plant gets 15.1 % (6.4 to 21.8); 16.4 % was real | `backend/app/services/mast_service.py`; the plant is not used in the correction | One plant. With the wind of many years, as the app does, 12.1 % (5.0 to 17.9) |
 | Each day of the plant has a range of ± 6.3 points; the real value was inside on 76 % of 168 days (80 % wanted) | Width from the taught months only: `plant_test.py` | One plant |
 | The range of tomorrow's use holds 80 % of the hours on 340 days | Its width comes from the last 28 days: `band_width()` and `band_check()` in `demand_service.py` | It does not change the plans |
-| The range from the US farms is too narrow | 17 of 30 farms inside; ± 10.5 points instead of 6.2 would be needed for 8 of 10: `correction_check()` | |
+| The range of the AI holds 8 of 10 US farms | ± 10.5 points: 24 of 30 farms inside, each judged without itself: `correction_check()`. Until 27 December 2026 it was ± 6.2 and held 17 of 30 | US farms on land. The one plant in Bangladesh is inside |
 | Six months ahead: 6.4 % off in 2026, "same month last year" 7.5 | Chosen on 2024 and 2025, tested once on 2026: `backend/app/services/month_service.py`, `backend/tests/test_months.py` | 12 months only. **The range failed: 28 % inside, not 80.** It now looks at the last 12 months (38 % in the same test) |
+| The chat reads 22 % fewer tokens: 38,042 before, 29,637 after, for ten usual questions | Counted by Groq, two runs each: `backend/scripts/token_report.py`; the same tools were used and no answer failed | Our own ten questions, 27 December 2026 |
+| The pitch, both demos and the proof work when the server is away | Saved copy, looked at with the server switched off: `frontend/js/docs/saved.js`, `frontend/tests/saved-copy.test.mjs` | A copy with its date. Not the app with your own sites |
 | Attacks: 27 of our own, one gap found and closed | `backend/tests/test_attacks.py` | Not an outside test |
 | Load: 100 visitors at the same time, no error, 95 % within 1.8 s; on a server as small as the free one 20 visitors, 95 % within 2.1 s | `backend/scripts/load_test.py`, 27 December 2026 | On our own computer. The public server was not loaded |
 

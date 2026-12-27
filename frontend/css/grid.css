@@ -213,3 +213,4 @@
   .site-pin svg{width:24px;height:24px}.site-pin span{top:calc(100% + 2px);left:50%;transform:translateX(-50%);max-width:84px;padding:1px 5px;font-size:10px}
 }
 .ahead{display:block;width:100%;height:auto}.ahead text{font-size:9.5px;fill:var(--text2)}.ahead .v{fill:var(--text)}.ahead .was{fill:var(--line2)}.ahead .soon{fill:var(--forecast);opacity:.6}.ahead .range{fill:none;stroke:var(--text);stroke-width:1.2}.ahead circle{fill:var(--ok)}
+.saved-bar { padding: 9px 20px; text-align: center; background: #fff4e5; color: #4a2c00; font-size: 14px; }

@@ -83,7 +83,7 @@ function check(el, { live }) {
     <rect class="rail" x="${X(0)}" y="112" width="${X(max) - X(0)}" height="38" rx="4"/><rect class="ours" x="${X(o.lowPct)}" y="112" width="${X(o.highPct) - X(o.lowPct)}" height="38" rx="4"/><line class="mid" x1="${X(o.aiPct)}" x2="${X(o.aiPct)}" y1="100" y2="162"/><text class="mid" x="${X(o.aiPct)}" y="90" text-anchor="middle">${small ? 'Ours' : 'Aeolus AI'}: ${o.aiPct} %</text>
     ${tick(c.realPct, 62, `Real: ${c.realPct} %`, 'real', 'end')}${small ? tick(c.expectedPct, 26, `Owner: ${c.expectedPct} %`, 'plan', 'end') : tick(c.expectedPct, 62, `Owner: ${c.expectedPct} %`, 'plan', 'start')}
     ${[0, 10, 20, 30].map(v => `<text x="${X(v)}" y="184" text-anchor="middle">${v} %</text>`).join('')}<text x="${X(0)}" y="222">Share of full power, average over a year</text></svg>
-    <figcaption>Blue band: the usual error of our AI, ${o.lowPct.toFixed(1)} to ${o.highPct.toFixed(1)} %. It is wide, and the owner's figure also fits at its top. Physics alone gives ${o.physicsPct} %. The AI learned from US wind farms and never saw this plant.</figcaption></figure>`;
+    <figcaption>Blue band: the range of our AI. It held 8 of 10 US farms. Here it is ${o.lowPct.toFixed(1)} to ${o.highPct.toFixed(1)} %. It is wide, so the owner's figure fits in it too. Physics alone gives ${o.physicsPct} %. The AI learned from US wind farms and never saw this plant.</figcaption></figure>`;
 }
 
 function error(el, { live }) {

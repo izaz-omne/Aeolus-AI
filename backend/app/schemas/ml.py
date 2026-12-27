@@ -18,6 +18,7 @@ class MLCorrectionArtifact(BaseModel):
     trained_on: int
     total_reference_sites: int
     loo_mae_cf: float
+    range_half_cf: float  # half the range: held 8 of 10 farms, each left out once
     physics_mae_cf: float
     training_ws_min_ms: float
     training_ws_max_ms: float

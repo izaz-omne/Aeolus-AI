@@ -22,8 +22,8 @@ for (const [name, label, draw, needs] of [...PITCH, ...PITCH_WIND, ...PITCH_MORE
 const big = (value, label) => `<div><b>${value}</b><span>${label}</span></div>`;
 
 const initials = name => name.trim().split(/\s+/).map(w => [...w][0]).slice(0, 2).join('').toUpperCase();
-register('team', 'Team cards', (el, { doc, photos }) => {
-  if (!doc.team.length) { el.innerHTML = '<p class="wait">The team has not been added yet.</p>'; return; }
+register('team', 'Team cards', (el, { doc, photos, savedCopy }) => {
+  if (!doc.team.length) { el.innerHTML = `<p class="wait">${savedCopy ? 'The team is shown here when our server is back.' : 'The team has not been added yet.'}</p>`; return; }
   el.innerHTML = `${doc.teamName ? `<p class="team-name">${esc(doc.teamName)}</p>` : ''}<ul class="team">${doc.team.map(m => `<li>${photos[m.photoId] ? `<img src="${esc(photos[m.photoId])}" alt="" width="400" height="400">` : `<span class="ini" aria-hidden="true">${esc(initials(m.name))}</span>`}<b>${esc(m.name)}</b><span>${esc(m.role)}</span>${m.org ? `<span class="org">${esc(m.org)}</span>` : ''}${m.work ? `<small>${esc(m.work)}</small>` : ''}${m.email ? `<a href="mailto:${esc(m.email)}">${esc(m.email)}</a>` : ''}</li>`).join('')}</ul>`;
 });
 

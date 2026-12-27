@@ -4,6 +4,7 @@
  * Fed by the `agent` frames of POST /api/v1/chat/stream (backend: app/services/chat_agents.py):
  * routing | plan {agents:[{id,label}], routed_by} | step_start {id, agent, label}
  * | step_end {id, ok} | waiting {seconds} | guard {score}
+ * | tokens {calls, read, written, reused}
  *
  * `reduceTrace` is pure (tested in tests/agent-trace.test.mjs); `mountTrace` draws it.
  */
@@ -55,6 +56,10 @@ export function reduceTrace(state, frame) {
       };
     case 'waiting':
       return { ...state, phase: 'waiting', waitSeconds: Math.max(0, Number(frame.seconds) || 0) };
+    case 'tokens': {
+      const n = (v) => Math.max(0, Math.round(Number(v)) || 0);
+      return { ...state, tokens: { calls: n(frame.calls), read: n(frame.read), written: n(frame.written) } };
+    }
     case 'writing':
       return { ...state, phase: 'writing' };
     case 'finished':
@@ -91,6 +96,13 @@ export function traceHeadline(state) {
   }
 }
 
+/** What this answer cost, or '' when the server did not say. */
+export function tokenLine({ tokens: t }) {
+  if (!t) return '';
+  const n = (v) => v.toLocaleString('en-US');
+  return `${n(t.calls)} AI ${t.calls === 1 ? 'call' : 'calls'}: ${n(t.read)} tokens read, ${n(t.written)} written`;
+}
+
 const isActive = (phase) => ['routing', 'working', 'waiting', 'writing'].includes(phase);
 
 function injectStyles() {
@@ -118,6 +130,7 @@ function injectStyles() {
     .agt-steps{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:5px}
     .agt-steps li{display:flex;align-items:center;gap:7px;color:var(--text2)}
     .agt-steps .agt-ring{width:12px;height:12px}
+    .agt-cost{font-size:11px;color:var(--muted)}
     @keyframes agt-spin{to{transform:rotate(360deg)}}
     @keyframes agt-pulse{50%{opacity:.6}}
     @media (prefers-reduced-motion:reduce){.agt-ring,.agt.is-active .agt-title{animation:none}}
@@ -200,7 +213,10 @@ export function mountTrace(messageEl, { onChange } = {}) {
       );
       steps.append(li);
     });
-    body.replaceChildren(team, ...(state.steps.length ? [steps] : []));
+    const cost = document.createElement('div');
+    cost.className = 'agt-cost';
+    cost.textContent = tokenLine(state);
+    body.replaceChildren(team, ...(state.steps.length ? [steps] : []), ...(state.tokens ? [cost] : []));
     try { window.lucide?.createIcons?.(); } catch { /* icons are decorative */ }
     onChange?.();
   };

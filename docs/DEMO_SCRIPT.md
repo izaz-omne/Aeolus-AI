@@ -20,29 +20,29 @@ Twenty slides in 180 seconds is fast, so the words are few. More than a third of
 | 0:00 | 1 Background | "Bangladesh cut power on 246 of 340 days this year." |  |
 | 0:05 | 2 Why Wind | "Most of these cuts come after dark. Wind at sea still blows then." |  |
 | 0:10 | 3 Problem | "But our biggest wind plant makes 29 to 41 percent less than planned." |  |
-| 0:15 | 4, 5 and 6 | "So there are two questions before anyone builds: which place, and which hour?" | Press the arrow key after "builds" and after "place" |
-| 0:21 | 7 Product Demo | "The place. Our search compared 3,615 squares of sea. Does this one pay? Maybe. So measure first." | Press **Decision** at "Does this one pay" |
-| 0:29 | 8 and 9 | "Can you trust it? We checked it at a real plant and at nine measured sites, and we show a range." | Press the arrow key after "sites" |
-| **0:35** | 10 Demand Planner, **Usage** | "Now the hour. This is our grid today, from the operator's own log." *Before the first reading of the day, say:* "The line is our grid yesterday." | Press **Today, live**, then **1 Usage** |
-| 0:42 | **Forecast** | "This forecast was sealed last evening. Since then it has missed by ... percent. We also write down the next six months." *Read the number on the screen. No hour measured yet? Say: "Tonight the grid's own log will mark it."* No sealed day for today? Say: "Our first sealed forecast missed by 2.7 percent, 'same as yesterday' by 8. One day, not a proof." | Press **2 Forecast** |
-| 0:53 | **Plan** | "Now a day with power cuts, and 1,000 megawatts of virtual wind. A simulation. Charging, cooling and factories could move to better hours." | Press **23 September**, then **3 Plan** |
-| 1:03 | Plan | "Rules check the plan. Then a person decides, and it goes into a log. This one needs spare oil power." | Press **Approve this plan** |
-| 1:10 | Plan | "A false meter, a changed plan, no wind: nine of our own tests, nine passed." | Press **Try to break it** |
-| 1:17 | **Savings** | "The whole year, replayed. New wind takes 198 megawatts off the highest hour. With one timetable a month, 639. With a new plan each day, 658." | Press **4 Savings** |
-| 1:28 | Savings | "One condition: oil plants must have some spare power. If not, both help less than wind alone." |  |
-| 1:36 | 11 Market Opportunity | "Who needs this? Developers first, then consultants and investors. Later banks, government and the grid company." |  |
-| 1:44 | 12 Business Model | "It starts free. 49 dollars a month opens five checks and the report, 199 opens the team." | Press **Pay for a year** |
-| 1:52 | 13 Traction | "The software runs, nobody pays yet. In January we want 40 talks and one measured evening. From April, the first paid pilot." |  |
-| 2:01 | 14 Competition | "Others choose wind sites with software too, and banks trust them more. But we found none that joins the place and the hour, and shows its own misses in public." |  |
-| 2:12 | 15 and 16 | "Nine steps in one run. Bangladesh first, then India." | Press the arrow key after "run" |
-| 2:17 | 17 SDG Goals | "This helps five goals of the United Nations, from clean energy to life below water." |  |
-| 2:23 | 18 Team | "We ask for two people: a developer with a real site, and a grid engineer who checks us." |  |
-| 2:31 | 19 Vision | "Bangladesh first: ten gigawatts at sea could give 19 percent of our electricity, once price and cost fit. Then the same check for every windy coast." |  |
-| 2:43 | 20 Thank You | "Thank you." | Leave it on the screen |
-| 2:45 | | Stop. 15 seconds are left for slow clicks. | |
+| 0:14 | 4, 5 and 6 | "So there are two questions before anyone builds: which place, and which hour?" | Press the arrow key after "builds" and after "place" |
+| 0:20 | 7 Product Demo | "The place. We compared over 3,600 squares of sea. Does this one pay? Maybe. So measure first." | Press **Decision** at "Does this one pay" |
+| 0:30 | 8 and 9 | "Can you trust it? We checked it at a real plant and nine measured sites, and show a range." | Press the arrow key after "sites" |
+| **0:36** | 10 Demand Planner, **Usage** | "Now the hour. This is our grid today, from the operator's own log." *Before the first reading of the day, say:* "The line is our grid yesterday." | Press **Today, live**, then **1 Usage** |
+| 0:41 | **Forecast** | "This forecast was sealed last evening. Since then it has missed by ... percent. We also write down the next six months." *Read the number on the screen. No hour measured yet? Say: "Tonight the grid's own log will mark it."* No sealed day for today? Say: "Our first sealed forecast missed by 2.7 percent, 'same as yesterday' by 8. One day, not a proof." | Press **2 Forecast** |
+| 0:50 | **Plan** | "Now a day with power cuts, and 1,000 megawatts of virtual wind. A simulation. Charging, cooling and factories could move to better hours." | Press **23 September**, then **3 Plan** |
+| 1:01 | Plan | "Rules check the plan. Then a person decides, and it goes into a log. This one needs spare oil power." | Press **Approve this plan** |
+| 1:09 | Plan | "A false meter, a changed plan, no wind: nine of our own tests, nine passed." | Press **Try to break it** |
+| 1:15 | **Savings** | "The whole year, replayed. New wind takes 198 megawatts off the highest hour. With one timetable a month, 639. With a new plan each day, 658." | Press **4 Savings** |
+| 1:30 | Savings | "One condition: oil plants must have some spare power. If not, both help less than wind alone." |  |
+| 1:37 | 11 Market Opportunity | "Who needs this? Developers first, then consultants and investors. Later banks, government and the grid company." |  |
+| 1:46 | 12 Business Model | "It starts free. 49 dollars a month opens five checks and the report, 199 opens the team." | Press **Pay for a year** |
+| 1:54 | 13 Traction | "The software runs, nobody pays yet. In January we want 40 talks and one measured evening. From April, the first paid pilot." |  |
+| 2:04 | 14 Competition | "Others choose wind sites with software too, and banks trust them more. But we found none that joins the place and the hour, and shows its own misses in public." |  |
+| 2:14 | 15 and 16 | "Nine steps in one run. Bangladesh first, then India." | Press the arrow key after "run" |
+| 2:19 | 17 SDG Goals | "This helps five goals of the United Nations, from clean energy to life below water." |  |
+| 2:24 | 18 Team | "We ask for two people: a developer with a real site, and a grid engineer who checks us." |  |
+| 2:30 | 19 Vision | "Bangladesh first: ten gigawatts at sea could give 19 percent of our electricity, once price and cost fit. Then the same check for every windy coast." |  |
+| 2:40 | 20 Thank You | "Thank you." | Leave it on the screen |
+| 2:41 | | Stop. 19 seconds are left for slow clicks. | |
 
-The four steps start at 0:35 and take one minute. The times are counted from the words (about 2.5 words a second). Nobody has timed it with
-clicks yet: say it aloud twice with a clock before the talk.
+The four steps start at 0:36 and take one minute. The times were measured on 27 December 2026: a computer voice read every line at its
+normal speed, with a third of a second between lines. That is not a person with clicks: say it aloud twice with a clock before the talk.
 
 **Questions about the technology:** close Present and open **Technical, System architecture**. The buttons on top change the figure.
 Every point of the submission form is under **Product, Product matrix**, with a filter for what runs and what does not.

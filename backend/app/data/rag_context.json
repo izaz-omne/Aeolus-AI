@@ -14,7 +14,7 @@
  "d86f3b1c7f6e845b": "Document 03_physics_yield_methodology.md, piece 3 explains the conservative baseline interpretation of physics yield as a lower screening estimate.",
  "de52ff090a5816fb": "AEOLUS AI correction model overview and API endpoint for upper-range yield scenarios.",
  "54bd5f76db3fcb96": "AEOLUS log-linear OLS model specification, training data, equations, and validation metrics.",
- "4d9245eb8d7facd8": "AEOLUS uncertainty range, extrapolation flags, and Bangladesh site correction factor details.",
+ "7e218a8f9f5009a1": "AEOLUS uncertainty range, extrapolation flags, and Bangladesh site correction factor details.",
  "89efc0ba9e899a08": "In 05_data_notes_and_caveats.md, the Data Notes section introduces the three dataset traps affecting the training_table.csv and training_table_log.json.",
  "2cff0289542465de": "Trap 1 in 05_data_notes_and_caveats.md notes Bangladesh rows lack measured labels, marked unlabelled with null actual values and correction_factor = 1.0.",
  "041e9ef94b9a0749": "Trap 3 in 05_data_notes_and_caveats.md reports ERA5 physics underestimates generation, with correction_factor strongly negatively correlated (≈ ‑0.90) to era5_mean_ws_ms.",

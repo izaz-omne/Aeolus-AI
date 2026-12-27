@@ -9,7 +9,7 @@ import pytest
 
 from app.api.routers import chat as chat_router
 from app.schemas.chat import ChatMessage
-from app.services import chat_agents, chat_service
+from app.services import chat_agents, chat_service, token_use
 from app.services.chat_agents import AGENTS, Plan, parse_route, route_by_rules
 
 STREAM_URL = "/api/v1/chat/stream"
@@ -222,3 +222,67 @@ def test_rules_send_a_place_or_a_plant_size_to_the_design_agent_in_any_language(
     assert route_by_rules("hatiya te valo jayga kothay").agents[0].id == "design"
     assert route_by_rules("ami 50 MW korte chai").agents[0].id == "design"
     assert route_by_rules("hello, how are you?").agents[0].id == "general"
+
+
+# --- fewer tokens -------------------------------------------------------------------------
+
+
+def _one(text: str) -> list[ChatMessage]:
+    return [ChatMessage(role="user", content=text)]
+
+
+@pytest.mark.parametrize(
+    ("text", "agent"),
+    [
+        ("What is the energy yield of this site?", "site"),
+        ("What is the LCOE?", "finance"),
+        ("What is Weibull?", "docs"),
+        ("Open the map in 3D", "navigator"),
+        ("Do sites near Mongla have good wind?", None),
+        ("Is my site at risk from cyclones?", None),
+        ("How accurate is the yield of my site?", None),  # two specialists fit
+        ("এই সাইটের খরচ কত?", None),
+        ("Hello", None),
+    ],
+)
+def test_the_router_is_only_skipped_when_one_specialist_clearly_fits(text, agent):
+    plan = chat_agents.sure_by_rules(_one(text))
+    assert (plan.agents[0].id if plan else None) == agent
+
+
+def test_a_follow_up_always_goes_to_the_router():
+    earlier = _one("What is the yield of this site?")
+    later = [*earlier, ChatMessage(role="assistant", content="86 GWh."), *_one("What is the LCOE?")]
+    assert chat_agents.sure_by_rules(later) is None
+
+
+@pytest.mark.parametrize(
+    ("text", "saves"),
+    [
+        ("Suggest the best place near Hatiya", False),
+        ("Suggest the best place for 100 MW. Do not save it.", False),
+        ("What is the best place for 200 MW? Create it.", True),
+        ("Which place is best? Go ahead and save it", True),
+        ("I want a farm near Kutubdia", True),  # not clearly a question
+        ("কুতুবদিয়ার কাছে সেরা জায়গা কোনটি?", True),
+    ],
+)
+def test_saving_tools_are_only_left_out_of_clear_questions(text, saves):
+    plan = chat_agents.Plan((chat_agents.AGENTS["design"],), "ai")
+    names = chat_agents.needed_tools(plan, _one(text))
+    assert chat_agents.SAVING_TOOLS.issubset(names) is saves
+    assert "suggest_site_locations" in names
+
+
+def test_a_tool_result_gets_shorter_but_keeps_its_facts():
+    text = chat_service._short_json({"mwh": 86123.456789, "n": 12, "why": None, "m": ["২২", 0.1]})
+    assert text == '{"mwh":86123.5,"n":12,"why":null,"m":["২২",0.1]}'
+
+
+def test_all_calls_of_one_question_are_counted_together():
+    tally = token_use.start()
+    used = SimpleNamespace(prompt_tokens=100, completion_tokens=20, prompt_tokens_details=None)
+    token_use.add("router", used)
+    token_use.add("answer", used)
+    token_use.add("answer", None)
+    assert tally.as_dict() == {"calls": 2, "read": 200, "written": 40, "reused": 0}

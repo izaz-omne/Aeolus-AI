@@ -21,7 +21,7 @@ from typing import Any
 
 from app.core.wording import NAMING_RULE
 from app.schemas.chat import ChatMessage
-from app.services import assistant_tools, design_tools, study_grid
+from app.services import assistant_tools, design_tools, study_grid, token_use
 
 logger = logging.getLogger(__name__)
 
@@ -30,6 +30,15 @@ ROUTER_TIMEOUT_SECONDS = 8.0
 # History sent to the model: recent turns only, to stay inside per-minute token limits.
 HISTORY_MESSAGES = 10
 HISTORY_CHARS = 6000
+SURE_CHARS = 160  # a longer message often asks for more than one thing
+SURE_AGENTS = {"finance", "docs", "site", "navigator", "grid"}
+SAVING_TOOLS = {
+    "create_best_site",
+    "create_site",
+    "create_site_variant",
+    "merge_sites",
+    "propose_delete_site",
+}
 
 
 @dataclass(frozen=True)
@@ -58,6 +67,9 @@ YIELD_RULES = (
     "When you report energy: call the physics figure the conservative estimate and the "
     "AI-corrected figure an upper-range scenario learned from 30 US wind farms, not a "
     "prediction. If `extrapolating` is true, warn that the wind is outside the training range. "
+    "Give a range with each number, not one value alone. `local_band` (shares of full power) is "
+    "the careful physics corrected by nine places in Bangladesh where wind was measured; when it "
+    "is there, always give its low to high as the most local estimate. "
     "State once that this is demo screening data, not bankable."
 )
 
@@ -282,6 +294,51 @@ def route_by_rules(text: str) -> Plan:
     return Plan((AGENTS["general"],), "rules")
 
 
+def sure_by_rules(messages: Sequence[ChatMessage]) -> Plan | None:
+    """A plan without asking the AI, when one short English message fits exactly one specialist.
+
+    Follow-ups ("and with 20 turbines?"), other languages and mixed questions still go to the AI.
+    """
+    text = messages[-1].content
+    if len(messages) > 1 or len(text) > SURE_CHARS or not text.isascii():
+        return None
+    found = [i for i, pattern in _RULES if re.search(pattern, text, re.IGNORECASE | re.DOTALL)]
+    if len(found) != 1 or found[0] not in SURE_AGENTS:
+        return None
+    if found[0] == "site" and (not _OWN_SITE.search(text) or _ANY_PLACE.search(text)):
+        return None  # perhaps about a place in the sea, which another specialist knows
+    return Plan((AGENTS[found[0]],), "rules")
+
+
+_OWN_SITE = re.compile(r"\b(this|my|our) (site|farm|plant)s?\b", re.IGNORECASE)
+_ANY_PLACE = re.compile(
+    r"\b(near|deep|depth|cyclones?|storms?|risks?|ports?|connection|mw|best)\b", re.IGNORECASE
+)
+_SAVES = re.compile(
+    r"\b(create|make|build|design|add|merge|combine|join|delete|remove|duplicate|copy|save|put"
+    r"|place (a|an|it|the|them|\d+)|set ?up|start|new|yes|ok(ay)?|sure|do it|go ahead)\b",
+    re.IGNORECASE,
+)
+_NOT_SAVE = re.compile(
+    r"\b(do not|don't|without) (save|saving|create|creating)( it)?\b", re.IGNORECASE
+)
+_ONLY_ASKS = re.compile(
+    r"^\s*(which|where|what|how|is|are|suggest|recommend|show)\b", re.IGNORECASE
+)
+
+
+def needed_tools(plan: Plan, messages: Sequence[ChatMessage]) -> set[str]:
+    """Leaves out the tools that save or delete when a question clearly only asks.
+
+    Their descriptions are the longest text in a request and would be sent again in each round.
+    """
+    names, text = set(plan.tool_names), messages[-1].content
+    asks = len(messages) == 1 and text.isascii() and _ONLY_ASKS.match(text)
+    if asks and not _SAVES.search(_NOT_SAVE.sub(" ", text)):
+        names -= SAVING_TOOLS
+    return names
+
+
 def parse_route(raw: str | None) -> Plan | None:
     """The router's JSON -> a plan, or None when it names no known agent."""
     match = re.search(r"\{.*\}", raw or "", re.DOTALL)
@@ -337,6 +394,8 @@ def include_finance(plan: Plan, text: str) -> Plan:
 
 async def ask_router(client: Any, model: str, messages: Sequence[ChatMessage]) -> str | None:
     """One short JSON completion. The transcript is quoted so it reads as data."""
+    # Without this, a thinking model spends more tokens on the choice than on the answer.
+    extra: dict[str, Any] = {"reasoning_effort": "low"} if "gpt-oss" in model else {}
     transcript = "\n".join(f"{m.role}: {m.content[:600]}" for m in messages[-4:])
     reply = await client.chat.completions.create(
         model=model,
@@ -347,7 +406,9 @@ async def ask_router(client: Any, model: str, messages: Sequence[ChatMessage]) -
         response_format={"type": "json_object"},
         temperature=0,
         max_completion_tokens=400,
+        **extra,
     )
+    token_use.add("router", getattr(reply, "usage", None))
     return reply.choices[0].message.content
 
 
@@ -355,6 +416,9 @@ async def route(client: Any, models: Sequence[str], messages: Sequence[ChatMessa
     """The plan for the last message. The LAST configured model routes: it is the smallest, and
     its rate limit is separate from the model that writes the answer."""
     last = messages[-1].content
+    sure = sure_by_rules(messages)
+    if sure is not None:
+        return include_finance(sure, last)
     if models:
         try:
             async with asyncio.timeout(ROUTER_TIMEOUT_SECONDS):

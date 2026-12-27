@@ -31,11 +31,16 @@ export function caseGrid(p) {
   return `<table class="nine-cases"><tbody>${row('Careful', 'physicsPays', 'physicsIrrPct')}${row('AI', 'aiPays', 'aiIrrPct')}</tbody></table><p class="small">Nine cases with other costs, prices and interest. It pays in ${good('physicsPays')} of 9 on the careful number and in ${good('aiPays')} of 9 on the AI number.</p>`;
 }
 
-export async function plantBuilder(el, { live }) {
-  const real = live.wind.check, owner = real.plant, turbines = live.wind.turbines;
+/** The first question of the demo: price of the real plant, cost of a plant at sea. The saved copy asks the same (tools/save-copy.mjs). */
+export function firstPlant(live) {
+  const owner = live.wind.check.plant;
   const paid = { capex: Math.round(owner.costMillionUsd * owner.bdtPerUsd / owner.capacityMw), price: Math.round(owner.tariffUsdPerKwh * owner.bdtPerUsd * 10) / 10 };
   const sea = live.grid ? Math.round(live.grid.year.economics.windBuildBdt / live.grid.year.windMw / 1e6) : paid.capex; // million BDT per MW, world average at sea
-  const ask = { model: 'g62', count: 17, capexBdtPerMw: sea * 1e6, tariffBdtPerMwh: paid.price * 1000 };
+  return { paid, sea, ask: { model: 'g62', count: 17, capexBdtPerMw: sea * 1e6, tariffBdtPerMwh: paid.price * 1000 } };
+}
+
+export async function plantBuilder(el, { live }) {
+  const real = live.wind.check, owner = real.plant, turbines = live.wind.turbines, { paid, sea, ask } = firstPlant(live);
   let step = 'place', priority = 'balanced', at = 0, found = null, plant = null, turn = 0, timer = 0, own = false; // own: the visitor chose turbines, so the advice of the search no longer replaces them
   el.innerHTML = `<div class="wpd"><div class="wpd-top"><img src="/Resources/aeolus-mark.svg" alt=""><p><b>AEOLUS</b><small>Wind Power Dashboard</small></p><span class="wpd-tag"><i></i>Live. A virtual plant, for a first check only. Nothing is saved.</span><a class="wpd-open" href="/dashboard" target="_blank" rel="noopener">Open the full dashboard</a></div>
     <div class="wpd-main"><div class="wpd-left"><p class="wait">Searching our sea…</p></div><div class="wpd-map"><div class="m"></div><div class="wpd-key"><span><i class="ramp"></i>Turbines can stand here. Brighter: more energy</span><span><i class="blow"></i>The wind comes from here</span></div><p class="wpd-read" aria-live="polite"></p></div>

@@ -552,3 +552,12 @@ Every agent path had only been tested with scripted fakes. Against Groq (`openai
 - **/docs:** eight new proof sections (`data-checks`, `ranges`, `months-ahead`, `real-data`, `after-check`, `similar-tools`, `research`, `form-notes`), 97 in all.
 - **Talk:** the four steps now start at 0:35. **Field sheets:** a page for an engineer is added; all sheets are still empty.
 - **Seen online on this day:** from about 1:14 to 1:26 pm the API on Render answered 502 ("no-deploy") or not at all; then it was back by itself. The GitHub timers (`watch.yml` every 30 minutes) had not started once since 7:52 am, so nobody was warned.
+
+### 27 December, evening: fewer tokens, a wider range, a saved copy
+
+- **Tokens:** `token_use.py` counts every AI call of a question, `scripts/token_report.py` asks ten fixed questions. 38,042 tokens read before, 29,637 after. A clear question skips the router, a pure question gets no saving tools, tool results are shorter, answers end at 3,000 tokens.
+- **AI range:** now ± 10.5 points (`range_half_cf`), 24 of 30 US farms inside, each judged without itself. Before ± 6.2, 17 of 30. The middle did not change.
+- **Chat:** it now gives the range from the nine measured sites in Bangladesh too.
+- **Saved copy:** `/docs` and the Grid Planner work when the server is away (`frontend/js/docs/saved.js`, `frontend/tools/save-copy.mjs`).
+- **Watch:** first run by GitHub's own timer at 2:49 pm. It found the API away (502). It now waits four minutes before it calls that an outage.
+- **Talk:** measured with a computer voice: 2:41, the four steps from 0:36.

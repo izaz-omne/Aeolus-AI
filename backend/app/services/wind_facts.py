@@ -82,7 +82,7 @@ def measured() -> dict[str, Any]:
 
 def _yield_at(db: Session, lat: float, lon: float, class_id: str, n: int) -> dict[str, float]:
     m = site_design_service.metrics_at(db, lat, lon, class_id, n)
-    error = ml_service.load_ml_correction().loo_mae_cf
+    half = ml_service.load_ml_correction().range_half_cf
     wind = resource_service.get_resource_for_coords(lat, lon, site_id=uuid.uuid4())
     local = mast_service.local_band(
         curve=turbine_service.get_class(db, class_id),
@@ -95,8 +95,8 @@ def _yield_at(db: Session, lat: float, lon: float, class_id: str, n: int) -> dic
         "capacityMw": m.installed_capacity_mw,
         "physicsPct": round(100 * m.physics_cf, 1),
         "aiPct": round(100 * m.corrected_cf, 1),
-        "lowPct": round(100 * max(0.0, m.corrected_cf - error), 1),
-        "highPct": round(100 * min(1.0, m.corrected_cf + error), 1),
+        "lowPct": round(100 * max(0.0, m.corrected_cf - half), 1),
+        "highPct": round(100 * min(1.0, m.corrected_cf + half), 1),
         "localLowPct": round(100 * local["low"], 1),
         "localPct": round(100 * local["middle"], 1),
         "localHighPct": round(100 * local["high"], 1),
@@ -231,6 +231,7 @@ def facts(db: Session) -> dict[str, Any]:
             "aiPoints": round(100 * model.loo_mae_cf, 1),
             "cutPct": round(100 * (1 - model.loo_mae_cf / model.physics_mae_cf)),
             "inside": site_risk_service.correction_check()["insideUsual"],
+            "insideRange": site_risk_service.correction_check()["insideRange"],
             "for8of10Points": site_risk_service.correction_check()["for8of10Points"],
         },
         "turbines": [

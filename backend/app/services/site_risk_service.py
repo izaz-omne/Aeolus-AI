@@ -76,7 +76,10 @@ def correction_check() -> dict[str, float]:
     actual = np.array([f.actual_cf for f in farms])
     guess = np.array([f.physics_cf for f in farms]) * np.exp(y - miss)
     off = np.sort(np.abs(actual - guess))
-    usual = ml_service.load_ml_correction().loo_mae_cf  # half the width of the range we show
+    usual = ml_service.load_ml_correction().loo_mae_cf  # half the range we showed at first
+    at = math.ceil(0.8 * len(off)) - 1
+    # Is this width more than luck? For each farm, the width comes from the other farms only.
+    alone = [m <= np.delete(off, i)[math.ceil(0.8 * len(off)) - 1] for i, m in enumerate(off)]
     r2 = 1 - ((actual - guess) ** 2).sum() / ((actual - actual.mean()) ** 2).sum()
     return {
         "spread": float(miss.std(ddof=1)),
@@ -84,7 +87,9 @@ def correction_check() -> dict[str, float]:
         "mean_ws": float(x.mean()),
         "farms": float(len(farms)),
         "insideUsual": int((off <= usual).sum()),
-        "for8of10Points": round(100 * float(off[math.ceil(0.8 * len(off)) - 1]), 1),
+        "insideRange": int(sum(alone)),
+        "rangeHalf": float(off[at]),
+        "for8of10Points": round(100 * float(off[at]), 1),
     }
 
 

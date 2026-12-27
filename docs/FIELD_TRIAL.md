@@ -110,7 +110,7 @@ good one.
 > **3. How much use could move in Bangladesh?** We assume 400 to 1,050 MW, depending on the month. Too much / possible / too little,
 > because: ______________________
 >
-> **4. The wind numbers.** For Cox's Bazar we say 5 to 18 % of full power from measured sites and 15.6 to 28 % from the AI; the plant makes
+> **4. The wind numbers.** For Cox's Bazar we say 5 to 18 % of full power from measured sites and 11 to 32 % from the AI; the plant makes
 > 16.4 %. Is it useful to show both? ______________________
 >
 > **5. What would have to happen before a control room could look at this?** ______________________

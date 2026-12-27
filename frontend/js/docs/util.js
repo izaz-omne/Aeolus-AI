@@ -1,7 +1,8 @@
 /** Small helpers shared by the docs page, the Grid Planner Dashboard and the admin panel. */
-import { Api } from '../api.js';
+import { Api as Server } from '../api.js';
+import { showSavedBar, withSavedCopy } from './saved.js';
 
-export { Api };
+export const Api = withSavedCopy(Server, { onChange: savedAt => { showSavedBar(savedAt); if (!savedAt) dispatchEvent(new Event('aeolus-server-back')); } });
 
 /* The free server sleeps when nobody visits. Say so, instead of a silent "Loading…" for a minute. */
 Api.onStatus(({ waking }) => {

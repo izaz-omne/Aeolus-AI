@@ -130,7 +130,7 @@ async function load(quiet = false) {
     $('retry').onclick = () => { root.innerHTML = '<p class="wait">Loading…</p>'; load(); };
     return false;
   }
-  mark = isPreview ? mark : stamp(page.version, page.publishedAt);
+  mark = isPreview ? mark : page.savedCopy ? 'saved' : stamp(page.version, page.publishedAt); // a saved copy is replaced as soon as the server is back
   if (isPreview) { $('previewNote').hidden = false; $('previewNote').textContent = 'Preview of the draft. Visitors do not see this version.'; }
   draw();
   if (!quiet && location.hash.length > 1) jump(decodeURIComponent(location.hash.slice(1)));
@@ -348,5 +348,6 @@ else {
   load().then(look);
   setInterval(look, LOOK_MS);
   document.addEventListener('visibilitychange', () => { look(); refresh(); }); // not in the admin panel, which draws in the same place
+  addEventListener('aeolus-server-back', () => setTimeout(look, 100));
   try { new BroadcastChannel('aeolus-docs').onmessage = () => setTimeout(look, 100); } catch { /* an old browser waits for the timer */ } // the admin panel in another tab
 }

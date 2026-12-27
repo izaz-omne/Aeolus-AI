@@ -11,3 +11,4 @@ The live text is in the database, not in the repository. The file is only the st
 3. Live numbers are written as `{{g.bothPeak}}` or `{{w.aiPct}}`. Never type such a number by hand.
 4. Run `tests/test_showcase.py`, `tests/test_wording.py` and the page tests.
 5. Open the page. Check the version, the changed section and that photos are still there.
+6. Make the saved copy again, for times when the server is away: `node tools/save-copy.mjs https://aeolus-planner-api.onrender.com` in `frontend/`.

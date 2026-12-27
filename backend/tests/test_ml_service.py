@@ -30,8 +30,8 @@ def test_predict_ml_correction_formula_and_clamping():
     expected_cf = 0.078221 * expected_factor
     assert pred.factor == pytest.approx(expected_factor)
     assert pred.corrected_cf == pytest.approx(expected_cf)
-    assert pred.range_cf_low == pytest.approx(expected_cf - artifact.loo_mae_cf)
-    assert pred.range_cf_high == pytest.approx(expected_cf + artifact.loo_mae_cf)
+    assert pred.range_cf_low == pytest.approx(expected_cf - artifact.range_half_cf)
+    assert pred.range_cf_high == pytest.approx(expected_cf + artifact.range_half_cf)
     assert pred.extrapolating is False
 
     # Upper clamp: physics_cf * factor > 1.0 clamps corrected_cf and range_cf_high to 1.0
@@ -39,18 +39,18 @@ def test_predict_ml_correction_formula_and_clamping():
     assert high.factor > 1.0
     assert high.corrected_cf == 1.0
     assert high.range_cf_high == 1.0
-    assert high.range_cf_low == pytest.approx(1.0 - artifact.loo_mae_cf)
+    assert high.range_cf_low == pytest.approx(1.0 - artifact.range_half_cf)
 
     # Lower clamp: 0.0 and tiny CF clamp range_cf_low to 0.0
     zero = ml_service.predict_ml_correction(physics_cf=0.0, mean_ws_ms=5.0)
     assert zero.corrected_cf == 0.0
     assert zero.range_cf_low == 0.0
-    assert zero.range_cf_high == pytest.approx(artifact.loo_mae_cf)
+    assert zero.range_cf_high == pytest.approx(artifact.range_half_cf)
 
     tiny = ml_service.predict_ml_correction(physics_cf=0.01, mean_ws_ms=6.5)
-    assert tiny.corrected_cf < artifact.loo_mae_cf
+    assert tiny.corrected_cf < artifact.range_half_cf
     assert tiny.range_cf_low == 0.0
-    assert tiny.range_cf_high == pytest.approx(tiny.corrected_cf + artifact.loo_mae_cf)
+    assert tiny.range_cf_high == pytest.approx(tiny.corrected_cf + artifact.range_half_cf)
 
 
 @pytest.mark.parametrize(

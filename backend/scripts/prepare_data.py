@@ -142,6 +142,8 @@ def fit_ml_correction(df: pd.DataFrame) -> dict[str, object]:
         "trained_on": int(len(labelled)),
         "total_reference_sites": int(len(df)),
         "loo_mae_cf": round(loo_mae_cf, 6),
+        # Half the range we show: 8 of 10 farms, each judged without itself, were inside.
+        "range_half_cf": round(sorted(loo_abs_errors)[math.ceil(0.8 * len(loo_abs_errors)) - 1], 6),
         "physics_mae_cf": round(physics_mae_cf, 6),
         "training_ws_min_ms": round(float(x_ws.min()), 4),
         "training_ws_max_ms": round(float(x_ws.max()), 4),

@@ -259,6 +259,7 @@ def _mast_values(w: dict[str, Any]) -> dict[str, str]:
         "w.sameLocal": f"{middle}",
         "w.sameLocalHigh": f"{high}",
         "w.farmsInside": str(w["error"]["inside"]),
+        "w.farmsInRange": str(w["error"]["insideRange"]),
         "w.farmsBand": f"{w['error']['for8of10Points']}",
         "w.dayBand": f"{test['band']['points']}",
         "w.dayBandPromise": str(test["band"]["promisePct"]),

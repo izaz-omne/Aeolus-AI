@@ -193,3 +193,4 @@ article .body { display: grid; gap: 14px; min-width: 0; } article .body h3 { mar
 .ahead { width: 100%; max-height: 52vh; } .ahead text { fill: var(--soft); font-size: 15px; } .ahead .v { fill: var(--ink); font-weight: 600; } .ahead .was { fill: #a9b4c6; } .ahead .soon { fill: var(--blue); opacity: .55; } .ahead .range { fill: none; stroke: var(--ink); stroke-width: 2; } .ahead circle { fill: var(--orange); }
 .masts { width: 100%; } .masts text { fill: var(--ink); font-size: 17px; } .masts .g { stroke: var(--line); } .masts .gap { stroke: #a9b4c6; stroke-width: 4; } .masts circle { fill: var(--ink); } .masts .era { fill: var(--blue); } .masts .v { font-weight: 600; }
 @media (max-width: 700px) { .ahead text, .masts text { font-size: 24px; } .ahead .v { font-size: 21px; } }
+.saved-bar { padding: 9px 20px; text-align: center; background: #fff4e5; color: #4a2c00; font-size: 14px; }

@@ -109,7 +109,7 @@ def test_site_yield_ml_coxs_bazar_upper_scenario_not_extrapolating(client, auth_
     assert set(body["range_cf"].keys()) == {"low", "high"}
     assert 0.0 <= body["range_cf"]["low"] < body["corrected_cf"] < body["range_cf"]["high"] <= 1.0
     assert body["range_cf"]["high"] - body["range_cf"]["low"] == pytest.approx(
-        2.0 * artifact.loo_mae_cf, abs=1e-5
+        2.0 * artifact.range_half_cf, abs=1e-5
     )
 
     assert body["model"] == {

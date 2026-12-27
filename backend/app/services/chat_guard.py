@@ -15,6 +15,7 @@ import logging
 from typing import Any
 
 from app.core.config import get_settings
+from app.services import token_use
 
 logger = logging.getLogger(__name__)
 
@@ -39,6 +40,7 @@ async def trick_score(client: Any, text: str) -> float | None:
             answer = await client.chat.completions.create(
                 model=MODEL, messages=[{"role": "user", "content": text[:MAX_CHARS]}]
             )
+        token_use.add("guard", getattr(answer, "usage", None))
         return min(1.0, max(0.0, float(answer.choices[0].message.content)))
     except Exception as exc:
         logger.warning("Question was not checked for tricks: %s", type(exc).__name__)

@@ -8,10 +8,13 @@ These are targets, not results. The result is the list of runs of "Watch the liv
 
 | What | Target | Watched by |
 |---|---|---|
-| Website and API answer | 99 of 100 checks | `.github/workflows/watch.yml`, every 30 minutes |
+| Website and API answer | 99 of 100 checks | `.github/workflows/watch.yml`, set to every 30 minutes; GitHub starts it less often |
 | A plan for one day | Under 2 seconds once the server is awake | The same run prints the time |
 | All nine safety drills pass | Always | The same run |
 | Tomorrow's forecast is sealed before midnight | Every evening | `.github/workflows/seal.yml`, three tries |
+
+**When the server is away,** `/docs` and the Grid Planner show the saved copy in `frontend/data/saved` and say so. Make it again after each
+new version of the text: `node tools/save-copy.mjs https://aeolus-planner-api.onrender.com` in `frontend/`. It leaves out the team.
 
 The free server sleeps after 15 quiet minutes, then the first answer takes about a minute. That is a limit of the free plan and not
 counted as a failure.

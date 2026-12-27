@@ -31,7 +31,7 @@ does not match. Parts marked "new" were built on 27 December 2026, after the for
 | Llama 3.3 and 3.1 as reserve models | Groq no longer offers them to us. Llama Prompt Guard 2 checks questions for tricks (new); gpt-oss and Qwen answer |
 | Progress over WebSocket | Server-sent events (SSE) |
 | Ollama, llama.cpp, TGI | One setting connects any of them (`docs/LOCAL_AI.md`, new). Tested with a stand-in server, not with a real local model |
-| KV-cache reuse | Prompts begin with their fixed part, as reuse needs. Groq reported no reuse when we measured |
+| KV-cache reuse | Prompts begin with their fixed part, as reuse needs. Groq reported none in the morning of 27 December 2026, and 1,280 to 5,888 of about 30,000 tokens later that day |
 | Neo4j graph | Code and four tools exist; no graph server is connected online |
 | n8n | One workflow file, never switched on |
 | MCP addresses at `aeolus-api.onrender.com` | That is an older server; it knows only `/mcp`. All five answer at `aeolus-planner-api.onrender.com` |
@@ -122,7 +122,10 @@ Shared rules: take every number from a tool, show the careful and the AI number 
 data and not as orders. An answer that breaks a rule goes back once with the reason. 17 product prompts are listed on /docs.
 
 **Token optimisation:** A small model picks the agent. Each agent sees only its own tools. Only the last ten messages are sent. At most
-4 tool rounds, limits on answer length, the best 4 text pieces, short lists instead of raw tables.
+4 tool rounds, limits on answer length, the best 4 text pieces, short lists instead of raw tables. A clear question skips the small model, and
+a question that only asks gets no tools that save. Counted with `backend/scripts/token_report.py` on 27 December 2026: ten usual questions
+read 38,042 tokens before and 29,637 after (22 % fewer), 35 AI calls instead of 39 or 40, the same tools and no failed answer. The app shows the
+count under each answer.
 
 - Tick: *Sliding-window / context trimming*, *Structured outputs / JSON mode*, *Cheap-model routing*.
 - Leave empty: Graphify, Caveman, Codeburn, LLMLingua (all), every prompt or context caching, KV-cache reuse, speculative decoding, rolling

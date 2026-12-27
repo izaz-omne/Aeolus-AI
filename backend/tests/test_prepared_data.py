@@ -3,6 +3,10 @@
 import json
 from pathlib import Path
 
+import pytest
+
+from app.services import site_risk_service
+
 ROOT = Path(__file__).resolve().parents[1]
 REFERENCE_SITES_PATH = ROOT / "app" / "data" / "reference_sites.json"
 ML_CORRECTION_PATH = ROOT / "app" / "data" / "ml_correction.json"
@@ -94,6 +98,9 @@ def test_ml_correction_metrics_and_extrapolation_bounds() -> None:
     assert 0.09 <= ml["physics_mae_cf"] <= 0.12
     assert ml["loo_mae_cf"] < ml["physics_mae_cf"]
     assert ml["coefficient"] < 0
+    check = site_risk_service.correction_check()
+    assert ml["range_half_cf"] == pytest.approx(check["rangeHalf"], abs=1e-5)
+    assert check["insideUsual"] == 17 and check["insideRange"] == 24  # of 30; 8 of 10 promised
     assert ml["training_ws_min_ms"] < ml["training_ws_max_ms"]
 
     by_code = {s["code"]: s for s in sites}

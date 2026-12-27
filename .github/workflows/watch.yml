@@ -1,4 +1,4 @@
-# Looks at the live website and API every 30 minutes, like a visitor. If something is down or gives no sensible answer,
+# Looks at the live website and API like a visitor. It is set to every 30 minutes; GitHub starts it less often. If something is down or gives no sensible answer,
 # this run fails and GitHub writes an e-mail. The list of runs is the public record of how often the service was up.
 name: Watch the live site
 
@@ -15,15 +15,15 @@ concurrency: watch-live
 jobs:
   look:
     runs-on: ubuntu-latest
-    timeout-minutes: 8
+    timeout-minutes: 12
     env:
       SITE: https://aeolusai.vercel.app
       API: https://aeolus-planner-api.onrender.com
     steps:
       - name: The API is awake, with its database and cache
         run: |
-          # The free server sleeps, so the first answer may take over a minute.
-          curl -fsS --max-time 150 --retry 2 --retry-all-errors "$API/health" | tee health.json
+          # The free server sleeps, and while it starts it may answer 502. So it gets four minutes; longer is an outage.
+          curl -fsS --max-time 150 --retry 12 --retry-delay 20 --retry-max-time 240 --retry-all-errors "$API/health" | tee health.json
           jq -e '.status == "ok" and .db == "ok" and .redis == "ok"' health.json
       - name: The planner makes a plan and names the rules it passed
         run: |

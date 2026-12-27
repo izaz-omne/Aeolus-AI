@@ -16,7 +16,7 @@ Because ERA5-based physics calculations systematically underestimate real output
 
 ## Uncertainty Range and Extrapolation Flag
 
-- **`range_cf`:** `[max(0.0, corrected_cf - 0.061915), min(1.0, corrected_cf + 0.061915)]`.
+- **`range_cf`:** `[max(0.0, corrected_cf - 0.105245), min(1.0, corrected_cf + 0.105245)]`. This width held 24 of the 30 US farms (8 of 10), each farm judged without itself. Until 27 December 2026 it was `0.061915`, the average miss, which held only 17 of 30.
 - **`extrapolating`:** `true` whenever `mean_ws_ms < 4.0616` or `mean_ws_ms > 7.2996`.
 - Among the 10 Bangladesh reference sites, correction factors range from `2.193` (`hatiya_island`, `5.0761 m/s`) to `3.697` (`sirajganj`, `3.7482 m/s`). Only `sirajganj` falls below `4.0616 m/s` and triggers `extrapolating = true`.
 - The app always reports physics yield and AI-corrected yield together so users see both the conservative baseline and the upper-range scenario (`demo screening data, not bankable`).

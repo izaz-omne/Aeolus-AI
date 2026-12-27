@@ -11,7 +11,7 @@ PAGES = {
     "/": "Aeolus",
     "/docs": "Aeolus",
     "/grid/": "MW",
-    "/dashboard": "Aeolus",
+    "/dashboard": "Wind Power Dashboard",
 }
 SIZES = {"desktop": (1366, 768), "phone": (390, 844)}
 

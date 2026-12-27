@@ -28,6 +28,7 @@ from app.services import (
     demand_service,
     financial_service,
     ml_service,
+    plant_test,
     resource_service,
     site_design_service,
     study_grid,
@@ -207,6 +208,7 @@ def facts(db: Session) -> dict[str, Any]:
     model = ml_service.load_ml_correction()
     return {
         "check": plant_check(db),
+        "test": plant_test.result(),
         "area": study_area(),
         "example": worked_example(db),
         "references": references(),

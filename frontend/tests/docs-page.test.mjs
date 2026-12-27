@@ -47,9 +47,9 @@ test('the built-in page has every part the docs page must show', () => {
     'overview', 'features', 'architecture', 'data-flow', 'stack', 'api', 'data-layer', 'ai-layer', 'roadmap', 'performance', 'security', 'analytics', 'contributors', 'changelog', 'limits']) assert.ok(ids.has(id), id);
 });
 
-test('the pitch has the 13 named sections, why wind, the problem we solve, the way from site to grid, the demand planner, the UN goals and a thank you, in order, each with a figure and a colour', () => {
+test('the pitch has the 13 named sections, why wind, the check on a real plant, the problem we solve, the way from site to grid, the demand planner, the UN goals and a thank you, in order, each with a figure and a colour', () => {
   const pitch = doc.sections.filter(s => s.part === 'pitch');
-  assert.deepEqual(pitch.map(s => s.label), ['Background', 'Why Wind', 'Problem', 'The Problem We Solve', 'Solution', 'Why Now', 'Product Demo', 'From Site to Grid', 'Demand Planner', 'Market Opportunity', 'Business Model', 'Traction', 'Competition', 'Unique Advantage', 'Go-To-Market', 'SDG Goals', 'Team', 'Vision', 'Thank You']);
+  assert.deepEqual(pitch.map(s => s.label), ['Background', 'Why Wind', 'Problem', 'The Problem We Solve', 'Solution', 'Why Now', 'Product Demo', 'Reality Check', 'From Site to Grid', 'Demand Planner', 'Market Opportunity', 'Business Model', 'Traction', 'Competition', 'Unique Advantage', 'Go-To-Market', 'SDG Goals', 'Team', 'Vision', 'Thank You']);
   for (const [i, s] of pitch.entries()) { assert.ok(s.visual, s.id); assert.match(themeOf(s.id, i), /^th-[a-z]+/); }
   assert.match(themeOf('made-in-admin', 3), /^th-[a-z]+$/);
 });
@@ -82,7 +82,8 @@ test('pitch figures draw the numbers of the server, and never print NaN', () => 
     picture: { perThousand: { gas: 377.29, liquid: 97.28, coal: 344.7, hydro: 8.52, solar: 12.9, wind: 0.8, nuclear: 0.09, imports: 158.41 }, sunAndWind: { days: 335, sunMw: flat(100), cutMw: flat(300), seaPct: flat(35), nightPct: { sun: 0, sea: 53, cut: 58 }, aprilToSeptemberPct: { sea: 81, cut: 87 } }, monthPeakMw: [11976, 12997, 14955, 16802, 17592, 18255, 17229, 18995, 18460, 18179, 16316, 12503], cutGwh },
     business: JSON.parse(readFileSync(new URL('../../backend/app/data/demand_assumptions.json', import.meta.url), 'utf8')).business,
     year: { ...JSON.parse(readFileSync(new URL('../../backend/app/data/demand_wind_backtest.json', import.meta.url), 'utf8')) } },
-  wind: { area: { cells: 3615, counts: { open: 538 } }, error: { farms: 30 }, check: { otherPlanGwhPerYear: 121, measured: { gwhPerYear: 86 }, plant: { expectedGwhPerYear: 146, tariffUsdPerKwh: 0.12, bdtPerUsd: 122, url: 'https://example.org' } } } };
+  wind: { area: { cells: 3615, counts: { open: 538 } }, error: { farms: 30 }, check: { otherPlanGwhPerYear: 121, measured: { gwhPerYear: 86 }, plant: { expectedGwhPerYear: 146, tariffUsdPerKwh: 0.12, bdtPerUsd: 122, url: 'https://example.org' }, realPct: 16.4, ours: { lowPct: 15.6, highPct: 28 } },
+    test: { days: 168, scores: Object.fromEntries(['ai', 'physics', 'yesterday', 'average'].map(k => [k, { missPoints: 5, r2: 0.88 }])), months: [{ month: '2026-07', real: 45.7, ai: 44.6, physics: 35 }, { month: '2026-12', real: 14.8, ai: 13.6, physics: 5 }] } } };
   for (const name of ['pitch-mix', 'pitch-city', 'pitch-scene', 'pitch-now', 'pitch-income', 'pitch-plans', 'pitch-lights', 'pitch-venn', 'pitch-path', ...[...PITCH_WIND, ...PITCH_MORE].map(p => p[0]).filter(n => !['pitch-bridge', 'pitch-vision'].includes(n))]) { // these two ask the server first
     const el = { querySelector: () => ({}) }; [...PITCH, ...PITCH_WIND, ...PITCH_MORE].find(p => p[0] === name)[2](el, { live, doc: { team: [{ name: 'A <b>', role: 'Lead', email: '' }] } });
     assert.ok(el.innerHTML.length > 300, name); assert.doesNotMatch(el.innerHTML, /NaN|undefined|null/, name);

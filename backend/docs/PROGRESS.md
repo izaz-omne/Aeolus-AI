@@ -533,3 +533,11 @@ Every agent path had only been tested with scripted fakes. Against Groq (`openai
 - **MCP:** three tools with the names of the form; 32 in all.
 - **Working files:** `AGENTS.md`, `.claude/skills/`, `specs/`. **Browser test:** `browser.yml`.
 - **Form beside the code:** `docs/SUBMISSION_FORM_ANSWERS.md`, section 0, also what does not match.
+
+## 27 December 2026: the AI tested on the real Cox's Bazar plant
+
+- **Test:** `scripts/validate_plant.py` teaches an AI on 178 days of the plant (24 December 2025 to 30 June 2026) and tests it on 168 later days. Usual miss in a day 5.0 points, R² 0.88 (0.84 to 0.91 when other fortnights are drawn).
+- **Compared with:** physics 7.1, a simpler AI 7.3, yesterday 9.4, physics times one number 9.7, the average 15.7.
+- **Not hidden:** the correction for new sites (30 US farms) says 25.8 % with the wind of the same year; 16.4 % was real. It stays marked as unverified.
+- `app/data/plant_test.json` holds the days, `app/services/plant_test.py` works out the scores, `tests/test_plant_test.py` checks what the slide says.
+- **New slide 8, Reality Check** (`reality-check`, visual `pitch-plant-test`) and the proof section `plant-test`. The deck has 20 slides.

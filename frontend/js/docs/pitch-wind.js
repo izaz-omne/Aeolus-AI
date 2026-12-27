@@ -127,6 +127,16 @@ function promise(el, { live }) {
     <ul class="ready"><li><b>As if ${turning} to ${Math.round(n * real / c.otherPlanGwhPerYear)} of ${n} turbines worked</b><span>Cox's Bazar, 60 MW. There are two plans, so we show a range</span></li><li><b>BDT ${num(Math.round((c.otherPlanGwhPerYear - real) * c.plant.tariffUsdPerKwh * c.plant.bdtPerUsd / 10) * 10)} to ${num(Math.round((hoped - real) * c.plant.tariffUsdPerKwh * c.plant.bdtPerUsd / 10) * 10)} million a year</b><span>of electricity that is not made or sold</span></li><li><b>A plant cannot move</b><span>It stands there for 20 years or more</span></li></ul>`;
 }
 
+// Reality check: the AI learned from half a year of the plant's output; here is the next one, month by month
+const MONTH = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+function plantTest(el, { live }) {
+  const t = live.wind.test, s = t.scores, c = live.wind.check, H = 218, top = Math.max(...t.months.flatMap(m => [m.real, m.ai, m.physics])) * 1.12, y = v => v / top * H, wide = 1100 / t.months.length;
+  const bar = (m, key, i, k) => `<g class="fx" ${wait(0.2 + i * 0.25 + k * 0.1)}><rect class="${key}" x="${(i * wide + wide / 2 - 78 + k * 53).toFixed(1)}" y="${(H + 30 - y(m[key])).toFixed(1)}" width="48" height="${y(m[key]).toFixed(1)}" rx="4"/><text class="${key}" x="${(i * wide + wide / 2 - 54 + k * 53).toFixed(1)}" y="${(H + 22 - y(m[key])).toFixed(1)}" text-anchor="middle">${num(m[key])}</text></g>`;
+  el.innerHTML = `<figure class="plant-test"><div class="legend keys"><span><i class="real"></i>Really made</span><span><i class="ai"></i>AI, after learning from this plant</span><span><i class="physics"></i>Physics alone</span><span>Share of full power, %</span></div>
+    <svg viewBox="0 0 1100 288" role="img" aria-label="Share of full power by month. ${t.months.map(m => `${MONTH[m.month.slice(5) - 1]}: really ${num(m.real)}, AI ${num(m.ai)}, physics ${num(m.physics)} percent`).join('. ')}."><line class="floor" x1="0" x2="1100" y1="${H + 30}" y2="${H + 30}"/>${t.months.map((m, i) => ['real', 'ai', 'physics'].map((key, k) => bar(m, key, i, k)).join('') + `<text class="month" x="${(i * wide + wide / 2).toFixed(1)}" y="${H + 60}" text-anchor="middle">${MONTH[m.month.slice(5) - 1]}</text>`).join('')}</svg></figure>
+    <ul class="ready"><li><b>${num(s.ai.missPoints, 1)} points off on a usual day</b><span>Physics alone: ${num(s.physics.missPoints, 1)}. Same as yesterday: ${num(s.yesterday.missPoints, 1)}. Always the average: ${num(s.average.missPoints, 1)}</span></li><li><b>R² of ${num(s.ai.r2, 2)}</b><span>on ${num(t.days)} unseen days; 1 is perfect. One plant, with the weather that really came</span></li><li><b>Before learning: ${num(c.ours.lowPct, 1)} to ${num(c.ours.highPct, 1)} %</b><span>our first estimate for this place. The real year, ${num(c.realPct, 1)} %, is inside, but the range is wide</span></li></ul>`;
+}
+
 // Thank you: three facts to remember, the sea with turbines, and the people to ask
 function thanks(el, { live, doc }) {
   const facts = [[num(live.wind.area.cells), 'places in our sea, compared in seconds'], [num(live.grid.alone.days), 'real days of the country, to test the hour'], ['1st', 'check, before anyone pays for a mast']];
@@ -156,6 +166,7 @@ async function bridge(el, { live }) {
 export const PITCH_WIND = [
   ['pitch-bridge', 'Figure: from a wind site to the power grid', bridge, 'grid'],
   ['pitch-promise', 'Figure: the real plant, expected and made', promise, 'wind'],
+  ['pitch-plant-test', 'Figure: the AI and the real plant, month by month', plantTest, 'wind'],
   ['pitch-barriers', 'Figure: why it is slow, costly and a guess, and ten masts', barriers],
   ['pitch-answer', 'Figure: the answer to each of the three problems, with a live search', answer, ['grid', 'wind']],
   ['pitch-clock', 'Figure: the 2030 target and the time a farm needs', clock, 'grid'],

@@ -11,9 +11,9 @@ Two scripts: the 180-second pitch from the docs page, then the older wind-planni
 3. Open the product demo and the demand planner once, so both are ready. In the planner press **Today, live** once: the first reading of the grid log takes some seconds. Then go back to **23 September**. The slide shows the real Grid Planner Dashboard, so it plays the day once by itself. If the grid's website is down during the talk, the planner says so: press **23 September** and go on with "On unusual days".
 4. Look at **Forecasts sealed before the day** under *Proof*. If today is in the table, use the line about the sealed forecast. If not, use the other one. To seal tomorrow, leave Docker running in the evening (it happens at 8:10 pm), or run `docker compose exec api python -m app.cli seal-tomorrow` in `backend/`. The public website only knows files that were pushed.
 5. If you practised the approval, open the planner, step 3, *Decision log*, and press **Reject**. Then the button **Approve this plan** is back for the talk.
-6. Press **Present**. It opens on the cover (logo, name, team). Leave it on screen while people sit down. Press the right arrow to begin with slide 1. There are 19 slides after the cover; the last one says thank you and can stay on the screen during questions. Use the arrow keys. A link on a slide opens over the slide; **Back to the slide** closes it. Click the clock to restart it when you begin to speak.
+6. Press **Present**. It opens on the cover (logo, name, team). Leave it on screen while people sit down. Press the right arrow to begin with slide 1. There are 20 slides after the cover; the last one says thank you and can stay on the screen during questions. Use the arrow keys. A link on a slide opens over the slide; **Back to the slide** closes it. Click the clock to restart it when you begin to speak.
 
-Nineteen slides in 180 seconds is fast, so the words are few. More than a third of the time belongs to slide 9. Never skip a slide; slides 12 to 15 share one sentence. The yellow button in the bar shows the question that the next slide answers: say it if you have a second, then press it. If a judge asks about companies, press **One business** on slide 9; it is not in the 180 seconds. Practise it with a clock.
+Twenty slides in 180 seconds is fast, so the words are few. More than a third of the time belongs to slide 10. Never skip a slide; slides 13 to 16 share one sentence. The yellow button in the bar shows the question that the next slide answers: say it if you have a second, then press it. If a judge asks about companies, press **One business** on slide 10; it is not in the 180 seconds. Practise it with a clock.
 
 | Time | Slide | Say | Do |
 |---|---|---|---|
@@ -23,22 +23,22 @@ Nineteen slides in 180 seconds is fast, so the words are few. More than a third 
 | 0:21 | 4 and 5 | "Aeolus AI answers two questions on screen first: which place, and which hour." | Press the arrow key after "first" |
 | 0:27 | 6 Why Now | "The country wants 20 percent renewable power by 2030." |  |
 | 0:31 | 7 Product Demo | "The place. Our search checked 3,615 squares of sea. This one comes first, at the edge of a protected area. Does it pay? Maybe. So measure first." | Press **Plant** to fly in, then **Decision** at "Does it pay" |
-| 0:42 | 8 From Site to Grid | "Does it help the country? On this windy day, one site of 100 megawatts ends 19 percent of the power cuts. Ten sites, 94. Over the whole year, ten end 22." |  |
-| 0:51 | 9 Demand Planner, Usage | "The hour. This is our grid today, live." *Before the first reading of the day, say:* "The line is our grid yesterday." | Press **Today, live**, then **1 Usage** |
-| 0:56 | Forecast | "This forecast was sealed last evening. Since then it has missed by ... percent." *Read the number on the screen. No hour measured yet? Say: "Tonight the grid's own log will mark it."* No sealed day for today? Say: "Our first sealed forecast missed by 2.7 percent, 'same as yesterday' by 8. One day, not a proof." | Press **2 Forecast** |
-| 1:04 | Forecast | "The AI is also our guard. If a whole day of data is 15 percent wrong, it notices 97 of 100 times." |  |
+| 0:42 | 8 Reality Check | "Can you trust it? Taught with half a year of the real Cox's Bazar plant, the AI missed the next 168 days by five points." |  |
+| 0:50 | 9 From Site to Grid | "Does it help the country? On this windy day, one site of 100 megawatts ends 19 percent of the power cuts. Ten sites, 94. Over the whole year, ten end 22." |  |
+| 0:59 | 10 Demand Planner, Usage | "The hour. This is our grid today, live." *Before the first reading of the day, say:* "The line is our grid yesterday." | Press **Today, live**, then **1 Usage** |
+| 1:04 | Forecast | "This forecast was sealed last evening. Since then it has missed by ... percent." *Read the number on the screen. No hour measured yet? Say: "Tonight the grid's own log will mark it."* No sealed day for today? Say: "Our first sealed forecast missed by 2.7 percent, 'same as yesterday' by 8. One day, not a proof." | Press **2 Forecast** |
 | 1:12 | Plan | "Now a day with power cuts, and 1,000 megawatts of virtual wind. A simulation. Charging, cooling and factories could move to better hours." | Press **23 September**, then **3 Plan** |
 | 1:22 | Plan | "Rules check the plan. Then a person decides, and it goes into a log. This one needs spare oil power." | Press **Approve this plan** |
 | 1:28 | Plan | "A false meter, a changed plan, no wind: nine of our own tests, nine passed." | Press **Try to break it** |
 | 1:35 | Savings | "The whole year, replayed. New wind takes 198 megawatts off the highest hour. With one timetable a month, 639. With a new plan each day, 658." | Press **4 Savings** |
 | 1:46 | Savings | "One condition: oil plants must have some spare power. If not, both help less than wind alone." |  |
-| 1:55 | 10 Market Opportunity | "Who needs this? Developers first, then consultants and investors. Later banks, government and the grid company." |  |
-| 2:03 | 11 Business Model | "It starts free. 49 dollars a month opens five checks and the report, 199 opens the team." | Press **Pay for a year** |
-| 2:11 | 12 to 15 | "The software runs, nobody pays yet. In January we want 40 talks and one measured evening. From April, the first paid pilot." | Press the arrow key once every 3 seconds |
-| 2:23 | 16 SDG Goals | "This helps five goals of the United Nations, from clean energy to life below water." |  |
-| 2:30 | 17 Team | "We ask for two people: a developer with a real site, and a grid engineer who checks us." |  |
-| 2:38 | 18 Vision | "Bangladesh first: ten gigawatts at sea could give 19 percent of our electricity, once price and cost fit. Then the same check for every windy coast." |  |
-| 2:50 | 19 Thank You | "Thank you." | Leave it on the screen |
+| 1:55 | 11 Market Opportunity | "Who needs this? Developers first, then consultants and investors. Later banks, government and the grid company." |  |
+| 2:03 | 12 Business Model | "It starts free. 49 dollars a month opens five checks and the report, 199 opens the team." | Press **Pay for a year** |
+| 2:11 | 13 to 16 | "The software runs, nobody pays yet. In January we want 40 talks and one measured evening. From April, the first paid pilot." | Press the arrow key once every 3 seconds |
+| 2:23 | 17 SDG Goals | "This helps five goals of the United Nations, from clean energy to life below water." |  |
+| 2:30 | 18 Team | "We ask for two people: a developer with a real site, and a grid engineer who checks us." |  |
+| 2:38 | 19 Vision | "Bangladesh first: ten gigawatts at sea could give 19 percent of our electricity, once price and cost fit. Then the same check for every windy coast." |  |
+| 2:50 | 20 Thank You | "Thank you." | Leave it on the screen |
 | 2:52 | | Stop. 8 seconds are left for slow clicks. | |
 
 **Questions about the technology:** close Present and open **Technical, System architecture**. The buttons on top change the figure.
@@ -59,17 +59,18 @@ The slide labels are the pitch sections, not the judging points. *Answers to the
 
 | Point | Slides | Sections on the page |
 |---|---|---|
-| Impact | 1, 2, 3, 4, 7, 8, 9, 16 | Who gains, Nature and climate |
-| Creativity | 5, 7, 8, 9, 13, 14 | What is new here, The nine steps |
-| Validity and business | 7, 9, 10, 11, 12 | The same planner for one business, Check against the real plant, The planner tested on 340 real days, Forecasts sealed before the day, Checked a second time, How sure we are, First customers |
-| Technical | 7, 9, 14 | What we do and what we do not, Nine zones, Responsible AI, Security, How a pilot would check us |
+| Impact | 1, 2, 3, 4, 7, 9, 10, 17 | Who gains, Nature and climate |
+| Creativity | 5, 7, 9, 10, 14, 15 | What is new here, The nine steps |
+| Validity and business | 7, 8, 10, 11, 12, 13 | The same planner for one business, Check against the real plant, The planner tested on 340 real days, Forecasts sealed before the day, Checked a second time, How sure we are, First customers |
+| Technical | 7, 8, 10, 15 | What we do and what we do not, Nine zones, Responsible AI, Security, How a pilot would check us |
 | Presentation | all | The two live demos |
-| Uncertainty, resilience, rules | 7, 9 | How sure we are, When things go wrong, Rules and standards |
-| 100 million dollars | 10, 15, 18 | The 100 million dollar case, Is there a demand? |
-| Usage, forecast, plan, savings; grid limits; a person can stop it | 9 | The demand planner is a simulation, The planner tested on 340 real days, Virtual wind and moved use together, A plan must pass these checks first, What moving use would cost |
+| Uncertainty, resilience, rules | 7, 8, 10 | How sure we are, When things go wrong, Rules and standards |
+| 100 million dollars | 11, 16, 19 | The 100 million dollar case, Is there a demand? |
+| Usage, forecast, plan, savings; grid limits; a person can stop it | 10 | The demand planner is a simulation, The planner tested on 340 real days, Virtual wind and moved use together, A plan must pass these checks first, What moving use would cost |
 
 ### Likely questions
 
+- **Does the AI work at a real plant?** Yes at one, after it learned from it: 5.0 points off on a usual day, physics alone 7.1. That test used the weather that really came. For a new site the AI learned only from US farms; with the wind of the same year it says 25.8 % at Cox's Bazar and 16.4 % was real, so we mark it as unverified. Show *The AI, tested on the real Cox's Bazar plant*.
 - **Where does 200 billion dollars come from?** It is our estimate for all countries on the bay. For Bangladesh alone we can show the sum: 538 open squares of 100 MW are 54 GW, and the first planned farm costs 1.3 billion for 500 MW. That makes about 140 billion.
 - **The World Bank says Bangladesh has 0 GW at sea.** Its map counts only wind above 7 m/s. Ours is mostly 5 to 6.5. So the exact place and turbine decide if a farm can pay, and some places never will. That is why the first choice matters.
 - **Do 6 to 7 of 10 sites really fail?** It is an estimate from our research paper. We found no public source.

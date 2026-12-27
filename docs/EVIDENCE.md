@@ -24,6 +24,7 @@ of this repository.
 | 28 % fewer power cuts with wind and moved use | Wind alone gives 22 | `methods` in the same file | Only if oil plants have power to spare; if not, 19 |
 | Works for a company it never saw | 5.1 % against 5.9 % for the best simple way, better on 42 of 45 meters | `backend/tests/test_meter.py` | Meters from Portugal and Korea |
 | The Cox's Bazar plant makes 29 to 41 % less than planned | Counted from the operator's log | `backend/app/data/cox_bazar_plant.json` | The reason is not known for sure |
+| An AI that learned from half a year of the Cox's Bazar plant misses the next 168 days by 5.0 points (physics 7.1, yesterday 9.4); R² 0.88 | Taught until 30 June 2026, tested from 1 July; scores are worked out from saved days and the operator's log | `backend/app/services/plant_test.py`, `backend/scripts/validate_plant.py`, `backend/tests/test_plant_test.py` | One plant, one year, with the weather that really came. A simpler AI got R² 0.72. It needs a plant that runs: the correction for new sites is another one, and with the wind of the same year it is too high (25.8 % against 16.4 %) |
 
 ## 3. Forecasts written down before the day
 

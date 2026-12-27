@@ -332,8 +332,8 @@ def test_built_in_page_is_complete(client, auth_headers):
     pitch = [s["id"] for s in page["doc"]["sections"] if s["part"] == "pitch"]
     assert set(pitch) == {
         "background", "why-wind", "problem", "barriers", "solution",
-        "why-now", "demo", "site-to-grid", "planner", "market", "business-model", "traction",
-        "competition", "advantage", "go-to-market", "sdg", "team", "vision",
+        "why-now", "demo", "reality-check", "site-to-grid", "planner", "market", "business-model",
+        "traction", "competition", "advantage", "go-to-market", "sdg", "team", "vision",
         "thanks",
     }  # fmt: skip
     assert all(page["live"][k] is not None for k in showcase_live.BLOCKS), [

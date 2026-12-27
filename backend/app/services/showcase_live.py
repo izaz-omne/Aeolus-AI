@@ -245,11 +245,28 @@ def _wind_values(w: dict[str, Any]) -> dict[str, str]:
     open_gw = area["counts"]["open"] * area["blockMw"] / 1000
     sea = demand_service.facts()
     sea_price = sea["seaFarmUsdBillion"] / sea["seaFarmMw"] * 1000  # billion dollars for each GW
-    made = check["measured"]
+    made, test = check["measured"], w["test"]
+    points, same = test["scores"], test["sameYear"]
     gap = (plant["expectedGwhPerYear"] - made["gwhPerYear"]) * tariff  # million BDT
     return {
         "w.gapMillion": f"{round(gap, -1):,.0f}",
         "w.realPct": f"{check['realPct']}",
+        "w.testDays": str(test["days"]),
+        "w.testFrom": _day(test["from"]),
+        "w.testTo": _day(test["to"]),
+        "w.taughtDays": str(test["taughtDays"]),
+        "w.taughtFrom": _day(test["taughtFrom"]),
+        "w.taughtTo": _day(test["taughtTo"]),
+        "w.testRealPct": f"{test['realPct']}",
+        "w.testR2Low": f"{test['r2Range'][0]:.2f}",
+        "w.testR2High": f"{test['r2Range'][1]:.2f}",
+        "w.sameRealPct": f"{same['realPct']}",
+        "w.samePhysicsPct": f"{same['physicsPct']}",
+        "w.sameUsAiPct": f"{same['usAiPct']}",
+        "w.sameDays": str(same["days"]),
+        **{f"w.{k}Mean": f"{v['meanPct']}" for k, v in points.items()},
+        **{f"w.{k}Miss": f"{v['missPoints']:.1f}" for k, v in points.items()},
+        **{f"w.{k}R2": f"{v['r2']:.2f}".replace("-", "−") for k, v in points.items()},
         "w.expectedPct": f"{check['expectedPct']}",
         "w.shortfallPct": str(check["shortfallPct"]),
         "w.realGwh": f"{check['measured']['gwhPerYear']:.0f}",

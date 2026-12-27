@@ -45,6 +45,18 @@ function loadRewrites() {
 
 const REWRITES = loadRewrites();
 
+// The same protection headers as online, so a local test finds a page that they would break.
+function loadHeaders() {
+  try {
+    const { headers = [] } = JSON.parse(fs.readFileSync(path.join(ROOT_DIR, 'vercel.json'), 'utf8'));
+    return Object.fromEntries((headers.find((rule) => rule.source === '/(.*)')?.headers ?? []).map((h) => [h.key, h.value]));
+  } catch {
+    return {};
+  }
+}
+
+const SAFE_HEADERS = loadHeaders();
+
 function resolveRequestPath(urlPathname) {
   let decoded;
   try {
@@ -97,6 +109,7 @@ function handleRequest(req, res) {
   const ext = path.extname(filePath).toLowerCase();
   const contentType = MIME_TYPES[ext] ?? 'application/octet-stream';
   const baseHeaders = {
+    ...SAFE_HEADERS,
     'Content-Type': contentType,
     'Accept-Ranges': 'bytes',
     'Cache-Control': 'no-store',

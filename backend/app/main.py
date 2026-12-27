@@ -46,6 +46,13 @@ from app.services import auth_service, ml_service, showcase_live
 logger = logging.getLogger("app")
 
 API_PREFIX = "/api/v1"
+# Sent with every answer. The API is no page: nobody may show it in a frame or guess file types.
+SAFE_HEADERS = {
+    "X-Content-Type-Options": "nosniff",
+    "X-Frame-Options": "DENY",
+    "Referrer-Policy": "no-referrer",
+}
+HTTPS_ONLY = "max-age=31536000"  # production only: on a laptop the API runs without https
 
 
 @asynccontextmanager
@@ -111,6 +118,10 @@ def create_app() -> FastAPI:
         ms = round((time.perf_counter() - start) * 1000, 1)
         showcase_live.traffic.add(response.status_code, ms)
         response.headers["X-Request-ID"] = rid
+        for name, value in SAFE_HEADERS.items():
+            response.headers.setdefault(name, value)
+        if settings.environment == "production":
+            response.headers.setdefault("Strict-Transport-Security", HTTPS_ONLY)
         logger.info(
             "request",
             extra={

@@ -1,0 +1,52 @@
+# Writes tomorrow's demand forecast down in the evening (Dhaka time) and adds it to the public code. So the forecast no
+# longer needs a laptop that is awake, and the clock of GitHub shows that it was there before the day.
+# Three tries, all before midnight in Dhaka (18:00 UTC). A day that is already there is never written again.
+name: Seal tomorrow
+
+on:
+  schedule:
+    - cron: "17 14 * * *" # 8:17 pm in Dhaka
+    - cron: "37 15 * * *" # 9:37 pm
+    - cron: "7 17 * * *" # 11:07 pm
+  workflow_dispatch:
+
+permissions:
+  contents: write # adds the one new file
+  actions: write # starts "Deploy API": a push by this job does not start it by itself
+
+concurrency: seal-tomorrow
+
+jobs:
+  seal:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - id: day
+        run: |
+          day=$(TZ=Asia/Dhaka date -d tomorrow +%F)
+          echo "day=$day" >> "$GITHUB_OUTPUT"
+          if [ -e "backend/app/data/sealed/$day.json" ]; then echo "done=yes" >> "$GITHUB_OUTPUT"; echo "$day is already sealed."; fi
+      - if: steps.day.outputs.done != 'yes'
+        working-directory: backend
+        run: |
+          cp .env.example .env
+          docker compose build api
+          docker compose up -d --wait redis # the grid log is only read through the cache
+          docker compose run --rm --no-deps --user root \
+            -e JWT_SECRET=only-for-this-run-0123456789abcdef0123456789abcdef \
+            api python -m app.cli seal-tomorrow
+      - if: steps.day.outputs.done != 'yes'
+        env:
+          DAY: ${{ steps.day.outputs.day }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -s "backend/app/data/sealed/$DAY.json"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add backend/app/data/sealed
+          git commit -m "Sealed forecast for $DAY"
+          git push origin HEAD:refs/heads/main
+          gh workflow run deploy-api.yml --ref main

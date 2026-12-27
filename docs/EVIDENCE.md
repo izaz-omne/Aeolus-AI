@@ -1,0 +1,59 @@
+# Evidence: every claim, its code, its test and its limit
+
+Checked on 27 December 2026. "Repeated" means that the number is computed again by an automatic test. All paths start at the top
+of this repository.
+
+## 1. The challenge, part by part
+
+| The challenge asks for | What runs | Where | Test | State | What is missing |
+|---|---|---|---|---|---|
+| **Usage** | Hourly use of the country, live from the grid operator's public log | `backend/app/services/demand_service.py` (`_fetch_live`, `parse_page`) | `test_reads_the_operator_page_with_its_hidden_column`, `test_a_row_that_does_not_add_up_is_dropped` | Works, tested | One number an hour for the whole country; for nine zones one value a day |
+| **Forecast** | One linear model and six small neural networks, averaged | `forecast()`, model in `backend/app/data/demand_model.json` | `test_published_forecast_error_is_what_the_shipped_model_really_does`, `test_the_model_never_trained_on_the_test_year` | Works, tested on 340 days | The band of the usual error is too narrow: it held 70 % of the hours, not 80 |
+| **Control** | A plan for tomorrow. A signed-in person approves, rejects, closes hours or stops it | `build_plan()`, `backend/app/services/decision_service.py` | `test_plan_is_the_best_one_not_only_a_good_one`, `backend/tests/test_demand_proof.py` | Works as a simulation | Connected to no switch or meter. No grid company has used it |
+| **Savings** | Highest hour, power cuts, fuel, CO2 and payback of every plan | `_savings()`, `_economics()` | `test_scoring_by_hand`, `test_payback_arithmetic` | Works, simulated | Not measured. How much use can move is an assumption |
+| **Grid limits** | Seven rules, checked by separate code; a plan that breaks one is made smaller | `backend/app/physics/flex.py` and `build_plan()` | `test_the_checker_catches_each_kind_of_bad_plan`, `test_every_plan_of_the_year_passes_the_independent_checks` | Works, tested | No single lines or stations |
+| **Cyber and operational safety** | Signed plans that end at midnight, false data waits for a person, a decision log that shows changes | `sign()`, `data_check()`, `decision_service.py` | Nine drills on each of 335 days; live at `GET /api/v1/demand/drills` | Works, tested by us | No outside security test. Errors under 10 % often pass |
+
+## 2. The numbers on the slides
+
+| Claim | Result | Repeat it | Honest limit |
+|---|---|---|---|
+| The plan takes 658 MW off the highest hour, with 1,000 MW of virtual wind | Repeated on every push | `python -m app.cli demand-backtest` | One timetable a month reaches 639 MW. The same planner without AI reaches 657 on average |
+| The AI matters on unusual days | It misses by 5.8 %, a plain formula by 8.2, "same as yesterday" by 9.7 (67 days) | `unusualDays` in `backend/app/data/demand_wind_backtest.json` | The days are chosen by how far the AI is from the last week |
+| The AI guards against false data | 97 of 100 whole days that are 15 % wrong are noticed, a plain formula at most 67, with the same number of false alarms | `guard` in the same file | Data that drifts slowly over a week is almost never noticed (2 to 13 %) |
+| 28 % fewer power cuts with wind and moved use | Wind alone gives 22 | `methods` in the same file | Only if oil plants have power to spare; if not, 19 |
+| Works for a company it never saw | 5.1 % against 5.9 % for the best simple way, better on 42 of 45 meters | `backend/tests/test_meter.py` | Meters from Portugal and Korea |
+| The Cox's Bazar plant makes 29 to 41 % less than planned | Counted from the operator's log | `backend/app/data/cox_bazar_plant.json` | The reason is not known for sure |
+
+## 3. Forecasts written down before the day
+
+| Day | Written, by our clock | Public on GitHub | Missed by | "Same as yesterday" |
+|---|---|---|---|---|
+| 26 December 2026 | 25 December, 5:51 pm | 26 December, 1:33 am | **2.7 %** | 8.1 % |
+
+One day proves little. And this file became public 1.5 hours after its day had begun, so for this day only our own clock says
+"before". There is no file for 27 December: the computer that writes it was off. Since then `.github/workflows/seal.yml` is meant to
+write the forecast on GitHub every evening, so that an outside clock shows the time. All days, also the bad ones, stay in the table:
+`GET /api/v1/demand/sealed`.
+
+## 4. AI: what it does, and what it does not
+
+| Task | Kind | Checked against |
+|---|---|---|
+| Forecast of the country's use | Linear model and small neural networks | Four ways without AI |
+| Forecast for one meter | 150 small decision trees | Four simple ways; the tool takes the closest one of the last four weeks |
+| Noticing false data | The gap between forecast and data | "Yesterday", 7-day average, plain formula |
+| Correcting the wind energy | Trained on 30 US wind farms | Farm by farm, always one left out |
+| Chat, agents and reports | Language models (Groq), with tools and document search | A number that is not in our own results is refused in comments and agent answers. The free chat has no such check |
+| **Without AI, on purpose** | The plan, the rules, energy, cost and payback are plain tested code | Fixed results and sums by hand |
+
+## 5. Tests that run on every push
+
+`.github/workflows/proof.yml`: the planner's year is computed again and must match the published numbers; all other server tests;
+all page tests; a search for known security holes in the libraries. `.github/workflows/watch.yml` looks at the live service every
+30 minutes.
+
+## 6. What we do not have
+
+No customer, no signed letter, no pilot, no measured saving. No check by a grid engineer or wind engineer. No outside security
+test. No tested willingness to pay. The next steps are in [FIELD_TRIAL.md](FIELD_TRIAL.md): five talks and one measured evening.

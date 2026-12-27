@@ -24,10 +24,17 @@ Settings: `DATABASE_URL` (Neon, the address without `-pooler`), `REDIS_URL`, `JW
 `GEMINI_API_KEY`, `ENVIRONMENT=production`, `PORT=8000`, `CORS_ORIGINS` (address of the website, no slash at the end).
 Do not set `INSTALL_AGENTS`: it needs more memory.
 
+### Tomorrow's forecast
+
+`.github/workflows/seal.yml` writes it every evening (8:17 pm in Dhaka, more tries at 9:37 and 11:07 pm), adds the file to `main` and starts
+"Deploy API". It works without a laptop. So `main` gets one small commit a day: run `git pull` before you push. If the worker on a computer wrote
+its own file for the same day, keep the one from GitHub and throw the local one away: the first public file counts.
+To switch it off: Actions > Seal tomorrow > Disable workflow.
+
 ## 2. Website (Vercel)
 
 1. `vercel.json` at the top of the repository tells Vercel to serve the folder `frontend`. Setting **Root Directory** to
-   `frontend` in the project does the same; then `frontend/vercel.json` counts instead. Keep the rewrites in both the same.
+   `frontend` in the project does the same; then `frontend/vercel.json` counts instead. Keep the rewrites and headers in both the same (a page test checks it).
 2. Project Settings > Environments > Production > Branch Tracking: `main`. Only the owner of the Vercel project can change this. When it is done, delete
    `.github/workflows/website-branch.yml`.
 3. Deploy that branch. Good: `/docs` and `/grid/` open and show numbers.

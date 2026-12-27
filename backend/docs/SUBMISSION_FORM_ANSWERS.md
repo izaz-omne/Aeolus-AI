@@ -14,7 +14,7 @@ Not built: local LLM, semantic/contextual chunking. Do not claim those.
   ReferenceSite; relationships USES_CLASS, MATCHED_REFERENCE, HAS_TURBINE.
 - **Vector DB:** PostgreSQL 16 + pgvector (768-d Gemini `gemini-embedding-001`), 10 knowledge docs.
 - **Warehouse / lakehouse:** Delta Lake (delta-rs) tables queried with DuckDB; time travel and version compare.
-- **Relational / geo:** PostgreSQL + PostGIS, SQLAlchemy 2, Alembic (7 migrations).
+- **Relational / geo:** PostgreSQL + PostGIS, SQLAlchemy 2, Alembic (8 migrations).
 - **Cache / queue:** Redis, Celery worker.
 - **Scrapers:** one reader for the public hourly log of Power Grid Bangladesh. Other data comes from Open-Meteo (forecast) and ERA5 (offline, via ARCO).
 - **MCP servers (built):** 5. Transport: Streamable HTTP, stateless, Bearer JWT. SDK: official Python

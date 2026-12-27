@@ -504,3 +504,13 @@ Every agent path had only been tested with scripted fakes. Against Groq (`openai
 - **Branches:** `main-bkp` keeps the old `main`. The API builds `main`. The website's Vercel project belongs to the repository's owner and still builds `feat/demand-planner-judging`; a workflow copies every push on `main` to it until the owner changes the setting. On the planner slide the logo is no longer a link and "Build a wind site" is hidden, so a wrong click cannot replace the planner during a talk. On `/docs` a menu link now goes straight to its heading and holds it there while the figures around it are drawn; before, the figures pushed the heading away.
 - **All ten architecture pictures are drawn new** (`js/docs/arch.js`, places and lines in `js/docs/arch-map.js`): one SVG each, with frames for where a part runs, an icon and tool name for each part, and arrows that say what flows. `tests/arch-map.test.mjs` finds boxes, titles and lines that touch each other. Parts now carry the state **off**, **lab** or **local**: PydanticAI, OpenAI Agents SDK, smolagents and the evening worker run on our computer, not on the free server.
 - **Paper view:** both dashboards print with their maps.
+
+## 27 December 2026: judged with the competition's framework, weak points repaired
+
+- **First sealed forecast marked:** 26 December 2026 missed by 2.7 %, "same as yesterday" by 8.1 %, all 24 hours measured. The file says 5:51 pm of the day before, but it became public only at 1:33 am of its day. No file exists for 27 December (the computer was off); none was made afterwards.
+- **Sealing without a laptop:** `.github/workflows/seal.yml`, every evening. It needs Redis, because the grid log is only read through the cache; a dry run on a clean copy found that. It has not run on GitHub yet.
+- **All server tests on GitHub:** `proof.yml` ran 4 of 58 test files; now all. Full run on a clean copy: 1,120 tests. One known hole in a library (CVE-2026-137940, Pillow's ImageMath) is not reachable here and is listed as looked at.
+- **Alarm:** `watch.yml` opens the live pages, makes a plan and runs the drills every 30 minutes. It has not run on GitHub yet.
+- **Protection headers** on the website (both `vercel.json`) and the API (`SAFE_HEADERS`). The local web server sends the same ones; planner slide, dashboard and `/docs` were opened with them.
+- **New documents:** `README.md` (it pointed to the branch `dev`), `docs/EVIDENCE.md`, `docs/OPERATIONS.md`, `docs/VIDEO_SCRIPT.md`, `docs/SCALE_CASE.md` in this folder with `scripts/scale_case.py` and a test.
+- **Database and Redis of the local version** listen only on this computer, from the next time the containers are created.

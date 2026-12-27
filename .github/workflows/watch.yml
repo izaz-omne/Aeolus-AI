@@ -1,0 +1,42 @@
+# Looks at the live website and API every 30 minutes, like a visitor. If something is down or gives no sensible answer,
+# this run fails and GitHub writes an e-mail. The list of runs is the public record of how often the service was up.
+name: Watch the live site
+
+on:
+  schedule:
+    - cron: "13,43 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency: watch-live
+
+jobs:
+  look:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    env:
+      SITE: https://aeolusai.vercel.app
+      API: https://aeolus-planner-api.onrender.com
+    steps:
+      - name: The API is awake, with its database and cache
+        run: |
+          # The free server sleeps, so the first answer may take over a minute.
+          curl -fsS --max-time 150 --retry 2 --retry-all-errors "$API/health" | tee health.json
+          jq -e '.status == "ok" and .db == "ok" and .redis == "ok"' health.json
+      - name: The planner makes a plan and names the rules it passed
+        run: |
+          curl -fsS --max-time 60 --retry 2 -w '\n%{time_total} seconds\n' -o plan.json \
+            -H 'Content-Type: application/json' -d '{"day":"2026-09-23","windMw":1000}' "$API/api/v1/demand/plan"
+          jq -e '(.checks | length) >= 6 and (.planned | length) == 24' plan.json
+      - name: No safety drill fails
+        run: |
+          curl -fsS --max-time 60 --retry 2 "$API/api/v1/demand/drills" -o drills.json
+          jq -r '.drills[] | "\(.ok)  \(.name)"' drills.json
+          jq -e '(.drills | length) >= 9 and all(.drills[]; .ok)' drills.json
+      - name: Every page opens
+        run: |
+          for page in / /dashboard /grid/ /docs; do
+            curl -fsS --max-time 60 --retry 2 -o /dev/null -w "%{http_code} %{time_total}s $page\n" "$SITE$page"
+          done

@@ -40,3 +40,12 @@ def test_health_live_dependencies(client):
     r = client.get("/health")
     assert r.json()["db"] == "ok", "Postgres/PostGIS not reachable"
     assert r.json()["redis"] == "ok", "Redis not reachable"
+
+
+@pytest.mark.parametrize("path", ["/health", "/api/v1/demand/days", "/no-such-page"])
+def test_every_answer_carries_the_safe_headers(client, path):
+    r = client.get(path)
+    assert r.headers["X-Content-Type-Options"] == "nosniff"
+    assert r.headers["X-Frame-Options"] == "DENY"
+    assert r.headers["Referrer-Policy"] == "no-referrer"
+    assert "Strict-Transport-Security" not in r.headers  # tests do not run as production

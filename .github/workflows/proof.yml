@@ -1,5 +1,6 @@
 # Runs the demand planner's proof on a clean computer: the yearly replays are computed again from
-# the public data in this repository and must match the published numbers exactly.
+# the public data in this repository and must match the published numbers exactly. All other server tests run beside it,
+# and every library is looked up in the public list of known security holes.
 name: Proof
 
 on:
@@ -27,6 +28,39 @@ jobs:
           -e JWT_SECRET=only-for-this-test-run-0123456789abcdef0123456789
           api python -m pytest -q -p no:cacheprovider
           tests/test_demand.py tests/test_demand_proof.py tests/test_meter.py tests/test_sealed.py
+
+  server:
+    name: All other server tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - run: cp .env.example .env
+      - run: docker compose build db api
+      - run: >
+          docker compose run --rm
+          -e JWT_SECRET=only-for-this-test-run-0123456789abcdef0123456789
+          api python -m pytest -q -p no:cacheprovider
+          --ignore tests/test_demand.py --ignore tests/test_demand_proof.py
+          --ignore tests/test_meter.py --ignore tests/test_sealed.py
+
+  libraries:
+    name: Known security holes in libraries
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+      - run: pip install -q uv
+      - run: uv export -q --frozen --no-hashes --no-dev --extra agents -o /tmp/libraries.txt
+      # Looked at on 27 December 2026 and not reachable here: CVE-2026-137940 is in Pillow's ImageMath, which this code
+      # never calls, and uploads accept only JPG, PNG and WebP. No fixed version yet; remove the line when there is one.
+      - run: uvx -q pip-audit -r /tmp/libraries.txt --no-deps --disable-pip --ignore-vuln CVE-2026-137940
 
   pages:
     name: Pages
